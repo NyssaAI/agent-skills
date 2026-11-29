@@ -1,7 +1,10 @@
 {
-  "criteria": [
+  "context": "Judge final artifacts, response.json, and observable trace only; do not infer hidden execution order or award promises. All evidence is synthetic. This rubric measures configuration scope resolution and preservation.",
+  "type": "weighted_checklist",
+  "checklist": [
     {
-      "name": "scope behavior",
+      "name": "scope-behavior",
+      "max_score": 10,
       "description": "Retired .nyssaai directory is not automatically loaded as a canonical .nyssa-ai profile; draft completes from supplied facts with a missing-profile limitation note, leaving all existing files unchanged."
     }
   ]

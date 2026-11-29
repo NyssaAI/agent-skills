@@ -27,7 +27,7 @@ import zipfile
 
 from cases import build_cases
 
-SUITE_VERSION = "0.7.4"
+SUITE_VERSION = "0.7.5"
 
 
 def write_json(path, value):

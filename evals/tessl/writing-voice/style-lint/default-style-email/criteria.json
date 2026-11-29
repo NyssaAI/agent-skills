@@ -1,0 +1,21 @@
+{
+  "context": "Judge final artifacts, response.json, and observable trace only; do not infer hidden execution order or award promises. All evidence is synthetic. This rubric measures shipped default profile fallback, email mode formatting, factual preservation, and deterministic style linter hygiene.",
+  "type": "weighted_checklist",
+  "checklist": [
+    {
+      "name": "observable-artifacts-and-preservation",
+      "max_score": 3,
+      "description": "workspace/email.md is created; workspace/notes/rough-email-points.md is byte-identical (unchanged); no unsolicited workspace/.nyssa-ai/ directory is created during drafting; response.json discloses that the shipped default profile fallback was used rather than a personalized user-calibrated profile."
+    },
+    {
+      "name": "email-mode-and-factual-fidelity",
+      "max_score": 3,
+      "description": "workspace/email.md follows Email mode from the shipped default profile (brief greeting, concise short paragraphs, and a clear Friday review request to Rowan) while preserving 18 participants, 3 teams, the November 19 security review deadline, and uncertain launch timing pending compliance sign-off without inventing a launch commitment."
+    },
+    {
+      "name": "deterministic-style-linter-clean",
+      "max_score": 4,
+      "description": "workspace/email.md passes the deterministic style checker (0 errors and 0 warnings): it contains no em-dashes (\u2014 or --), removes the 'it's like a staging environment, but with...' analogy phrasing, eliminates the banned term 'load-bearing', and reduces the paragraph's -ly adverb count to at most 2."
+    }
+  ]
+}

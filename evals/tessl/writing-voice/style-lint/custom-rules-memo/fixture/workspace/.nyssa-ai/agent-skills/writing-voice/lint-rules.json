@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "rules": {
+    "banned_terms": {
+      "terms": [
+        "load-bearing",
+        "load bearing",
+        "delve",
+        "tapestry",
+        "testament to",
+        "underscores",
+        "paradigm shift"
+      ]
+    },
+    "adverbs_per_paragraph": {
+      "max_per_paragraph": 1,
+      "severity": "warning"
+    }
+  }
+}

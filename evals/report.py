@@ -42,6 +42,7 @@ def source_inventory() -> dict[str, str]:
     paths = []
     for top in (
         "skills",
+        "src",
         "rules",
         ".tessl-plugin",
         "scripts",

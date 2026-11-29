@@ -904,7 +904,7 @@ class EvidenceExportTests(unittest.TestCase):
         self.assertTrue(read_json(root / "control/manifest.json")["execution"]["timed_out"])
 
 
-class WazaAndReportIntegrityTests(unittest.TestCase):
+class ReportIntegrityTests(unittest.TestCase):
     def setUp(self):
         scratch = REPOSITORY / ".temp" / "eval-unit-tests"
         scratch.mkdir(parents=True, exist_ok=True)
@@ -941,62 +941,17 @@ class WazaAndReportIntegrityTests(unittest.TestCase):
                 ],
             },
         )
-        waza_dir = evals_dir / "waza" / "skills" / "demo"
-        (waza_dir / "tasks").mkdir(parents=True, exist_ok=True)
-        (waza_dir / "eval.yaml").write_text(
-            'name: demo-eval\nskill: demo\nschemaVersion: "1.4"\nversion: "0.7.3"\ntasks:\n  - "tasks/*.yaml"\n',
-            encoding="utf-8",
-        )
-        (waza_dir / "tasks" / "positive-1.yaml").write_text(
-            "id: positive-1\n"
-            "name: Positive demo trigger\n"
-            "inputs:\n"
-            '  prompt: "Run demo skill"\n'
-            "expected:\n"
-            "  should_trigger: true\n"
-            "graders:\n"
-            "  - type: trigger\n"
-            "    name: demo-positive-trigger\n"
-            "    config:\n"
-            "      skill_path: skills/demo/SKILL.md\n"
-            "      mode: positive\n",
-            encoding="utf-8",
-        )
 
     def test_staged_bundle_without_evals_skips_evals_validation(self):
         checks, findings = validate_evals_directory(self.root, {"demo"})
         self.assertEqual(checks, 0)
         self.assertEqual(findings, [])
 
-    def test_waza_single_testcase_validation_accepts_valid_and_rejects_invalid_schemas(self):
+    def test_evals_directory_metadata_validation_accepts_valid_and_rejects_invalid_schemas(self):
         self._write_valid_evals_fixture()
         checks, findings = validate_evals_directory(self.root, {"demo"})
         self.assertGreater(checks, 0)
         self.assertEqual(findings, [])
-
-        # Reject legacy multi-task list YAML
-        task_path = self.root / "evals" / "waza" / "skills" / "demo" / "tasks" / "positive-1.yaml"
-        task_path.write_text("- id: legacy-list\n  prompt: bad\n", encoding="utf-8")
-        _, list_findings = validate_evals_directory(self.root, {"demo"})
-        self.assertTrue(any("single TestCase mapping (dict)" in item for item in list_findings))
-
-        # Reject invalid mode and missing skill_path target
-        task_path.write_text(
-            "id: bad-grader\n"
-            "name: Bad grader\n"
-            "inputs:\n"
-            '  prompt: "Run demo"\n'
-            "graders:\n"
-            "  - type: trigger\n"
-            "    name: demo-trigger\n"
-            "    config:\n"
-            "      skill_path: skills/nonexistent/SKILL.md\n"
-            "      mode: invalid\n",
-            encoding="utf-8",
-        )
-        _, grader_findings = validate_evals_directory(self.root, {"demo"})
-        self.assertTrue(any("config.mode" in item for item in grader_findings))
-        self.assertTrue(any("skill_path does not exist" in item for item in grader_findings))
 
         # Reject dead ../.temp/ links in LATEST.md and duplicate matrix rows
         self._write_valid_evals_fixture()

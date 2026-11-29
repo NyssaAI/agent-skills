@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.7.5 - Default `Writing Voice Profile`, deterministic style checker, and Tessl evaluation scenarios
+
+- Shipped a read-only baseline `Writing Voice Profile` fallback bundle under `skills/write-like-me/assets/default-profile/` (`VOICE.md`, `STYLE.md`, and `lint-rules.json`), used automatically when neither an explicit profile pointer, a `repo_root` override (`<repo_root>/.nyssa-ai/agent-skills/writing-voice/`), nor a `user_home` profile (`~/.nyssa-ai/agent-skills/writing-voice/`) exists.
+- Added a deterministic, configurable writing-voice style checker in `src/writing_voice/` (`lint_finding.py`, `lint_report.py`, `config.py`, `linter.py`) and co-located `skills/write-like-me/scripts/lint_style.py` for Tessl bundle execution, flagging configured hard errors (`no-em-dash`, `no-like-x-but-with-y`, `banned-terms` such as `load-bearing`) and configurable warnings (`max-adverbs-per-paragraph` defaulting to $>2$ `-ly` adverbs per paragraph, plus custom regex patterns) layered across shipped defaults, `user_home`, and `repo_root`.
+- Migrated all 5 `evals/tessl/writing-voice/configuration-scopes/*/criteria.json` rubrics to Tessl's `weighted_checklist` schema, added two new Tessl scenarios under `evals/tessl/writing-voice/style-lint/` (`default-style-email` and `custom-rules-memo`), and retired the redundant `evals/waza/` mock trigger suite in favor of the 38-scenario Tessl evaluation suite and Python unit/behavioral tests.
+- Addressed Tessl skill quality review findings across `write-like-me`, `para-vault`, and `manage-file-operations` by linking all bundled `references/` and `assets/` directly from each `SKILL.md` Triage Matrix, adding inline execution step summaries, and tightening negative trigger boundaries against third-party house-style copy editing and in-place typo fixes.
+
 ## 0.7.4 - Cross-plugin 11-host adapters, 30 Waza tasks, runtime_root & telemetry, Apache-2.0, routing, and validator parity
 
 - Aligned 11-host `harness-adapter` packaging in `scripts/assemble.py` and `evals/plugin_checks.py`, adding root Antigravity `hooks.json`, keeping `.tessl-plugin/plugin.json` and `gemini-extension.json` synchronized with `plugin.json`, projecting unified `author`, `homepage`, `repository`, `license`, and `keywords` metadata across `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `.cursor-plugin/plugin.json`, and removing duplicate `SKILL.md` `metadata.version` frontmatter.

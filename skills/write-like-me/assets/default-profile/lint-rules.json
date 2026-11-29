@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "description": "Default deterministic writing-voice style lint rules (hard errors and configurable warnings).",
+  "rules": {
+    "em_dash": {
+      "id": "no-em-dash",
+      "enabled": true,
+      "severity": "error",
+      "allow_double_hyphen": false,
+      "message": "Em-dash detected. Replace em-dashes with commas, parentheses, colons, or separate sentences."
+    },
+    "like_x_but_y": {
+      "id": "no-like-x-but-with-y",
+      "enabled": true,
+      "severity": "error",
+      "patterns": [
+        "\\b(?:(?:it['\\u2019]s|it\\s+is|that['\\u2019]s|that\\s+is|they['\\u2019]re|they\\s+are)\\s+like|think\\s+of\\s+(?:it|this|them)\\s+as)\\s+(?:an?\\s+|the\\s+)?[^.?!;\\n]{1,80}?\\bbut\\s+(?:with|for|without|instead)\\b"
+      ],
+      "message": "Formulaic 'it's like an X, but with/for Y' phrasing detected. Describe the subject directly."
+    },
+    "banned_terms": {
+      "id": "banned-terms",
+      "enabled": true,
+      "severity": "error",
+      "terms": [
+        "load-bearing",
+        "load bearing",
+        "delve",
+        "delves",
+        "delving",
+        "tapestry",
+        "testament to",
+        "underscores",
+        "underscoring"
+      ],
+      "message": "Banned cliché or AI-tell phrase detected."
+    },
+    "custom_patterns": [],
+    "adverbs_per_paragraph": {
+      "id": "max-adverbs-per-paragraph",
+      "enabled": true,
+      "severity": "warning",
+      "max_per_paragraph": 2,
+      "ignore_words": [
+        "apply",
+        "ally",
+        "belly",
+        "bully",
+        "chilly",
+        "costly",
+        "curly",
+        "daily",
+        "deadly",
+        "early",
+        "elderly",
+        "family",
+        "friendly",
+        "ghostly",
+        "holy",
+        "homely",
+        "hourly",
+        "illy",
+        "jolly",
+        "July",
+        "likely",
+        "lily",
+        "lively",
+        "lonely",
+        "lovely",
+        "lowly",
+        "manly",
+        "monthly",
+        "multiply",
+        "nightly",
+        "oily",
+        "only",
+        "orderly",
+        "poly",
+        "quarterly",
+        "rally",
+        "rely",
+        "reply",
+        "scholarly",
+        "silly",
+        "sly",
+        "supply",
+        "surly",
+        "tally",
+        "timely",
+        "ugly",
+        "unlikely",
+        "weekly",
+        "worldly",
+        "yearly"
+      ],
+      "message": "Paragraph exceeds maximum allowed adverbs (-ly words)."
+    }
+  }
+}

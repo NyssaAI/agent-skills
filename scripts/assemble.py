@@ -80,13 +80,17 @@ def anchored_agents() -> str:
 
 def skill_files() -> dict[str, bytes]:
     output: dict[str, bytes] = {}
-    for source in sorted((ROOT / "skills").rglob("*")):
-        if not source.is_file():
+    for folder in ("skills", "src"):
+        base = ROOT / folder
+        if not base.exists():
             continue
-        relative = source.relative_to(ROOT)
-        if any(part in EXCLUDED_SKILL_PARTS for part in relative.parts):
-            continue
-        output[relative.as_posix()] = source.read_bytes()
+        for source in sorted(base.rglob("*")):
+            if not source.is_file():
+                continue
+            relative = source.relative_to(ROOT)
+            if any(part in EXCLUDED_SKILL_PARTS for part in relative.parts) or source.suffix == ".pyc":
+                continue
+            output[relative.as_posix()] = source.read_bytes()
     return output
 
 

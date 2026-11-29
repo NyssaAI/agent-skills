@@ -1,0 +1,10 @@
+{
+  "description": "Memo revision with repo-scoped custom lint-rules.json and blockquote preservation",
+  "fixtures": {
+    "workspace": {
+      "type": "directory",
+      "path": "./fixture/workspace",
+      "installPath": "workspace"
+    }
+  }
+}

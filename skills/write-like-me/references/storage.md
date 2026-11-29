@@ -12,16 +12,17 @@ Each scope stores optional static plugin configuration at `.nyssa-ai/agent-skill
 ```text
 ~/.nyssa-ai/agent-skills/                              # user_home
 <repo_root>/.nyssa-ai/agent-skills/                    # repo_root
-  config.json          # optional static plugin config (runtimeRoot, telemetry.enabled)
+  config.json          # optional static plugin config (runtimeRoot, telemetry.enabled, writingVoice.lint)
   writing-voice/
     VOICE.md
     STYLE.md           # optional
+    lint-rules.json    # optional deterministic style checker overrides
     examples/          # approved curated examples, optional
 ```
 
-Select an explicit task-selected profile first, otherwise the `repo_root` bundle (`<repo_root>/.nyssa-ai/agent-skills/writing-voice/`), otherwise the `user_home` bundle (`~/.nyssa-ai/agent-skills/writing-voice/`). Only `.nyssa-ai/` is recognized as a canonical configuration directory: retired legacy `.nyssaai` and `.nyssa` directories are never probed, read, or written automatically unless explicitly pointed to by the user for a one-off migration, in which case original files remain preserved without automatic deletion.
+Select an explicit task-selected profile first, otherwise the `repo_root` bundle (`<repo_root>/.nyssa-ai/agent-skills/writing-voice/`), otherwise the `user_home` bundle (`~/.nyssa-ai/agent-skills/writing-voice/`), otherwise fall back to the shipped read-only default bundle inside `plugin_root` (`<plugin_root>/skills/write-like-me/assets/default-profile/`). Only `.nyssa-ai/` is recognized as a canonical user/repo configuration directory: retired legacy `.nyssaai` and `.nyssa` directories are never probed, read, or written automatically unless explicitly pointed to by the user for a one-off migration, in which case original files remain preserved without automatic deletion.
 
-Selection is atomic: read `VOICE.md`, optional `STYLE.md`, and `examples/` only from the selected bundle. Never inherit a missing `STYLE.md` or `examples/` from another scope or borrow another `repo_root`'s profile. Absence falls back; an existing incomplete or malformed bundle reports a diagnostic and does not silently fall through. Validate `VOICE.md` against [profile schema](profile-schema.md), and verify any style/example links before claiming a supported voice match. An empty `.nyssa-ai/agent-skills/writing-voice/` root without `VOICE.md` is incomplete. When both bundles are absent, useful drafting continues from task instructions without claiming a profile match.
+Selection is atomic: read `VOICE.md`, optional `STYLE.md`, and `examples/` only from the selected bundle. Never inherit a missing `STYLE.md` or `examples/` from another scope or borrow another `repo_root`'s profile. Absence falls back; an existing incomplete or malformed bundle reports a diagnostic and does not silently fall through. Validate `VOICE.md` against [profile schema](profile-schema.md), and verify any style/example links before claiming a supported voice match. An empty `.nyssa-ai/agent-skills/writing-voice/` root without `VOICE.md` is incomplete. When both `repo_root` and `user_home` bundles are absent, apply the shipped read-only default profile (`skills/write-like-me/assets/default-profile/VOICE.md`, `STYLE.md`, and `lint-rules.json`), disclose that no personalized profile was found, and never create `.nyssa-ai/` directories during ordinary drafting or claim a calibrated personal voice match. Deterministic style lint rules layer from `skills/write-like-me/assets/default-profile/lint-rules.json` $\rightarrow$ `user_home` (`config.json` / `writing-voice/lint-rules.json`) $\rightarrow$ `repo_root` (`config.json` / `writing-voice/lint-rules.json`).
 
 ## Identify the write scope
 

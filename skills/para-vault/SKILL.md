@@ -43,13 +43,13 @@ PARA Vault Architecture (vault_root)
 
 Match the user's intent to the appropriate workflow:
 
-| User Intent / Request | Target Runbook | Core Output / Focus |
-| :--- | :--- | :--- |
-| **File notes, process `0-inbox/`, create `Project`** | [`workflows/file.md`](workflows/file.md) | Classify into `PARA Category` folders, file `Inbox Capture` items, create `1-projects/YYYY.MM.DD-<slug>/project-index.md`. |
-| **Reconcile notes or propose/apply revisions** | [`workflows/reconcile.md`](workflows/reconcile.md) | Reconcile overlapping prose notes, preserve valid `daily-tasks` `RecordKind` work records intact, apply protected canonical changes. |
-| **Archive or reactivate projects/notes** | [`workflows/archive.md`](workflows/archive.md) | Move completed `Project` bundles to `4-archives/`, preserve provenance metadata, reactivate when needed. |
-| **Audit or repair indexes, links, MOCs** | [`workflows/navigate.md`](workflows/navigate.md) | Check collection registers, fix broken wikilinks, preserve `<!-- ref: UUID -->` anchors, ensure index ownership. |
-| **Import email or calendar `Source Record` files** | [`workflows/import-records.md`](workflows/import-records.md) | Import `Source Record` payloads, resolve timestamps, preserve immutable native evidence bytes. |
+| User Intent / Request | Target Runbook | Execution Steps Summary | Supporting References |
+| :--- | :--- | :--- | :--- |
+| **File notes, process `0-inbox/`, create `Project`** | [`workflows/file.md`](workflows/file.md) | Classify into `PARA Category` (`1-projects/` $\rightarrow$ `2-areas/` $\rightarrow$ `3-resources/` $\rightarrow$ `4-archives/`), file `Inbox Capture` items without `0-inbox/archive/` duplicates, and update parent indexes. | [`references/classification.md`](references/classification.md)<br>[`references/folder-conventions.md`](references/folder-conventions.md)<br>[`references/vault-conventions.md`](references/vault-conventions.md)<br>[`references/frontmatter-schemas.md`](references/frontmatter-schemas.md) |
+| **Reconcile notes or propose/apply revisions** | [`workflows/reconcile.md`](workflows/reconcile.md) | Inspect authority (`canonical: true`) and `document-maturity`, preserve valid `daily-tasks` `RecordKind` work records intact, draft sibling proposals for unapproved protected changes, or snapshot prior accepted versions to `4-archives/`. | [`references/revisions.md`](references/revisions.md)<br>[`references/frontmatter-schemas.md`](references/frontmatter-schemas.md)<br>[`references/vault-conventions.md`](references/vault-conventions.md) |
+| **Archive or reactivate projects/notes** | [`workflows/archive.md`](workflows/archive.md) | Relocate completed `Project` bundles intact to `4-archives/` with `archived`, `archived-from`, and `archive-reason` metadata (or clear archive fields and record history when reactivating). | [`references/lifecycle.md`](references/lifecycle.md)<br>[`references/navigation.md`](references/navigation.md)<br>[`references/frontmatter-schemas.md`](references/frontmatter-schemas.md) |
+| **Audit or repair indexes, links, MOCs** | [`workflows/navigate.md`](workflows/navigate.md) | Reconcile collection registers (`00-*-index.md`, `project-index.md`), repair broken wikilinks/markdown links, and preserve `<!-- ref: UUID -->` and `## Definition of Done` markers. | [`references/navigation.md`](references/navigation.md)<br>[`references/folder-conventions.md`](references/folder-conventions.md) |
+| **Import email or calendar `Source Record` files** | [`workflows/import-records.md`](workflows/import-records.md) | Keep reachable external sources link-only when requested, or import `.eml`/`.ics` `Source Record` payloads bit-for-bit with companion Markdown metadata and `UID`/`SEQUENCE` rescheduling checks. | [`references/source-records.md`](references/source-records.md)<br>[`references/classification.md`](references/classification.md) |
 
 ---
 

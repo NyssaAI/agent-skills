@@ -2,9 +2,10 @@
 name: manage-file-operations
 description: >-
   Use this skill when the user asks to "safely move files", "rename folder", "copy directory",
-  "archive files", "resolve destination collision", or "resume interrupted file operation".
+  "transfer files", "reorganize folders", "back up or archive files", "resolve destination collision",
+  or "resume interrupted file operation".
   Covers safe filesystem operations, reference repair, and non-destructive moves.
-  Do NOT use this skill for PARA vault classification (use `para-vault`), structured `daily-tasks` planning, check-ins, or work-record state mutations (use `daily-tasks`), or personal-voice text drafting (use `write-like-me`).
+  Do NOT use this skill for in-place text edits or spelling fixes, PARA vault classification (use `para-vault`), structured `daily-tasks` planning, check-ins, or work-record state mutations (use `daily-tasks`), or personal-voice text drafting (use `write-like-me`).
 ---
 
 # Manage File Operations
@@ -53,7 +54,7 @@ recoverable history for substantive revisions needed by the operation.
 
 A copy or import retains its source. A move, rename, or archive relocates the
 working item; retain a recoverable source or rollback path until verification
-is complete. Use the existing archive location when archiving. Do not interpret
+is complete. When staging disposable intermediate work or recovery copies under `.temp/`, follow [intermediate work isolation](references/intermediate-work.md). When preserving or migrating frontmatter maturity metadata on prose documents, follow [document maturity guidance](references/document-maturity.md). Use the existing archive location when archiving. Do not interpret
 an operation as permission to delete other retained content or reorganize
 unrelated items.
 

@@ -35,7 +35,16 @@ Do not persist tentative rules simply because they fit this structure. Confidenc
 
 ## STYLE.md (optional)
 
-Store editorial structure, evidence expectations, audience/publication standards, formatting, and required terminology here when needed. Identify their source and scope. For example, a publication's required citation format belongs in style standards; the user's usual sentence rhythm belongs in voice. Required house style can override incompatible voice habits for that destination.
+Store editorial structure, evidence expectations, audience/publication standards, formatting, and required terminology here when needed. Identify their source and scope. For example, a publication's required citation format belongs in style standards; the user's usual sentence rhythm belongs in voice. Required house style can override incompatible voice habits for that destination. A shipped baseline [`STYLE.md`](../assets/default-profile/STYLE.md) and [`lint-rules.json`](../assets/default-profile/lint-rules.json) provide default anti-slop and punctuation rules ( enforceable via `src/writing_voice/linter.py`).
+
+## lint-rules.json (optional deterministic rules override)
+
+Each profile bundle (or `.nyssa-ai/agent-skills/config.json` under `writingVoice.lint`) may include a `lint-rules.json` overriding the shipped [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json):
+- `rules.em_dash`: `enabled` (`bool`), `severity` (`"error"` | `"warning"`), `allow_double_hyphen` (`bool`).
+- `rules.like_x_but_y`: `enabled` (`bool`), `severity` (`"error"` | `"warning"`), `patterns` (`list[str]`).
+- `rules.banned_terms`: `enabled` (`bool`), `severity` (`"error"` | `"warning"`), `terms` (`list[str]`, e.g., `["load-bearing", "delve"]`).
+- `rules.adverbs_per_paragraph`: `enabled` (`bool`), `severity` (`"warning"` | `"error"`), `max_per_paragraph` (`int`, default `2`), `ignore_words` (`list[str]`).
+- `rules.custom_patterns`: list of `{ "id": str, "pattern": str, "severity": "error" | "warning", "message": str, "ignore_case": bool }`.
 
 ## examples/
 

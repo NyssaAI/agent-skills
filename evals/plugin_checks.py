@@ -66,6 +66,7 @@ PERMITTED_ROOT_DIRECTORIES = frozenset({
     "venv",
     ".worktrees",
     ".vscode",
+    ".vs",
     ".idea",
 })
 
@@ -89,7 +90,7 @@ PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "__pycache_
 ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
 ALLOWED_DOCS_DIRECTORIES = frozenset({"concepts", "features", "plans", "learnings", "specs", "code-map"})
 
-PERMITTED_EVALS_DIRECTORIES = frozenset({"waza", "tessl", "scenarios", "verifiers", "reports", "__pycache__"})
+PERMITTED_EVALS_DIRECTORIES = frozenset({"tessl", "scenarios", "verifiers", "reports", "__pycache__"})
 
 PERMITTED_TEST_SUBDIRECTORIES = frozenset({"unit", "use_case", "e2e", "__pycache__"})
 PERMITTED_TEST_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})
@@ -363,7 +364,8 @@ def _parse_rule_frontmatter(content: str) -> tuple[dict | None, str]:
 
 
 def validate_evals_directory(repository: Path, skill_names: set[str]) -> tuple[int, list[str]]:
-    """Validate repository-level evals metadata and Waza single-TestCase suites when evals/ is present."""
+    """Validate repository-level evals metadata and Tessl scenarios when evals/ is present."""
+    del skill_names
     findings: list[str] = []
     checks = 0
     evals_dir = repository / "evals"
@@ -435,87 +437,6 @@ def validate_evals_directory(repository: Path, skill_names: set[str]) -> tuple[i
                         seen_keys.add(row_key)
         except (OSError, ValueError) as error:
             findings.append(f"evals/matrix.json: {error}")
-
-    for skill_name in sorted(skill_names):
-        checks += 1
-        eval_yaml = evals_dir / "waza" / "skills" / skill_name / "eval.yaml"
-        if not eval_yaml.is_file():
-            findings.append(f"Missing Waza eval spec: evals/waza/skills/{skill_name}/eval.yaml")
-            continue
-        try:
-            spec = _load_yaml_text(eval_yaml.read_text(encoding="utf-8-sig"))
-        except YAML_ERRORS as error:
-            findings.append(f"{eval_yaml.relative_to(repository)}: {error}")
-            continue
-        if not isinstance(spec, dict):
-            findings.append(f"{eval_yaml.relative_to(repository)}: eval spec must be a YAML mapping")
-            continue
-        if spec.get("skill") != skill_name:
-            findings.append(f"{eval_yaml.relative_to(repository)}: skill field must equal {skill_name!r}")
-        task_patterns = spec.get("tasks")
-        if not isinstance(task_patterns, list) or not task_patterns or not all(isinstance(p, str) and p.strip() for p in task_patterns):
-            findings.append(f"{eval_yaml.relative_to(repository)}: tasks must be a non-empty list of glob strings")
-            continue
-        matched_tasks: list[Path] = []
-        for pattern in task_patterns:
-            matched_tasks.extend(sorted(p for p in eval_yaml.parent.glob(pattern) if p.is_file()))
-        matched_tasks = sorted(dict.fromkeys(matched_tasks))
-        checks += 1
-        if not matched_tasks:
-            findings.append(f"{eval_yaml.relative_to(repository)}: tasks patterns resolved 0 task files")
-            continue
-
-        seen_task_ids: set[str] = set()
-        for task_file in matched_tasks:
-            checks += 1
-            rel_task = task_file.relative_to(repository)
-            try:
-                task_doc = _load_yaml_text(task_file.read_text(encoding="utf-8-sig"))
-            except YAML_ERRORS as error:
-                findings.append(f"{rel_task}: {error}")
-                continue
-            if not isinstance(task_doc, dict):
-                findings.append(f"{rel_task}: Waza task file must be a single TestCase mapping (dict), not {type(task_doc).__name__}")
-                continue
-            task_id = task_doc.get("id")
-            if not isinstance(task_id, str) or not task_id.strip():
-                findings.append(f"{rel_task}: missing non-empty TestCase id")
-            elif task_id in seen_task_ids:
-                findings.append(f"{rel_task}: duplicate TestCase id {task_id!r}")
-            else:
-                seen_task_ids.add(task_id)
-
-            task_name = task_doc.get("name")
-            if not isinstance(task_name, str) or not task_name.strip():
-                findings.append(f"{rel_task}: missing non-empty TestCase name")
-
-            inputs = task_doc.get("inputs")
-            prompt = inputs.get("prompt") if isinstance(inputs, dict) else None
-            if not isinstance(prompt, str) or not prompt.strip():
-                findings.append(f"{rel_task}: missing non-empty inputs.prompt")
-
-            graders = task_doc.get("graders")
-            if not isinstance(graders, list) or not graders:
-                findings.append(f"{rel_task}: missing non-empty graders list")
-                continue
-
-            trigger_graders = [g for g in graders if isinstance(g, dict) and g.get("type") == "trigger"]
-            if not trigger_graders:
-                findings.append(f"{rel_task}: requires at least one grader with type 'trigger'")
-                continue
-            for grader in trigger_graders:
-                config = grader.get("config")
-                if not isinstance(config, dict):
-                    findings.append(f"{rel_task}: trigger grader missing config mapping")
-                    continue
-                mode = config.get("mode")
-                if mode not in {"positive", "negative"}:
-                    findings.append(f"{rel_task}: trigger grader config.mode must be 'positive' or 'negative'")
-                skill_path = config.get("skill_path")
-                if not isinstance(skill_path, str) or not skill_path.strip():
-                    findings.append(f"{rel_task}: trigger grader missing config.skill_path")
-                elif not (repository / skill_path).is_file():
-                    findings.append(f"{rel_task}: trigger grader skill_path does not exist: {skill_path}")
 
     return checks, findings
 

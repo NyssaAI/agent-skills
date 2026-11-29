@@ -11,7 +11,26 @@ An email may need an opening, context, and a clear request; chat may convey the 
 
 House-style-governed output uses the required house style. Apply compatible personal habits only where appropriate. Do not rewrite quoted passages, `Source Record` exports (email/calendar evidence), or third-party material into the user's voice unless the task specifically calls for a transformed version; preserve source identity and attribution.
 
-If no profile is present, complete useful drafting with the explicit instructions and any samples authorized for this task. Briefly explain that a saved profile was unavailable and offer setup without requiring it. Do not create profile directories, save inferred rules, or claim the draft matches established preferences.
+If no personalized `repo_root` or `user_home` profile is present, apply the shipped read-only default profile ([`../assets/default-profile/VOICE.md`](../assets/default-profile/VOICE.md), [`../assets/default-profile/STYLE.md`](../assets/default-profile/STYLE.md), and [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json)) together with explicit task instructions and any samples authorized for this task. Briefly explain that a personalized saved profile was unavailable (so the shipped baseline was used) and offer setup without requiring it. Do not create `.nyssa-ai/` profile directories, save inferred rules, or claim the draft matches calibrated personal preferences.
+
+## Deterministic style checking (`src/writing_voice/linter.py`)
+
+Run the deterministic checker on drafted text or files before finalizing:
+
+```bash
+python "<plugin_root>/src/writing_voice/linter.py" lint <draft-file> --json
+```
+
+By default (configured in [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json) and overridable in `.nyssa-ai/agent-skills/config.json` or `.nyssa-ai/agent-skills/writing-voice/lint-rules.json`), the checker enforces:
+- **Hard Errors (`severity: "error"`)**:
+  - `no-em-dash`: Rejects em-dashes (`—`, `\u2014`) and double/triple-hyphen em-dash substitutes (`--`, `---`) in prose.
+  - `no-like-x-but-with-y`: Rejects formulaic analogy phrasing such as `"It's like an X, but with/for Y"`.
+  - `banned-terms`: Rejects configured banned terms and AI tells (including `load-bearing` / `load bearing`, `delve`, `tapestry`, `testament to`, `underscores`).
+- **Configurable Warnings (`severity: "warning"`)**:
+  - `max-adverbs-per-paragraph`: Warns when any paragraph contains more than `max_per_paragraph` (default `2`) `-ly` adverbs.
+  - `custom_patterns`: User- or repo-configured regex patterns with configurable `"error"` or `"warning"` severity.
+
+Fix all hard errors and revise paragraphs that trigger warnings unless a required destination house style or verbatim quote mandates the flagged text.
 
 ## Preserve meaning
 

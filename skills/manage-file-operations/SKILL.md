@@ -1,11 +1,9 @@
 ---
 name: manage-file-operations
 description: >-
-  Use this skill when the user asks to "safely move files", "rename folder", "copy directory",
-  "transfer files", "reorganize folders", "back up or archive files", "resolve destination collision",
-  or "resume interrupted file operation".
-  Covers safe filesystem operations, reference repair, and non-destructive moves.
-  Do NOT use this skill for in-place text edits or spelling fixes, PARA vault classification (use `para-vault`), structured `daily-tasks` planning, check-ins, or work-record state mutations (use `daily-tasks`), or personal-voice text drafting (use `write-like-me`).
+  **UTILITY SKILL** — Safely move, rename, copy, import, or archive existing files and folders with collision handling, reference repair, and interrupted-operation recovery.
+  USE FOR: "safely move files", "rename folder", "copy directory", "transfer files", "reorganize folders", "back up or archive files", "resolve destination collision", "resume interrupted file operation".
+  DO NOT USE FOR: in-place text edits or spelling fixes, PARA vault classification (use `para-vault`), structured `daily-tasks` planning, check-ins, or work-record state mutations (use `daily-tasks`), or personal-voice text drafting (use `write-like-me`).
 ---
 
 # Manage File Operations
@@ -18,7 +16,7 @@ description: >-
 
 Complete the requested operation while preserving content and navigation. Follow
 the user's instructions and applicable local conventions. If the host has not
-loaded the [file-management foundation](core.md), read it before acting.
+loaded the [file-management foundation](references/foundation-file-management.md), read it before acting.
 
 ## 1. Establish the intended result
 
@@ -27,12 +25,12 @@ Identify the source items, requested operation, and destination within the activ
 scratch into `plugin_root`. Use the user's destination or the existing
 organization; do not invent a new top-level scheme. Preserve names and
 extensions unless renaming is part of the request. When a requested name depends
-on dates or naming exceptions, read [naming guidance](references/naming.md).
+on dates or naming exceptions, read [naming guidance](references/rule-naming.md).
 
-For a recognized `vault_root`, read [shared vault conventions](../para-vault/references/vault-conventions.md)
-and, if placement is undecided, [classification](../para-vault/references/classification.md).
-For vault moves, renames, and archives, apply the [move checklist](../para-vault/references/navigation.md#move-checklist).
-For vault lifecycle and `Source Record` import semantics, compose with [para-vault](../para-vault/SKILL.md).
+For a recognized `vault_root`, read shared vault conventions (`skills/para-vault/references/guide-vault-conventions.md`)
+and, if placement is undecided, classification (`skills/para-vault/references/rule-classification.md`).
+For vault moves, renames, and archives, apply the move checklist (`skills/para-vault/references/guide-navigation.md#move-checklist`).
+For vault lifecycle and `Source Record` import semantics, compose with para-vault (`skills/para-vault/SKILL.md`).
 Do not impose PARA categories on non-vault directories or load unrelated vault workflows.
 
 ## 2. Inspect identity and existing work
@@ -40,10 +38,10 @@ Do not impose PARA categories on non-vault directories or load unrelated vault w
 Inspect the sources, intended destinations, affected references, and existing
 folder indexes or registers before changing anything. A matching name alone
 does not establish identity. For an import, copy, occupied destination, or
-uncertain identity, read [identity and collisions](references/safe-operations.md#identity-and-collisions).
+uncertain identity, read [identity and collisions](references/rule-safe-operations.md#identity-and-collisions).
 
 For a retry or evidence of a partially completed operation, first follow
-[interrupted operations](references/safe-operations.md#interrupted-operations).
+[interrupted operations](references/rule-safe-operations.md#interrupted-operations).
 Reuse verified completed work and perform only the missing steps.
 
 ## 3. Perform the operation
@@ -54,7 +52,7 @@ recoverable history for substantive revisions needed by the operation.
 
 A copy or import retains its source. A move, rename, or archive relocates the
 working item; retain a recoverable source or rollback path until verification
-is complete. When staging disposable intermediate work or recovery copies under `.temp/`, follow [intermediate work isolation](references/intermediate-work.md). When preserving or migrating frontmatter maturity metadata on prose documents, follow [document maturity guidance](references/document-maturity.md). Use the existing archive location when archiving. Do not interpret
+is complete. When staging disposable intermediate work or recovery copies under `.temp/`, follow [intermediate work isolation](references/rule-intermediate-work.md). When preserving or migrating frontmatter maturity metadata on prose documents, follow [document maturity guidance](references/guide-document-maturity.md). Use the existing archive location when archiving. Do not interpret
 an operation as permission to delete other retained content or reorganize
 unrelated items.
 

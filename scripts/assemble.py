@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT_DIR = ROOT / ".temp" / "dist"
 BEGIN = "<!-- agent-skills:file-management:begin -->"
 END = "<!-- agent-skills:file-management:end -->"
-CORE = ROOT / "skills" / "manage-file-operations" / "core.md"
+CORE = ROOT / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
 TESSL_RULE = ROOT / "rules" / "file-management.md"
 VOICE_RULE = ROOT / "rules" / "writing-voice.md"
 VOICE_BEGIN = "<!-- agent-skills:writing-voice:begin -->"
@@ -246,7 +246,7 @@ def hermes_expected_files() -> dict[str, bytes]:
         "plugin.yaml": manifest.encode("utf-8"),
         "__init__.py": HERMES_ADAPTER.read_bytes(),
         "rules/writing-voice.md": VOICE_RULE.read_bytes(),
-        "skills/manage-file-operations/core.md": CORE.read_bytes(),
+        "skills/manage-file-operations/references/foundation-file-management.md": CORE.read_bytes(),
     }
     output.update(skill_files())
     output["assembly.json"] = _encode_json({

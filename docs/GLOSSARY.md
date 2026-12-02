@@ -24,7 +24,7 @@
 
 | Canonical Term | Code / Path Representation | Banned / Retired Synonyms | Definition & Ownership Boundary |
 | :--- | :--- | :--- | :--- |
-| **`Sibling Facade Skills`** | `skills/para-vault/SKILL.md`, `skills/write-like-me/SKILL.md` (+ peer `skills/manage-file-operations/SKILL.md`) | — | Architectural topology in which peer domain facades (`para-vault` and `write-like-me`) each own progressive `workflows/*.md` and `references/*.md` alongside foundational peer skills (`manage-file-operations`). |
+| **`Sibling Facade Skills`** | `skills/para-vault/SKILL.md`, `skills/write-like-me/SKILL.md` (+ peer `skills/manage-file-operations/SKILL.md`) | — | Architectural topology in which peer domain facades (`para-vault` and `write-like-me`) each own flat progressive `references/workflow-*.md` and typed `references/*.md` alongside foundational peer skills (`manage-file-operations`). |
 | **`harness-adapter`** | `harness-adapters/<harness>/`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.tessl-plugin/plugin.json`, `gemini-extension.json`, `hooks.json`, `hooks/hooks.json`, `rules/*.md` | `Host Adapter`, `Host Harness`, `Runtime Shim`, `adapters/` | Host-facing descriptors, lifecycle hook manifests, and registration glue (`harness-adapters/hermes/plugin.py`) that allow an AI harness to discover and load the plugin. Unrelated to Hexagonal/Clean Architecture infrastructure adapters. Staged distribution bundles are emitted to `<repo_root>/.temp/dist/` (or `--output-dir`), never `.agents/` or `.hermes/` inside `repo_root`. |
 
 ---

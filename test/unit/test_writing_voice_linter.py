@@ -235,7 +235,7 @@ class DefaultProfileAndStyleLinterTests(unittest.TestCase):
             self.assertTrue(payload["is_default_fallback"])
 
     def test_tessl_style_lint_email_and_memo_scenarios_trigger_expected_violations_on_raw_fixtures(self) -> None:
-        style_lint_root = REPOSITORY / "evals" / "tessl" / "writing-voice" / "style-lint"
+        style_lint_root = REPOSITORY / "evals" / "scenarios" / "tessl" / "writing-voice" / "style-lint"
         email_dir = style_lint_root / "default-style-email"
         memo_dir = style_lint_root / "custom-rules-memo"
 

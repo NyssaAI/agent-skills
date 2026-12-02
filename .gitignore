@@ -10,8 +10,8 @@ Thumbs.db
 # Single root scratch directory
 .temp/
 # Public synthetic interrupted-update fixtures; actual scratch remains ignored.
-!evals/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/
-!evals/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/**
+!evals/scenarios/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/
+!evals/scenarios/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/**
 
 # Never assemble or self-load host plugin trees or legacy artifacts inside repo_root
 .agents/
@@ -25,3 +25,10 @@ evals/attempts/
 # Mutable runtime state and repo-local plugin configuration
 .nyssa-ai/*/runtime/
 /.nyssa-ai/agent-skills/
+
+# Ephemeral CodeGraph SQLite indexes & retired snapshot paths (REPO-GITIGNORE)
+codegraph.db
+codegraph.db-wal
+codegraph.db-shm
+.codegraph/
+**/docs/code-map/

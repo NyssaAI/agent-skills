@@ -41,5 +41,5 @@ jobs:
               -f event_type=plugin-release \
               -f "client_payload[plugin]=$PLUGIN_NAME" \
               -f "client_payload[version]=$MANIFEST_VERSION" \
-              -f "client_payload[ref]=v$MANIFEST_VERSION" || true
+              -f "client_payload[ref]=v$MANIFEST_VERSION"
           done

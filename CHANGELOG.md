@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.6 - `plugin-builder` v0.5.0 conformance remediation and Waza trigger restoration
+
+- Flattened retired `skills/para-vault/workflows/` and `skills/write-like-me/workflows/` into typed `references/workflow-*.md`, relocated `skills/manage-file-operations/core.md` to `skills/manage-file-operations/references/foundation-file-management.md`, and prefixed all reference documents with canonical `foundation-`, `workflow-`, `rule-`, and `guide-` prefixes across `skills/`, `scripts/assemble.py`, `hooks/session-start.py`, `harness-adapters/hermes/plugin.py`, and tests.
+- Converted all 21 skill-escaping Markdown links to inline code references so every skill directory is self-contained, updated `skills/write-like-me/SKILL.md` to invoke bundled `<skill-dir>/scripts/lint_style.py`, and added explicit `USE FOR:` / `DO NOT USE FOR:` routing markers to all three `SKILL.md` frontmatter descriptions.
+- Restored the 30 single-`TestCase` Waza trigger suites under `evals/waza/skills/{manage-file-operations,para-vault,write-like-me}/`, aligned Tessl scenarios under `evals/scenarios/tessl/`, removed fail-open `|| true` from `.github/workflows/release-marketplace.yml`, and recorded the 10-dimension architectural review at `docs/plans/2026.12.01-agent-skills-refinement.md`.
+
 ## 0.7.5 - Default `Writing Voice Profile`, deterministic style checker, and Tessl evaluation scenarios
 
 - Shipped a read-only baseline `Writing Voice Profile` fallback bundle under `skills/write-like-me/assets/default-profile/` (`VOICE.md`, `STYLE.md`, and `lint-rules.json`), used automatically when neither an explicit profile pointer, a `repo_root` override (`<repo_root>/.nyssa-ai/agent-skills/writing-voice/`), nor a `user_home` profile (`~/.nyssa-ai/agent-skills/writing-voice/`) exists.

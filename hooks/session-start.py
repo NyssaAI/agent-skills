@@ -227,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
     args, _ = parser.parse_known_args(argv)
 
     plugin_root = resolve_plugin_root()
-    core = plugin_root / "skills" / "manage-file-operations" / "core.md"
+    core = plugin_root / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
     sources = (core, plugin_root / "rules" / "writing-voice.md")
     for source in sources:
         if not source.is_file():

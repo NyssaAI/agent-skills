@@ -219,7 +219,7 @@ class AssemblyTests(unittest.TestCase):
 
     def test_hermes_harness_adapter_registers_skills_and_bounded_deduplicated_foundation(self):
         hermes_pkg = assemble.hermes_expected_files()
-        self.assertIn("skills/manage-file-operations/core.md", hermes_pkg)
+        self.assertIn("skills/manage-file-operations/references/foundation-file-management.md", hermes_pkg)
         self.assertIn("rules/writing-voice.md", hermes_pkg)
 
         hermes_ns = runpy.run_path(str(ROOT / "harness-adapters/hermes/plugin.py"))

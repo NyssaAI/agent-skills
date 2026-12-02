@@ -1,6 +1,6 @@
 # Skills Directory
 
-This directory contains the canonical agent skills for `agent-skills` inside `repo_root` (see [`../docs/GLOSSARY.md`](../docs/GLOSSARY.md) for authoritative Ubiquitous Language).
+This directory contains the canonical agent skills for `agent-skills` inside `repo_root` (see `docs/GLOSSARY.md` for authoritative Ubiquitous Language).
 
 ## Skill Structure
 
@@ -10,11 +10,12 @@ Each skill lives in its own subdirectory named after the skill. Multi-workflow d
 skills/
 └── <skill-name>/
     ├── SKILL.md          # Primary entrypoint & triage facade (required)
-    ├── workflows/        # Focused action runbooks for Sibling Facade Skills
-    └── references/       # Detailed schemas, checklists, and rules loaded on-demand
+    ├── references/       # Typed runbooks & references (workflow-*, rule-*, foundation-*, guide-*)
+    ├── scripts/          # Optional bundled executable scripts
+    └── assets/           # Optional templates, schemas, and default fixtures
 ```
 
-Host-specific `harness-adapter` glue (such as Hermes `harness-adapters/hermes/plugin.py`) lives under [`../harness-adapters/`](../harness-adapters/), never inside `skills/<skill-name>/agents/`.
+Host-specific `harness-adapter` glue (such as Hermes `harness-adapters/hermes/plugin.py`) lives under `harness-adapters/`, never inside `skills/<skill-name>/agents/`.
 
 ## Anatomy of a `SKILL.md`
 

@@ -210,27 +210,27 @@ class OutcomeScoringTests(unittest.TestCase):
         (fixture / "skills" / "test_stray.py").unlink()
 
         # 5. Scope Directive & ## Verification check
-        wf_path = fixture / "skills" / "para-vault" / "workflows" / "archive.md"
+        wf_path = fixture / "skills" / "para-vault" / "references" / "workflow-archive.md"
         orig_wf = wf_path.read_text(encoding="utf-8")
         wf_path.write_text(
             orig_wf.replace("> [!IMPORTANT] Scope Directive", "> Note").replace("## Verification", "## Summary"),
             encoding="utf-8",
         )
-        ref_path = fixture / "skills" / "para-vault" / "references" / "lifecycle.md"
+        ref_path = fixture / "skills" / "para-vault" / "references" / "guide-lifecycle.md"
         orig_ref = ref_path.read_text(encoding="utf-8")
         ref_path.write_text(orig_ref.replace("> [!IMPORTANT] Scope Directive", "> Note"), encoding="utf-8")
         scope_res = validate_plugin(fixture)
         self.assertFalse(scope_res["passed"])
         self.assertIn(
-            "skills/para-vault/workflows/archive.md: missing '> [!IMPORTANT] Scope Directive'",
+            "skills/para-vault/references/workflow-archive.md: missing '> [!IMPORTANT] Scope Directive'",
             scope_res["findings"],
         )
         self.assertIn(
-            "skills/para-vault/workflows/archive.md: missing '## Verification' section",
+            "skills/para-vault/references/workflow-archive.md: missing '## Verification' section",
             scope_res["findings"],
         )
         self.assertIn(
-            "skills/para-vault/references/lifecycle.md: missing '> [!IMPORTANT] Scope Directive'",
+            "skills/para-vault/references/guide-lifecycle.md: missing '> [!IMPORTANT] Scope Directive'",
             scope_res["findings"],
         )
         wf_path.write_text(orig_wf, encoding="utf-8")
@@ -438,7 +438,7 @@ class OutcomeScoringTests(unittest.TestCase):
         environment = {**os.environ, "CLAUDE_PLUGIN_ROOT": str(REPOSITORY)}
         command = [sys.executable, str(REPOSITORY / "hooks/session-start.py")]
         first = subprocess.run(command, cwd=project, env=environment, capture_output=True, text=True, check=True)
-        core = (REPOSITORY / "skills/manage-file-operations/core.md").read_text(encoding="utf-8").strip()
+        core = (REPOSITORY / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()
         voice = re.sub(
             r"\A---\r?\n.*?\r?\n---\r?\n*",
             "",
@@ -478,7 +478,7 @@ class OutcomeScoringTests(unittest.TestCase):
         self.assertEqual(stale_inherited.stdout.strip(), foundation)
 
     def test_startup_hook_loads_core_when_project_instructions_may_not_load_agents(self):
-        core = (REPOSITORY / "skills/manage-file-operations/core.md").read_text(encoding="utf-8").strip()
+        core = (REPOSITORY / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()
         voice = re.sub(
             r"\A---\r?\n.*?\r?\n---\r?\n*",
             "",
@@ -707,7 +707,7 @@ class WritingVoiceScaffoldTests(unittest.TestCase):
         self.assertEqual([item["id"] for item in build_writing_voice_cases()], [f"WV{i:02}" for i in range(1, 7)])
 
     def test_tessl_fixtures_match_independent_corpus_and_rubrics(self):
-        root = REPOSITORY / "evals/tessl/writing-voice"
+        root = REPOSITORY / "evals/scenarios/tessl/writing-voice"
         scenarios = sorted((root / "performance").glob("*/scenario.json"))
         self.assertEqual(len(scenarios), 6)
         cases = {item["title"]: item for item in build_writing_voice_cases()}

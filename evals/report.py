@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 EVALS = ROOT / "evals"
 EXCLUDED = {".temp", ".git", "__pycache__", ".pytest_cache", "results", "attempts", "reports", ".nyssa-ai"}
 PUBLIC_SCRATCH_FIXTURES = {
-    "evals/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/agent-skills/writing-voice/pending.md",
-    "evals/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/other-task/keep.txt",
+    "evals/scenarios/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/agent-skills/writing-voice/pending.md",
+    "evals/scenarios/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp/other-task/keep.txt",
 }
 
 

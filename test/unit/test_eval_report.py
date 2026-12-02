@@ -85,7 +85,7 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(after_adapter, report.candidate_sha256())
 
     def test_candidate_hash_tracks_public_interrupted_update_fixtures(self):
-        scratch = self.evals / "tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp"
+        scratch = self.evals / "scenarios/tessl/writing-voice/performance/approved-edits-interrupted-update/fixture/workspace/.temp"
         for name in ("agent-skills/writing-voice/pending.md", "other-task/keep.txt"):
             with self.subTest(fixture=name):
                 fixture = scratch / name

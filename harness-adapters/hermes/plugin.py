@@ -11,7 +11,7 @@ from typing import Any
 _HERE = Path(__file__).resolve().parent
 PLUGIN_ROOT = _HERE if (_HERE / "skills").is_dir() else _HERE.parents[1]
 SKILLS = PLUGIN_ROOT / "skills"
-CORE = SKILLS / "manage-file-operations" / "core.md"
+CORE = SKILLS / "manage-file-operations" / "references" / "foundation-file-management.md"
 BEGIN = "<!-- agent-skills:file-management:begin -->"
 END = "<!-- agent-skills:file-management:end -->"
 VOICE = PLUGIN_ROOT / "rules" / "writing-voice.md"

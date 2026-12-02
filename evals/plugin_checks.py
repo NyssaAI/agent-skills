@@ -90,7 +90,7 @@ PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "__pycache_
 ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
 ALLOWED_DOCS_DIRECTORIES = frozenset({"concepts", "features", "plans", "learnings", "specs", "code-map"})
 
-PERMITTED_EVALS_DIRECTORIES = frozenset({"tessl", "scenarios", "verifiers", "reports", "__pycache__"})
+PERMITTED_EVALS_DIRECTORIES = frozenset({"waza", "scenarios", "verifiers", "reports", "__pycache__"})
 
 PERMITTED_TEST_SUBDIRECTORIES = frozenset({"unit", "use_case", "e2e", "__pycache__"})
 PERMITTED_TEST_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})
@@ -609,7 +609,7 @@ def validate_plugin(repository: Path) -> dict:
         except YAML_ERRORS as error:
             findings.append(f"{path.relative_to(repository)}: {error}")
 
-    for scope_glob in ("skills/*/SKILL.md", "skills/*/workflows/*.md", "skills/*/references/*.md", "rules/*.md"):
+    for scope_glob in ("skills/*/SKILL.md", "skills/*/references/*.md", "rules/*.md"):
         for path in sorted(repository.glob(scope_glob)):
             if not path.is_file():
                 continue
@@ -618,7 +618,7 @@ def validate_plugin(repository: Path) -> dict:
             content = path.read_text(encoding="utf-8-sig")
             if SCOPE_DIRECTIVE not in content:
                 findings.append(f"{rel_path}: missing '{SCOPE_DIRECTIVE}'")
-            if (path.name == "SKILL.md" or path.parent.name == "workflows") and not VERIFICATION_HEADING_RE.search(content):
+            if (path.name == "SKILL.md" or path.name.startswith("workflow-")) and not VERIFICATION_HEADING_RE.search(content):
                 findings.append(f"{rel_path}: missing '## Verification' section")
 
     for path in (repository / "skills").rglob("*.md"):
@@ -747,7 +747,7 @@ def validate_plugin(repository: Path) -> dict:
 
     checks += 1
     try:
-        core = (repository / "skills/manage-file-operations/core.md").read_text(encoding="utf-8").strip()
+        core = (repository / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()
         file_meta, file_body = _parse_rule_frontmatter(
             (repository / "rules/file-management.md").read_text(encoding="utf-8")
         )
@@ -787,7 +787,7 @@ def validate_plugin(repository: Path) -> dict:
                 for field in ("name", "version", "description"):
                     if hermes.get(field) != root_identity.get(field):
                         findings.append(f"Hermes bundle {field} differs from root plugin.json")
-            for required_hermes_file in ("skills/manage-file-operations/core.md", "rules/writing-voice.md"):
+            for required_hermes_file in ("skills/manage-file-operations/references/foundation-file-management.md", "rules/writing-voice.md"):
                 if required_hermes_file not in hermes_pkg:
                     findings.append(f"Hermes bundle missing {required_hermes_file}")
         except (KeyError, AttributeError, *YAML_ERRORS) as error:
@@ -806,7 +806,7 @@ def validate_plugin(repository: Path) -> dict:
             meta, body = _parse_rule_frontmatter(antigravity_pkg["rules/file-management.md"].decode("utf-8"))
             if not meta or meta.get("trigger") != "always_on":
                 findings.append("Antigravity foundation rule lacks an always_on trigger")
-            core = (repository / "skills/manage-file-operations/core.md").read_text(encoding="utf-8").strip()
+            core = (repository / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()
             if body != core:
                 findings.append("Antigravity foundation rule differs from canonical core")
         except (KeyError, OSError, ValueError, *YAML_ERRORS) as error:

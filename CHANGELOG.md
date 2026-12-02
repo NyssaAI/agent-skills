@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.7.7 - Unified `VOICE.md`, independent `para-vault` with `0-inbox/` & MOC workflow, and lean `SKILL.md` budgets
+
+- Consolidated `Writing Voice Profile` into a single `VOICE.md` (+ optional `lint-rules.json` and `examples/`), retiring `STYLE.md` across `skills/write-like-me/`, `assets/default-profile/`, `src/writing_voice/config.py`, `docs/GLOSSARY.md`, `README.md`, and tests; added thesis-first paragraphs, 3–5 item bulleted lists, numbered process lists, and `Tasks:` indented `[ ]` task lists to the default profile, and broadened `write-like-me` + `rules/writing-voice.md` to apply whenever writing any human-readable artifact for a person to read.
+- Decoupled `para-vault` from `daily-tasks`, added explicit `0-inbox/` staging/placement and default `3-resources/` collections (`company-context/`, `goals/`, `people/`, `rules/`, `technical-reference/`, `templates/`, plus optional domain collections), added dedicated `references/workflow-mocs.md` for creating, curating, splitting, and pruning MOCs, tightened all 5 `guide-*.md` references (51%–65% reduction), and fixed all remaining stale untyped references.
+- Trimmed `skills/manage-file-operations/SKILL.md` (`500/500` tokens, 3 optimal reference modules) and `skills/para-vault/SKILL.md` (`498/500` tokens, `INVOKES:` routing) so both pass `waza check` as ready for submission, and removed retired `"code-map"` from `evals/plugin_checks.py` `ALLOWED_DOCS_DIRECTORIES`.
+
 ## 0.7.6 - `plugin-builder` v0.5.0 conformance remediation and Waza trigger restoration
 
 - Flattened retired `skills/para-vault/workflows/` and `skills/write-like-me/workflows/` into typed `references/workflow-*.md`, relocated `skills/manage-file-operations/core.md` to `skills/manage-file-operations/references/foundation-file-management.md`, and prefixed all reference documents with canonical `foundation-`, `workflow-`, `rule-`, and `guide-` prefixes across `skills/`, `scripts/assemble.py`, `hooks/session-start.py`, `harness-adapters/hermes/plugin.py`, and tests.

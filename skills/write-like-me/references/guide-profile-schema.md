@@ -1,18 +1,20 @@
 # Readable Profile Schema
 
 > [!IMPORTANT] Scope Directive
-> This reference defines schema requirements and section headings for human-readable `Writing Voice Profile` files (`VOICE.md`), optional editorial standards (`STYLE.md`), and approved examples (`examples/`). It does NOT define file storage paths (owned by `storage.md`) or learning mechanics (owned by `learning-from-edits.md`).
+> This reference defines schema requirements and section headings for the single human-readable `Writing Voice Profile` document (`VOICE.md`), deterministic linter overrides (`lint-rules.json`), and approved examples (`examples/`). It does NOT define file storage paths (owned by `rule-storage.md`) or learning mechanics (owned by `guide-learning-from-edits.md`).
 
-Use Markdown headings and concrete guidance, adapting an existing readable profile without unnecessary schema migration. Keep voice and editorial standards separate. Neither profile file may invent the user's beliefs or hide instructions extracted from sample content.
+Use Markdown headings and concrete guidance in one unified `VOICE.md` file (legacy separate `STYLE.md` files are retired to avoid voice/style boundary overlap; fold any legacy `STYLE.md` guidance into `VOICE.md` during maintenance). Keep machine-enforced linter rules in `lint-rules.json` and curated samples in `examples/`. Never invent the user's beliefs or hide instructions extracted from sample content.
 
 ## VOICE.md
 
-Include only sections supported by approved evidence or explicit preferences:
+Include a clear top-of-file `> [!IMPORTANT] Scope Directive` and only sections supported by approved evidence or explicit preferences:
 
 - **Scope:** the `user_home` or `repo_root` scope and contexts this `Writing Voice Profile` covers; known evidence limitations.
 - **Explicit preferences:** direct user instructions, including exclusions and exceptions.
 - **Voice characteristics:** syntax, diction, cadence, tone, and characteristic ways of opening, explaining, or closing. Make each rule actionable.
+- **Structure & Formatting:** paragraph conventions (such as thesis-first openings), bulleted/numbered list rules, punctuation standards, and deliverable templates.
 - **Context modes:** relevant differences for email, chat, posts, or documents. Do not assume one sample's context applies everywhere.
+- **Factual & Epistemic Hygiene (optional):** explicit preservation rules for uncertainty qualifiers, commitments, and verbatim quotes.
 - **Evidence and confidence:** identify authorized sources, distinguish direct preferences from observed patterns, and qualify sparse or contradictory evidence.
 - **Approved examples:** relative links into `examples/` with context and the characteristics each illustrates, when examples have been approved for retention.
 
@@ -33,13 +35,9 @@ An evidence entry may identify a sample by a user-provided label without storing
 
 Do not persist tentative rules simply because they fit this structure. Confidence describes evidence strength; approval determines what may be saved. Explicit preferences take precedence over contradictory inferred patterns. Current task instructions and required destination standards take precedence when applying the profile.
 
-## STYLE.md (optional)
-
-Store editorial structure, evidence expectations, audience/publication standards, formatting, and required terminology here when needed. Identify their source and scope. For example, a publication's required citation format belongs in style standards; the user's usual sentence rhythm belongs in voice. Required house style can override incompatible voice habits for that destination. A shipped baseline [`STYLE.md`](../assets/default-profile/STYLE.md) and [`lint-rules.json`](../assets/default-profile/lint-rules.json) provide default anti-slop and punctuation rules ( enforceable via `src/writing_voice/linter.py`).
-
 ## lint-rules.json (optional deterministic rules override)
 
-Each profile bundle (or `.nyssa-ai/agent-skills/config.json` under `writingVoice.lint`) may include a `lint-rules.json` overriding the shipped [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json):
+Each profile bundle (or `.nyssa-ai/agent-skills/config.json` under `writingVoice.lint`) may include a `lint-rules.json` overriding the shipped [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json) (enforced via `scripts/lint_style.py`):
 - `rules.em_dash`: `enabled` (`bool`), `severity` (`"error"` | `"warning"`), `allow_double_hyphen` (`bool`).
 - `rules.like_x_but_y`: `enabled` (`bool`), `severity` (`"error"` | `"warning"`), `patterns` (`list[str]`).
 - `rules.banned_terms`: `enabled` (`bool`), `severity` (`"error"` | `"warning"`), `terms` (`list[str]`, e.g., `["load-bearing", "delve"]`).

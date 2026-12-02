@@ -1,6 +1,6 @@
 # NyssaAI Agent Skills
 
-Version: **0.7.6** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
+Version: **0.7.7** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
 
 Three canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), and a [writing voice convention](rules/writing-voice.md). The PARA section applies exclusively to recognized PARA vaults (`vault_root`); detailed runbooks and references load on demand.
 
@@ -60,7 +60,7 @@ See the [coverage matrix](evals/matrix.json) and [latest evaluation](evals/LATES
 
 `NyssaAI.Configuration` resolves canonical static plugin settings at `.nyssa-ai/agent-skills/config.json` layered `user_home` (`~/.nyssa-ai/agent-skills/config.json`) $\rightarrow$ `repo_root` (`<repo_root>/.nyssa-ai/agent-skills/config.json`). Retired `.nyssaai` and `.nyssa` directory names are never probed automatically (accepted only when explicitly passed by the user for one-off migration), and `NYSSA_PLUGIN_STATE_DIR` is retired. Opt-in usage telemetry defaults to `"telemetry": { "enabled": false }` in `config.json`; zero `usage/` directories or files are created unless `telemetry.enabled === true` (writing `<runtime_root>/usage/events.jsonl` when enabled).
 
-`write-like-me` stores atomic `Writing Voice Profile` bundles (`VOICE.md`, optional `STYLE.md`, optional `examples/`) at `~/.nyssa-ai/agent-skills/writing-voice/` (`user_home`) or `<repo_root>/.nyssa-ai/agent-skills/writing-voice/` (`repo_root`). Atomic bundle selection resolves explicit task pointer $\rightarrow$ `repo_root` override $\rightarrow$ `user_home` fallback without merging files across scopes. Disposable calibration comparisons and recovery snapshots belong under `<repo_root>/.temp/agent-skills/writing-voice/` (or `<runtime_root>/.temp/agent-skills/writing-voice/` / `<user_home>/.temp/agent-skills/writing-voice/`). See [scoped storage](skills/write-like-me/references/rule-storage.md) for privacy verification and safe write rules.
+`write-like-me` stores atomic `Writing Voice Profile` bundles (`VOICE.md`, optional `lint-rules.json`, optional `examples/`) at `~/.nyssa-ai/agent-skills/writing-voice/` (`user_home`) or `<repo_root>/.nyssa-ai/agent-skills/writing-voice/` (`repo_root`). Atomic bundle selection resolves explicit task pointer $\rightarrow$ `repo_root` override $\rightarrow$ `user_home` fallback without merging files across scopes. Disposable calibration comparisons and recovery snapshots belong under `<repo_root>/.temp/agent-skills/writing-voice/` (or `<runtime_root>/.temp/agent-skills/writing-voice/` / `<user_home>/.temp/agent-skills/writing-voice/`). See [scoped storage](skills/write-like-me/references/rule-storage.md) for privacy verification and safe write rules.
 
 ## Development, Testing, and Evaluation
 

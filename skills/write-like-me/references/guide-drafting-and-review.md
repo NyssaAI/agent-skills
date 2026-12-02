@@ -11,14 +11,14 @@ An email may need an opening, context, and a clear request; chat may convey the 
 
 House-style-governed output uses the required house style. Apply compatible personal habits only where appropriate. Do not rewrite quoted passages, `Source Record` exports (email/calendar evidence), or third-party material into the user's voice unless the task specifically calls for a transformed version; preserve source identity and attribution.
 
-If no personalized `repo_root` or `user_home` profile is present, apply the shipped read-only default profile ([`../assets/default-profile/VOICE.md`](../assets/default-profile/VOICE.md), [`../assets/default-profile/STYLE.md`](../assets/default-profile/STYLE.md), and [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json)) together with explicit task instructions and any samples authorized for this task. Briefly explain that a personalized saved profile was unavailable (so the shipped baseline was used) and offer setup without requiring it. Do not create `.nyssa-ai/` profile directories, save inferred rules, or claim the draft matches calibrated personal preferences.
+If no personalized `repo_root` or `user_home` profile is present, apply the shipped read-only default profile ([`../assets/default-profile/VOICE.md`](../assets/default-profile/VOICE.md) and [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json)) together with explicit task instructions and any samples authorized for this task. Briefly explain that a personalized saved profile was unavailable (so the shipped baseline was used) and offer setup without requiring it. Do not create `.nyssa-ai/` profile directories, save inferred rules, or claim the draft matches calibrated personal preferences.
 
-## Deterministic style checking (`src/writing_voice/linter.py`)
+## Deterministic style checking (`scripts/lint_style.py`)
 
 Run the deterministic checker on drafted text or files before finalizing:
 
 ```bash
-python "<plugin_root>/src/writing_voice/linter.py" lint <draft-file> --json
+python "<skill-dir>/scripts/lint_style.py" lint <draft-file> --json
 ```
 
 By default (configured in [`../assets/default-profile/lint-rules.json`](../assets/default-profile/lint-rules.json) and overridable in `.nyssa-ai/agent-skills/config.json` or `.nyssa-ai/agent-skills/writing-voice/lint-rules.json`), the checker enforces:

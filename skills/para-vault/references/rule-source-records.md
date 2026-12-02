@@ -1,7 +1,7 @@
 # Source Records
 
 > [!IMPORTANT] Scope Directive
-> This reference defines `Source Record` identity, deduplication, update sequencing (iTIP), and immutable payload preservation for email and calendar records inside `vault_root`. It does NOT define general move mechanics (owned by `manage-file-operations`) or frontmatter schema definitions (owned by `frontmatter-schemas.md`).
+> This reference defines `Source Record` identity, deduplication, update sequencing (iTIP), and immutable payload preservation for email and calendar records inside `vault_root`. It does NOT define general move mechanics (owned by `manage-file-operations`) or frontmatter schema definitions (owned by `guide-frontmatter-schemas.md`).
 
 ## Source-record identity and updates
 

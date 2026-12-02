@@ -30,7 +30,7 @@ from writing_voice.linter import (  # noqa: E402
 class DefaultProfileAndStyleLinterTests(unittest.TestCase):
     def test_shipped_default_profile_bundle_exists_and_is_complete(self) -> None:
         self.assertTrue((DEFAULT_PROFILE_DIR / "VOICE.md").is_file())
-        self.assertTrue((DEFAULT_PROFILE_DIR / "STYLE.md").is_file())
+        self.assertFalse((DEFAULT_PROFILE_DIR / "STYLE.md").exists())
         self.assertTrue(DEFAULT_LINT_RULES_PATH.is_file())
         raw = json.loads(DEFAULT_LINT_RULES_PATH.read_text(encoding="utf-8"))
         self.assertEqual(raw["schema"], 1)
@@ -76,7 +76,7 @@ class DefaultProfileAndStyleLinterTests(unittest.TestCase):
 
             # 4. Malformed repo_root directory (missing VOICE.md) -> reports diagnostic without silent fallback
             repo_voice.unlink()
-            (repo_voice.parent / "STYLE.md").write_text("# Incomplete\n", encoding="utf-8")
+            (repo_voice.parent / "lint-rules.json").write_text('{"schema": 1}\n', encoding="utf-8")
             resolved_malformed = resolve_profile_bundle(repo_root=repo, user_home=home)
             self.assertEqual(resolved_malformed["scope"], "repo_root")
             self.assertFalse(resolved_malformed["valid"])

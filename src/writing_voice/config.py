@@ -49,13 +49,11 @@ def resolve_profile_bundle(
                 "is_default_fallback": False,
                 "diagnostic": f"Incomplete Writing Voice Profile bundle in {scope}: {bundle_dir} exists but lacks VOICE.md.",
             }
-        style_md = bundle_dir / "STYLE.md"
         lint_rules = bundle_dir / "lint-rules.json"
         return {
             "scope": scope,
             "bundle_dir": str(bundle_dir),
             "voice_path": str(voice_md),
-            "style_path": str(style_md) if style_md.is_file() else None,
             "lint_rules_path": str(lint_rules) if lint_rules.is_file() else str(DEFAULT_LINT_RULES_PATH),
             "valid": True,
             "is_default_fallback": False,
@@ -63,13 +61,11 @@ def resolve_profile_bundle(
         }
 
     voice_md = shipped_dir / "VOICE.md"
-    style_md = shipped_dir / "STYLE.md"
     lint_rules = shipped_dir / "lint-rules.json"
     return {
         "scope": "default",
         "bundle_dir": str(shipped_dir),
         "voice_path": str(voice_md) if voice_md.is_file() else None,
-        "style_path": str(style_md) if style_md.is_file() else None,
         "lint_rules_path": str(lint_rules) if lint_rules.is_file() else None,
         "valid": voice_md.is_file(),
         "is_default_fallback": True,

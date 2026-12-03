@@ -1,6 +1,6 @@
 # NyssaAI Agent Skills
 
-Version: **0.7.8** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
+Version: **0.7.9** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
 
 Three canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), and a [writing voice convention](rules/writing-voice.md). The PARA section applies exclusively to recognized PARA vaults (`vault_root`); detailed runbooks and references load on demand.
 

@@ -5,6 +5,7 @@ Public interface:
 
 from __future__ import annotations
 
+from para_vault.glossary_rules import check_glossary_structure, glossary_rules
 from para_vault.validator import (
     init_vault,
     main,
@@ -34,6 +35,8 @@ __all__ = [
     "VaultConfig",
     "VaultFinding",
     "VaultReport",
+    "check_glossary_structure",
+    "glossary_rules",
     "init_vault",
     "load_vault_config",
     "main",

@@ -36,6 +36,7 @@ REQUIRED_AREA_DIRS: tuple[str, ...] = (
 )
 
 REQUIRED_RESOURCE_DIRS: tuple[str, ...] = (
+    "glossary",
     "goals",
     "organization",
     "people",

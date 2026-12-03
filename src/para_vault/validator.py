@@ -21,6 +21,7 @@ _SRC_DIR = Path(__file__).resolve().parents[1]
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
+from para_vault.glossary_rules import check_glossary_structure  # noqa: E402
 from para_vault.naming_rules import (  # noqa: E402
     check_area_directory,
     check_area_file,
@@ -159,6 +160,7 @@ def validate_vault(
                              f"Markdown filename '{fname}' must use lowercase kebab-case.")
 
     check_people_and_org_structure(resolved_root, findings)
+    check_glossary_structure(resolved_root, findings)
 
     findings.sort(key=lambda item: (item.path, 0 if item.severity == "error" else 1, item.rule_id))
     error_count = sum(1 for item in findings if item.severity == "error")
@@ -223,6 +225,23 @@ def init_vault(
         if not target.exists():
             target.mkdir(parents=True, exist_ok=True)
             created.append(f"3-resources/{resource}/")
+
+    glossary_md = resolved_root / "3-resources" / "glossary" / "glossary.md"
+    if not glossary_md.exists():
+        glossary_md.write_text(
+            "---\n"
+            "type: moc\n"
+            f"created: {created_date}\n"
+            "document-maturity: draft\n"
+            "tags: [glossary]\n"
+            "---\n\n"
+            "# Business Glossary\n\n"
+            "Authoritative business terminology for this vault. Add brief terms directly below or create atomic `<term-slug>.md` notes in `3-resources/glossary/`.\n\n"
+            "| Term | Aliases | Avoid / Retired | Context | Definition |\n"
+            "| :--- | :--- | :--- | :--- | :--- |\n",
+            encoding="utf-8",
+        )
+        created.append("3-resources/glossary/glossary.md")
 
     if should_seed:
         starter_files = (

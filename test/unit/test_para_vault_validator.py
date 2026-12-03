@@ -48,16 +48,21 @@ class ParaVaultValidatorTests(unittest.TestCase):
 
             people_idx = vault / "3-resources" / "people" / "00-people-index.md"
             org_idx = vault / "3-resources" / "organization" / "00-organization-index.md"
+            glossary_md = vault / "3-resources" / "glossary" / "glossary.md"
             self.assertTrue(people_idx.is_file())
             self.assertTrue(org_idx.is_file())
+            self.assertTrue(glossary_md.is_file())
             self.assertIn("created: 2026-12-03", people_idx.read_text(encoding="utf-8"))
+            self.assertIn("| Term | Aliases |", glossary_md.read_text(encoding="utf-8"))
 
-            # Modify starter file and re-run init -> must not overwrite or recreate
+            # Modify starter files and re-run init -> must not overwrite or recreate
             people_idx.write_text("# Custom People\n", encoding="utf-8")
+            glossary_md.write_text("# Custom Glossary\n", encoding="utf-8")
             second = init_vault(vault, today="2026-12-04")
             self.assertTrue(second.passed)
             self.assertEqual(second.created_paths, ())
             self.assertEqual(people_idx.read_text(encoding="utf-8"), "# Custom People\n")
+            self.assertEqual(glossary_md.read_text(encoding="utf-8"), "# Custom Glossary\n")
 
     def test_init_vault_no_seed_indexes_warns_until_indexes_exist(self) -> None:
         with tempfile.TemporaryDirectory(dir=self._scratch_dir()) as tmp:
@@ -143,6 +148,41 @@ class ParaVaultValidatorTests(unittest.TestCase):
             (tmpl / "board-deck-template.pptx").write_bytes(b"pptx")
             (tmpl / "budget-template.xlsx").write_bytes(b"xlsx")
             (tmpl / "proposal-template.docx").write_bytes(b"docx")
+
+            # 3-resources/glossary (master table + atomic term notes with aliases & SKOS relationships)
+            glossary_dir = vault / "3-resources" / "glossary"
+            (glossary_dir / "glossary.md").write_text(
+                "---\ntype: moc\ncreated: 2026-12-03\ndocument-maturity: draft\ntags: [glossary]\n---\n\n"
+                "# Business Glossary\n\n"
+                "| Term | Aliases | Avoid / Retired | Context | Definition |\n"
+                "| :--- | :--- | :--- | :--- | :--- |\n"
+                "| Annual Recurring Revenue | ARR | Bookings | [[00-engineering-index]] | Normalized yearly subscription revenue. |\n",
+                encoding="utf-8",
+            )
+            (glossary_dir / "customer-metrics.md").write_text(
+                "---\ntype: note\ncreated: 2026-12-03\ndocument-maturity: reviewed\ntags: [glossary]\n---\n# Customer Metrics\n",
+                encoding="utf-8",
+            )
+            (glossary_dir / "churn-rate.md").write_text(
+                "---\ntype: note\ncreated: 2026-12-03\ndocument-maturity: reviewed\nbroader: \"[[customer-metrics]]\"\ntags: [glossary]\n---\n# Churn Rate\n",
+                encoding="utf-8",
+            )
+            (glossary_dir / "customer-lifetime-value.md").write_text(
+                "---\n"
+                "type: note\n"
+                "created: 2026-12-03\n"
+                "document-maturity: reviewed\n"
+                "aliases: [CLV, LTV]\n"
+                "avoid-synonyms: [Lifetime Billing Total]\n"
+                "broader: \"[[customer-metrics]]\"\n"
+                "related:\n"
+                "  - \"[[churn-rate]]\"\n"
+                "contrasts-with:\n"
+                "  - \"[[annual-recurring-revenue]]\"\n"
+                "tags: [glossary]\n"
+                "---\n# Customer Lifetime Value\n",
+                encoding="utf-8",
+            )
 
             # 3-resources/rules & goals
             (vault / "3-resources" / "rules" / "vault-filing-rules.md").write_text("# Rules\n", encoding="utf-8")
@@ -230,6 +270,43 @@ class ParaVaultValidatorTests(unittest.TestCase):
                 "template-missing-suffix",
             ):
                 self.assertIn(expected, by_rule, f"Expected rule {expected} in {sorted(by_rule)}")
+
+    def test_validate_vault_flags_glossary_violations(self) -> None:
+        with tempfile.TemporaryDirectory(dir=self._scratch_dir()) as tmp:
+            vault = Path(tmp) / "bad-glossary-vault"
+            init_vault(vault, today="2026-12-03")
+            glossary_dir = vault / "3-resources" / "glossary"
+            (glossary_dir / "glossary.md").unlink()
+
+            (glossary_dir / "term-a.md").write_text(
+                "---\n"
+                "type: note\n"
+                "aliases: [CLV, SharedAlias]\n"
+                "avoid-synonyms: [clv]\n"
+                "broader: \"[[term-a]]\"\n"
+                "related: [\"[[nonexistent-term]]\"]\n"
+                "---\n# Term A\n",
+                encoding="utf-8",
+            )
+            (glossary_dir / "term-b.md").write_text(
+                "---\n"
+                "type: note\n"
+                "aliases: [sharedalias]\n"
+                "---\n# Term B\n",
+                encoding="utf-8",
+            )
+
+            report = validate_vault(vault)
+            self.assertFalse(report.passed)
+            by_rule = {f.rule_id for f in report.findings}
+            for expected in (
+                "missing-glossary-file",
+                "glossary-duplicate-alias",
+                "glossary-synonym-conflict",
+                "glossary-self-reference",
+                "glossary-broken-term-link",
+            ):
+                self.assertIn(expected, by_rule, f"Expected {expected} in {sorted(by_rule)}")
 
     def test_layered_config_extends_required_dirs_without_dropping_defaults(self) -> None:
         with tempfile.TemporaryDirectory(dir=self._scratch_dir()) as tmp:

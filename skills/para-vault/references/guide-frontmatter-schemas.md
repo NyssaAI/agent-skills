@@ -139,6 +139,10 @@ updated_at: "YYYY-MM-DDTHH:MM:SSZ"
 
 Use `document-maturity: established` and `canonical: true` (`tags: [policy]`) only after explicit user designation ([protected revisions](rule-revisions.md#protected-revisions)).
 
+## Glossary term note
+
+Atomic term notes in `3-resources/glossary/<term-slug>.md` use `type: note`, `created`, `document-maturity`, `tags: [glossary]`, plus `aliases`, `avoid-synonyms`, `broader`, `related`, `contrasts-with`, `context`, and `steward` per [glossary guide](guide-glossary.md).
+
 ## Archive fields
 
 Add to individually archived notes, `project-index.md` for intact `Project` bundles, or companion metadata notes for native records/snapshots ([lifecycle](guide-lifecycle.md#archive-workflow)):

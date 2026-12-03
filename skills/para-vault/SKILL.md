@@ -25,7 +25,7 @@ description: >-
 ## Invariants
 
 1. `0-inbox/` -> `1-projects/` -> `2-areas/` -> `3-resources/` -> `4-archives/` (no `0-inbox/archive/`); lowercase `kebab-case` dirs & `.md` files (excluding `.temp/`, external dot-folders, app/attachment files).
-2. Mandatory subdirs ([folders](references/guide-folder-conventions.md)): `2-areas/` (`calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`) and `3-resources/` (`goals/`, `organization/`, `people/`, `rules/`, `templates/`).
+2. Mandatory subdirs ([folders](references/guide-folder-conventions.md)): `2-areas/` (`calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`) and `3-resources/` (`glossary/`, `goals/`, `organization/`, `people/`, `rules/`, `templates/`).
 3. Roles ([schemas](references/guide-frontmatter-schemas.md)): `type`, `document-maturity`/`canonical` (notes), `state` (work records; no `task-state`); zero `.nyssa-ai/` in `vault_root` (only `.temp/`).
 4. Keep `.eml`/`.ics`/transcripts unchanged; propose canonical edits; compose with `manage-file-operations`.
 

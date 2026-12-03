@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.7.8 - Mandatory lowercase kebab-case PARA subdirs and deterministic vault validator
+
+- Standardized mandatory lowercase `kebab-case` PARA vault subdirectories in `para-vault` (`2-areas/`: `calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`; `3-resources/`: `goals/`, `organization/`, `people/`, `rules/`, `templates/`) with wikilink-safe naming conventions (`YYYY.MM.DD-<slug>/YYYY.MM.DD-<slug>-notes.md` & `-transcript.<ext>`, `email/YYYY.MM.DD/YYYY.MM.DD-email-summary.md` & `-thread.md`, `calendar/we-YYYY.MM.DD/we-YYYY.MM.DD-calendar-summary.md` & `YYYY.MM.DD-<slug>-event.md`, `decisions/YYYY.MM.DD-<decision-slug>.md`, `people/00-people-index.md` + `<first-last>.md` + optional `<first-last>/`, hierarchical `organization/` linking to `people/`, and multi-format `templates/<kind>-template.<ext>`).
+- Added deterministic stdlib-only PARA vault validator and scaffolder in `src/para_vault/` (`vault_finding.py`, `vault_report.py`, `vault_config.py`, `validator.py`) and co-located CLI wrapper `skills/para-vault/scripts/validate_vault.py` (`validate` / `init`), with unit tests in `test/unit/test_para_vault_validator.py`.
+
 ## 0.7.7 - Unified `VOICE.md`, independent `para-vault` with `0-inbox/` & MOC workflow, and lean `SKILL.md` budgets
 
 - Consolidated `Writing Voice Profile` into a single `VOICE.md` (+ optional `lint-rules.json` and `examples/`), retiring `STYLE.md` across `skills/write-like-me/`, `assets/default-profile/`, `src/writing_voice/config.py`, `docs/GLOSSARY.md`, `README.md`, and tests; added thesis-first paragraphs, 3–5 item bulleted lists, numbered process lists, and `Tasks:` indented `[ ]` task lists to the default profile, and broadened `write-like-me` + `rules/writing-voice.md` to apply whenever writing any human-readable artifact for a person to read.

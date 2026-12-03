@@ -22,4 +22,4 @@ Before reporting completion of any vault navigation review or repair:
 - [ ] For review-only requests, confirm zero files or directories in `vault_root` were modified, created, or removed.
 - [ ] Confirm repaired markdown links and wikilinks resolve unambiguously to existing target files, headings, and blocks within scope (excluding `vault_root/.temp/` and external tool dot-folders).
 - [ ] Confirm `<!-- ref: UUID -->` anchors, Carried Selection (`↺`) markers, `project-index.md` links, and `2-areas/daily-plans/` references remain intact.
-- [ ] Confirm uncertain or unverified links were preserved and reported rather than guessed or deleted.
+- [ ] Confirm uncertain or unverified links were preserved and reported rather than guessed or deleted, and run [validate_vault.py](../scripts/validate_vault.py) to verify mandatory directories and lowercase `kebab-case` naming when auditing vault structure.

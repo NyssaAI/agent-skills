@@ -21,4 +21,4 @@ Before reporting completion of any `Source Record` import task:
 - [ ] Confirm retained `.eml` and `.ics` payloads remain bit-for-bit identical to supplied sources without injected YAML frontmatter or altered bytes.
 - [ ] Confirm source identifiers (`Message-ID`, `UID`, `RECURRENCE-ID`) and version ordering (`SEQUENCE`, `DTSTAMP`) accurately distinguish exact duplicates, updates, replies, and recurring exceptions.
 - [ ] Confirm records lacking reliable dates or version evidence remain in `0-inbox/` with explicit questions rather than invented dates, and unaccepted candidate action items were surfaced to the user rather than hand-authored as task records.
-- [ ] Confirm destination indexes, companion notes, and current-versus-historical links resolve to the intended payloads.
+- [ ] Confirm destination indexes, companion notes, and current-versus-historical links resolve to the intended payloads under mandatory `2-areas/email/YYYY.MM.DD/` or `2-areas/calendar/we-YYYY.MM.DD/`.

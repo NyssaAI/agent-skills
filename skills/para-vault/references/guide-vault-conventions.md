@@ -7,7 +7,7 @@ Apply only inside a recognized `vault_root`. Read the file-management foundation
 
 ## Locations and governing rules
 
-- **Default roots**: `0-inbox/`, `1-projects/`, `2-areas/daily-plans/`, `4-archives/`, and `3-resources/rules/`. Never create `0-inbox/archive/`, invent top-level folders when unknown, or reorganize unrelated files.
+- **Default roots**: `0-inbox/`, `1-projects/`, `2-areas/` (mandatory: `calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`), `3-resources/` (mandatory: `goals/`, `organization/`, `people/`, `rules/`, `templates/`), and `4-archives/`. Never create `0-inbox/archive/`, invent top-level folders when unknown, or reorganize unrelated files. Enforce layout via [validate_vault.py](../scripts/validate_vault.py).
 - **Rules precedence**: Supplied override -> existing index links -> `3-resources/rules/` -> these defaults. Resolve competing canonical rules via [authority rule](guide-frontmatter-schemas.md#authority-and-tags).
 - **Frontmatter roles**: Prose notes/MOCs use `document-maturity`; work records (`project`, `milestone`, `task`, `blocker`, `daily-plan`) use `state` (never write `task-state`). Follow [legacy compatibility](guide-frontmatter-schemas.md#legacy-metadata-compatibility) before migrating metadata.
 

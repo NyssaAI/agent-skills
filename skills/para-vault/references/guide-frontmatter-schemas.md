@@ -52,8 +52,10 @@ Set from actual review/acceptance (`developing`/`refining` are unsupported). For
 | :--- | :--- |
 | `created` / `created_at` | First-authored date/UTC timestamp; never reset on move/edit |
 | `Project` / `Daily Plan` prefix | Project creation date / planned local day |
-| Email prefix & day folder | Received date (incoming) or sent date (outgoing); disclose sent fallback; keep in `0-inbox/` if unknown |
-| Calendar prefix & week folder | Event `DTSTART` (or exception start); Sunday ending that Mon–Sun week (`we-YYYY.MM.DD/`) |
+| Email prefix & day folder | `2-areas/email/YYYY.MM.DD/YYYY.MM.DD-email-summary.md` & `YYYY.MM.DD-<slug>-thread.md` (received date incoming, sent date outgoing; disclose sent fallback; keep in `0-inbox/` if unknown) |
+| Calendar prefix & week folder | `2-areas/calendar/we-YYYY.MM.DD/we-YYYY.MM.DD-calendar-summary.md` & `YYYY.MM.DD-<slug>-event.md` / `.ics` (event `DTSTART` or exception start; Sunday ending that Mon–Sun week) |
+| Meeting folder & files | `2-areas/meetings/YYYY.MM.DD-<slug>/YYYY.MM.DD-<slug>-notes.md` & `YYYY.MM.DD-<slug>-transcript.<ext>` (meeting date) |
+| Decisions & Goals | `2-areas/decisions/YYYY.MM.DD-<decision-slug>.md` (decision date); `3-resources/goals/YYYY-goals.md` or `YYYY-q[1-4]-goals.md` |
 | Other document prefix | Production date (signing/publication/creation) per `rule-safe-operations.md#naming-and-dates`; never invent |
 | `target_date` / `archived` | Optional agreed target date / date entered `4-archives/` |
 

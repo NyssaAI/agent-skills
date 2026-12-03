@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.9 - Mandatory `3-resources/glossary/` and SKOS glossary validation
+
+- Added mandatory `3-resources/glossary/` directory (`glossary.md` master table + optional flat `<term-slug>.md` atomic term notes), dedicated `skills/para-vault/references/guide-glossary.md` (covering synonym classes `aliases` vs. `avoid-synonyms`, homonym disambiguation, and SKOS relationships), and deterministic glossary validation in `src/para_vault/glossary_rules.py`.
+
 ## 0.7.8 - Mandatory lowercase kebab-case PARA subdirs and deterministic vault validator
 
 - Standardized mandatory lowercase `kebab-case` PARA vault subdirectories in `para-vault` (`2-areas/`: `calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`; `3-resources/`: `goals/`, `organization/`, `people/`, `rules/`, `templates/`) with wikilink-safe naming conventions (`YYYY.MM.DD-<slug>/YYYY.MM.DD-<slug>-notes.md` & `-transcript.<ext>`, `email/YYYY.MM.DD/YYYY.MM.DD-email-summary.md` & `-thread.md`, `calendar/we-YYYY.MM.DD/we-YYYY.MM.DD-calendar-summary.md` & `YYYY.MM.DD-<slug>-event.md`, `decisions/YYYY.MM.DD-<decision-slug>.md`, `people/00-people-index.md` + `<first-last>.md` + optional `<first-last>/`, hierarchical `organization/` linking to `people/`, and multi-format `templates/<kind>-template.<ext>`).

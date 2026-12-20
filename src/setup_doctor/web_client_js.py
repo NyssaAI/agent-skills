@@ -5,6 +5,7 @@ Public interface:
 
 from __future__ import annotations
 
+from setup_doctor.web_hooks_js import WEB_HOOKS_JS
 from setup_doctor.web_telemetry_js import WEB_TELEMETRY_JS
 
 _CORE_CLIENT_JS = r"""
@@ -182,6 +183,7 @@ async function loadState() {
   const res = await fetch('/api/state');
   STATE = await res.json();
   renderSkills(STATE.skills);
+  renderHooks(STATE.hooks);
   renderDoctor(STATE.doctor, STATE.telemetry);
   renderSetup(STATE.setup, STATE.doctor);
   renderTelemetry(STATE.telemetry);
@@ -236,9 +238,9 @@ window.addEventListener('DOMContentLoaded', () => {
   syncThemeIcon();
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   const hash = location.hash.replace('#', '') || window.NYSSA_INITIAL_TAB || 'skills';
-  switchTab(['skills','doctor','setup','telemetry'].includes(hash) ? hash : 'skills');
+  switchTab(['skills','hooks','doctor','setup','telemetry'].includes(hash) ? hash : 'skills');
   loadState();
 });
 """
 
-WEB_CLIENT_JS = _CORE_CLIENT_JS + WEB_TELEMETRY_JS
+WEB_CLIENT_JS = _CORE_CLIENT_JS + WEB_HOOKS_JS + WEB_TELEMETRY_JS

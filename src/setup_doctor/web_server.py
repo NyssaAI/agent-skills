@@ -16,10 +16,12 @@ import secrets
 import threading
 import webbrowser
 
+from package_manager.hook_toggles import build_hooks_viewmodel
 from package_manager.skill_toggles import build_skills_viewmodel, set_all_skills_enabled, set_skill_enabled
 from setup_doctor.directory_picker import list_local_directories, pick_local_directory
 from setup_doctor.doctor_dashboard import build_doctor_viewmodel, repair_host_drift
 from setup_doctor.setup_wizard import apply_setup_plan, build_setup_plan
+from setup_doctor.web_hooks_api import dispatch_hooks_post
 from setup_doctor.web_script import build_web_console_html
 from telemetry.capture_rules import configure_capture_rules
 from telemetry.host_hooks import (
@@ -67,15 +69,12 @@ def _build_combined_state(
 ) -> dict[str, object]:
     from telemetry.telemetry_tui import build_telemetry_viewmodel
 
-    skills_vm = build_skills_viewmodel(user_home=user_home, repo_root=repo_root)
-    doc_vm = build_doctor_viewmodel(repo_root=repo_root, user_home=user_home, vault_root=vault_root)
-    setup_vm = build_setup_plan(user_home=user_home, repo_root=repo_root, vault_root=vault_root)
-    tel_vm = build_telemetry_viewmodel(user_home=user_home, runtime_root=runtime_root, repo_root=repo_root)
     return {
-        "skills": skills_vm,
-        "doctor": doc_vm,
-        "setup": setup_vm,
-        "telemetry": tel_vm,
+        "skills": build_skills_viewmodel(user_home=user_home, repo_root=repo_root),
+        "hooks": build_hooks_viewmodel(user_home=user_home, repo_root=repo_root),
+        "doctor": build_doctor_viewmodel(repo_root=repo_root, user_home=user_home, vault_root=vault_root),
+        "setup": build_setup_plan(user_home=user_home, repo_root=repo_root, vault_root=vault_root),
+        "telemetry": build_telemetry_viewmodel(user_home=user_home, runtime_root=runtime_root, repo_root=repo_root),
     }
 
 
@@ -95,6 +94,8 @@ def _dispatch_post(
     if path == "/api/shutdown":
         shutdown_cb.set()
         return 200, {"passed": True}
+    if path.startswith("/api/hooks/"):
+        return dispatch_hooks_post(path, payload, user_home=user_home, repo_root=repo_root)
 
     if path == "/api/skills/toggle":
         enabled_flag = bool(payload.get("enabled", True))

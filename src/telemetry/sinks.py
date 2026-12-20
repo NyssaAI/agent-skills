@@ -124,6 +124,8 @@ def _record_to_turn_summary(record: Mapping[str, object]) -> SessionTurnSummary:
         input_tokens=int(str(record.get("input_tokens") or 0)),
         output_tokens=int(str(record.get("output_tokens") or 0)),
         capture_detail=str(record.get("capture_detail") or "debug"),
+        cache_read_tokens=int(str(record.get("cache_read_tokens") or 0)),
+        cited_rule_ids=_tuple_from_record(record, "cited_rule_ids", "cited_rule_id"),
     )
 
 

@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import sys
 
+from package_manager.hook_toggles import build_hooks_viewmodel
 from package_manager.skill_toggles import build_skills_viewmodel
 from setup_doctor.doctor_dashboard import PLUGIN_BUNDLE_ROOT, build_doctor_viewmodel
 
@@ -74,6 +75,7 @@ def build_chat_ui_snapshot(
     return {
         "ui_mode": resolve_config_ui_preference(platform_name=platform_name, env=env),
         "skills": build_skills_viewmodel(user_home=resolved_home, repo_root=resolved_repo),
+        "hooks": build_hooks_viewmodel(user_home=resolved_home, repo_root=resolved_repo),
         "doctor": build_doctor_viewmodel(repo_root=resolved_repo, user_home=resolved_home, vault_root=vault_root),
         "setup": build_setup_plan(user_home=resolved_home, repo_root=resolved_repo, vault_root=vault_root),
         "telemetry": build_telemetry_viewmodel(user_home=resolved_home, runtime_root=runtime_root, repo_root=resolved_repo),
@@ -84,9 +86,10 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
     """Format the 4-section interactive Chat UI dashboard with Linux Web UI fallback offer."""
     ui = snapshot.get("ui_mode") if isinstance(snapshot.get("ui_mode"), Mapping) else {}
     sk = snapshot.get("skills") if isinstance(snapshot.get("skills"), Mapping) else {}
+    hk = snapshot.get("hooks") if isinstance(snapshot.get("hooks"), Mapping) else {}
     doc = snapshot.get("doctor") if isinstance(snapshot.get("doctor"), Mapping) else {}
     tel = snapshot.get("telemetry") if isinstance(snapshot.get("telemetry"), Mapping) else {}
-    assert isinstance(ui, Mapping) and isinstance(sk, Mapping) and isinstance(doc, Mapping) and isinstance(tel, Mapping)
+    assert isinstance(ui, Mapping) and isinstance(sk, Mapping) and isinstance(hk, Mapping) and isinstance(doc, Mapping) and isinstance(tel, Mapping)
 
     is_linux = bool(ui.get("is_linux"))
     banner = (
@@ -110,6 +113,23 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
                 lines.append(f"- `{idx}.` **[{st}] `{item.get('name')}`** (`{item.get('package')} v{item.get('version')}`, `~{item.get('estimated_tokens')} tok`)")
                 lines.append(f"  {item.get('summary')}")
 
+    lines.extend(["", f"### 2. Hooks ({hk.get('active_hooks', 0)}/{hk.get('total_hooks', 0)} active across {hk.get('plugin_count', 0)} plugin(s))"])
+    raw_hplugins = hk.get("plugins")
+    if isinstance(raw_hplugins, list):
+        for p_card in raw_hplugins:
+            if isinstance(p_card, Mapping):
+                p_st = "ON " if p_card.get("enabled") else "OFF"
+                lines.append(f"- **[{p_st}] `{p_card.get('plugin')}`** (`v{p_card.get('version')}`, `{p_card.get('active_hook_count')}/{p_card.get('total_hook_count')}` active)")
+                raw_hrows = p_card.get("hooks")
+                for h_row in (raw_hrows if isinstance(raw_hrows, list) else []):
+                    if isinstance(h_row, Mapping):
+                        hst = "ON " if h_row.get("effective_enabled") else "OFF"
+                        raw_evs = h_row.get("events")
+                        evs = ",".join(str(e) for e in raw_evs) if isinstance(raw_evs, list) else ""
+                        raw_ht = h_row.get("hosts")
+                        h_targets = ",".join(str(t) for t in raw_ht) if isinstance(raw_ht, list) and raw_ht else "none"
+                        lines.append(f"  - `[{hst}]` `{h_row.get('hook_id')}` (`{evs}` -> `{h_targets}`)")
+
     scopes = doc.get("scopes") if isinstance(doc.get("scopes"), Mapping) else {}
     v_info = doc.get("vault") if isinstance(doc.get("vault"), Mapping) else {}
     vc_info = doc.get("voice") if isinstance(doc.get("voice"), Mapping) else {}
@@ -120,7 +140,7 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
 
     lines.extend([
         "",
-        "### 2. Home & Doctor + 3. Guided Setup",
+        "### 3. Home & Doctor + 4. Guided Setup",
         f"- **Global Scope**: `{g_sc.get('path', '~/.nyssa-ai')}` (`{g_sc.get('status', 'OK')}`)",
         f"- **Project Scope**: `{p_sc.get('path', '(auto)')}` (`{p_sc.get('status', 'OK')}`)",
         f"- **Vault Scope (`vault_root`)**: `{v_info.get('path', '(unset)')}` (`{'OK' if v_info.get('passed') else 'WARN'}`)",
@@ -135,7 +155,7 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
         ]
         lines.append(f"- **Installed Hosts**: {', '.join(host_badges) if host_badges else '(none installed)'}")
 
-    lines.extend(["", f"### 4. Telemetry & Stores (Opt-In: `{'ENABLED' if tel.get('opt_in_enabled') else 'DISABLED'}`)"])
+    lines.extend(["", f"### 5. Telemetry & Stores (Opt-In: `{'ENABLED' if tel.get('opt_in_enabled') else 'DISABLED'}`)"])
     rules_vm = tel.get("capture_rules") if isinstance(tel.get("capture_rules"), Mapping) else {}
     assert isinstance(rules_vm, Mapping)
     watched_p = rules_vm.get("watch_plugins")
@@ -172,6 +192,7 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
         "",
         "### Quick Actions (Reply in Chat or Run CLI)",
         "1. **Toggle a skill**: *\"Turn off `para-vault`\"* (`apm.py skills disable <skill> --json`)",
+        "2. **Toggle plugin hooks**: *\"Disable `product-factory` hooks on Cursor\"* (`apm.py hooks disable product-factory:safety-guard --json`)",
         "2. **Guided Setup**: *\"Set my vault to `<path>` and sync hosts\"* (`apm.py setup --vault-root <path> --apply --json`)",
         "3. **Doctor repair**: *\"Sync drifted hosts\"* (`apm.py doctor --repair all --json`)",
         "4. **Target specific plugins**: *\"Watch `product-factory` and `plugin-builder`\"* (`otel_traces.py configure-rules --when plugin-used --watch-plugins product-factory plugin-builder --json`)",

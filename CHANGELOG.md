@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.8.3 - Per-plugin lifecycle hook toggles (`/#hooks` + `apm.py hooks`) and Antigravity multi-turn ROI spans
+
+- Added per-plugin and per-hook lifecycle hook discovery, conflict detection, non-destructive cross-host projection, and top-level **Hooks** Web/Chat/CLI management (`src/package_manager/hook_discovery.py`, `hook_toggles.py`, `hook_projector.py`, `src/setup_doctor/web_hooks_api.py`, `web_hooks_js.py`, `apm.py hooks`, and `/#hooks` across Antigravity, Claude Code, Codex, Cursor, and Hermes with `lock.json` SHA-256 parity; `Group 09`: `F-09.01` to `F-09.03`).
+- Extended `src/telemetry/transcript_parser.py`, `src/telemetry/roi_attributes.py`, and `src/telemetry/span_payload.py` (`F-08.04`) to segment Antigravity `USER_INPUT`, `PLANNER_RESPONSE`, and `GENERIC` events into distinct per-turn traces and emit cross-plugin ROI attributes (`nav.category`, `factory.asset_kind`, `factory.asset_path`, `cli.outcome`, and `cited_rule_ids`) across Langfuse v4 OTLP spans.
+
 ## 0.8.2 - Sealed Langfuse Auth Broker, upstream `langfuse/skills` delegation, and debug-grade Langfuse v4 spans
 
 - Added the stateless **`Langfuse Auth Broker`** (`src/telemetry/langfuse_mcp_bridge.py`, `src/telemetry/host_mcp.py`, `otel_traces.py mcp-bridge`, `otel_traces.py langfuse-cli`, and `otel_traces.py mcp`) to forward Streamable HTTP MCP requests (`<baseUrl>/api/public/mcp` with optional `?toolsets=` filtering) and `@langfuse/cli` commands using `langfuse_secret_key` unsealed in memory from `~/.nyssa-ai/agent-skills/otel.json`, automatically wiring attributed `langfuse` and zero-auth `langfuse-docs` (`https://langfuse.com/api/mcp`) entries across installed hosts with UI/CLI toggles, dual OTLP + MCP `validate` checks, rollback backups, and zero plaintext keys on disk.

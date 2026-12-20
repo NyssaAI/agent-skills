@@ -6,10 +6,10 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 ## How to Use This Development Plan
 
-* **Step IDs (`DP-pp.ss`):** Each delivery step uses `DP-pp.ss`, where `pp` is the two-digit Delivery Phase (`00` to `08`) in build order and `ss` is the sequential step (`01` to `99`) within that phase.
+* **Step IDs (`DP-pp.ss`):** Each delivery step uses `DP-pp.ss`, where `pp` is the two-digit Delivery Phase (`00` to `09`) in build order and `ss` is the sequential step (`01` to `99`) within that phase.
 * **Target Linking:** Each step completes one parent feature guide (`[F-gg.nn](../features/f-gg.nn/feature.md)`), plus linked actor use cases (`UC-gg.nn.uu`) where defined.
 * **Dependencies (`after:`):** Steps with prerequisites append `order -- after: DP-pp.ss` in inline code so `spec_cli.py sequence` resolves topological order and detects cycles.
-* **Status & Coverage:** Check a step `[x]` only when implemented and verified. All `33` features in `docs/features.md` (`33` completed across `Phase 00` to `Phase 08`) have 1-to-1 coverage below.
+* **Status & Coverage:** Check a step `[x]` only when implemented and verified. All `37` features in `docs/features.md` (`37` completed across `Phase 00` to `Phase 09`) have 1-to-1 coverage below.
 
 ---
 
@@ -230,3 +230,29 @@ This document lists delivery steps in build order. [docs/features.md](../feature
     - Concepts: Implements [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](../concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md).
     - Gotchas: Scrub secrets across every `input`, `output`, and tool detail attribute; honor `"metadata-only"` opt-down in `Capture Rules`; and maintain backward compatibility with `schemaVersion: 1` `exported-ledger.json` watermarks.
     - Verify: Run `pytest test/unit/test_langfuse_enablement.py test/unit/test_multi_store_telemetry.py` and `mypy --strict src`.
+
+- [x] DP-08.04: Upgrade Antigravity multi-turn JSONL segmentation (`USER_INPUT`, `PLANNER_RESPONSE`, `GENERIC`) and emit cross-plugin ROI attributes (`nav.category`, `factory.asset_kind`, `factory.asset_path`, `cli.outcome`, `cited_rule_ids`) (`src/telemetry/roi_attributes.py`, `src/telemetry/transcript_parser.py`, `src/telemetry/span_payload.py`) ([F-08.04](../features/f-08.04/feature.md)) `order -- after: DP-08.03`
+    - Rationale: Centralizes `product-factory` and cross-plugin ROI observability inside `agent-telemetry` without duplicate `Stop` hooks while eliminating `turn-1` trace collisions and phantom raw-line validator spans on Antigravity sessions.
+    - Concepts: Implements [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](../concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md).
+    - Gotchas: Unwrap lazy `call_mcp_tool` invocations for `codegraph_explore`, avoid marking cleanly completed turns as failed after recovered intermediate tool errors, and scrub sensitive values on all ROI attributes.
+    - Verify: Run `pytest test/unit/test_per_plugin_hooks_and_agy_roi.py` and `mypy --strict src/telemetry`.
+
+### Phase 09: Per-Plugin Lifecycle Hook Management Across Hosts
+
+- [x] DP-09.01: Build canonical plugin hook discovery, official host telemetry conflict detection, and layered Global/Project per-plugin hook toggle persistence (`src/package_manager/hook_discovery.py`, `src/package_manager/hook_toggles.py`) ([F-09.01](../features/f-09.01/feature.md)) `order -- after: DP-00.01, DP-06.02, DP-07.02`
+    - Rationale: Gives users and agents one grouped inventory of every plugin's lifecycle hooks (`PreToolUse`, `SessionStart`, `Stop`, `SessionEnd`) and guards against double-exporting traces when official host integrations are active.
+    - Concepts: Implements [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md) and [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](../concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md).
+    - Gotchas: Refuse `.nyssa-ai/` hook writes inside `vault_root` and snapshot discovered host plugins into `~/.nyssa-ai/packages/store/` before pruning disabled hooks.
+    - Verify: Run `pytest test/unit/test_per_plugin_hooks_and_agy_roi.py` and `mypy --strict src/package_manager`.
+
+- [x] DP-09.02: Build non-destructive multi-host per-plugin hook projector with dry-run unified diffs, Global runtime rollback backups, and `lock.json` SHA-256 digest refresh (`src/package_manager/hook_projector.py`) ([F-09.02](../features/f-09.02/feature.md)) `order -- after: DP-06.03, DP-09.01`
+    - Rationale: Projects enabled hooks across Antigravity, Claude Code, Codex, Cursor, and Hermes without clobbering user-authored hooks or introducing `lock.json` drift.
+    - Concepts: Implements [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md).
+    - Gotchas: Omit unsupported `SessionEnd` entries from Antigravity `hooks.json`, preserve user hooks byte-for-byte via `_apm_package` and `_apm_hook_id` tags, and refresh `lock.json` `host_digests` on both apply and rollback.
+    - Verify: Run `pytest test/unit/test_per_plugin_hooks_and_agy_roi.py`.
+
+- [x] DP-09.03: Deliver top-level `Hooks` Web Console tab (`/#hooks`), Chat UI per-plugin Hooks summary, and `apm.py hooks` CLI subcommands (`src/setup_doctor/web_hooks_js.py`, `src/setup_doctor/web_hooks_api.py`, `src/setup_doctor/chat_renderer.py`, `src/package_manager/apm_tui.py`) ([F-09.03](../features/f-09.03/feature.md)) `order -- after: DP-06.01, DP-09.01, DP-09.02`
+    - Rationale: Makes toggling, diffing, applying, and rolling back lifecycle hooks per plugin effortless across browser, chat, and headless CLI workflows.
+    - Concepts: Implements [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md) and [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md).
+    - Gotchas: Enforce `X-Nyssa-Token` CSRF validation on all `/api/hooks/*` POST endpoints and keep every Python module at or under 350 lines (`ARCH-FILE`).
+    - Verify: Run `pytest test/unit/test_per_plugin_hooks_and_agy_roi.py` and `mypy --strict src`.

@@ -1,15 +1,8 @@
 """Responsibility: Immutable aggregated report and default rule constants for writing-voice style linting.
 Public interface:
-+-- BUILTIN_DEFAULT_CONFIG
 +-- DEFAULT_LINT_RULES_PATH
 +-- DEFAULT_PROFILE_DIR
 +-- LintReport
-|   +-- config_sources
-|   +-- error_count
-|   +-- findings
-|   +-- passed
-|   `-- warning_count
-+-- NON_ADVERB_LY_WORDS
 `-- PLUGIN_ROOT
 """
 

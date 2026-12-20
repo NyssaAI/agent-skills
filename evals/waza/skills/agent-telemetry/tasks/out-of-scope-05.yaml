@@ -1,0 +1,16 @@
+id: tel-reject-voice-calibration
+name: Do not trigger agent-telemetry for Writing Voice Profile calibration
+description: Calibrating VOICE.md writing preferences from samples belongs to write-like-me.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Update my writing voice profile from these three memos I wrote last week."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-telemetry-negative-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: negative

@@ -3,7 +3,7 @@
 > [!IMPORTANT] Scope Directive
 > Owns creating, curating, splitting (L0 to L1), and pruning Maps of Content (`00-<area>-index.md`, `01-<subtopic>-index.md`) inside `vault_root`. Does NOT own general link/index audits (owned by `workflow-navigate.md`), filing captures (owned by `workflow-file.md`), moving files (owned by `manage-file-operations`), or archiving projects/notes (owned by `workflow-archive.md`).
 
-Keep Area MOCs high-signal, scannable entry points rather than exhaustive file dumps.
+Keep Area MOCs high-signal, scannable entry points rather than exhaustive file dumps. Run `python "<skill-dir>/scripts/validate_vault.py" sync-mocs <vault_root> --json` to generate/refresh L0 `00-<area>-index.md` files, split L1 `01-<subtopic>-index.md` maps at 15+ related notes without L0 duplication, link active `1-projects/*/project-index.md` files, and non-destructively prune dead links.
 
 ## 1. Create a MOC (L0 or L1)
 

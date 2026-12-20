@@ -1,11 +1,6 @@
 """Responsibility: Immutable data structure for PARA vault structure and naming findings.
 Public interface:
 `-- VaultFinding
-    +-- message
-    +-- path
-    +-- rule_id
-    +-- severity
-    `-- suggestion
 """
 
 from __future__ import annotations

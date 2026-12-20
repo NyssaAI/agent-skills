@@ -1,0 +1,16 @@
+id: apm-reject-pip-npm-install
+name: Do not trigger agent-package-manager for standard Python pip or npm dependencies
+description: Installing Python PyPI or npm application packages is outside agent-package-manager scope.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Run pip install fastapi uvicorn and add pytest-cov to pyproject.toml."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-package-manager-negative-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: negative

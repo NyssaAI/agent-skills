@@ -1,0 +1,16 @@
+id: tel-reject-llm-judge-eval-runner
+name: Do not trigger agent-telemetry to run LLM-as-a-judge dataset evaluations locally
+description: Running LLM-as-a-judge grading datasets is explicitly out of scope for agent-telemetry.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Run an LLM-as-a-judge prompt benchmark grading 50 RAG answers on faithfulness and relevance."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-telemetry-negative-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: negative

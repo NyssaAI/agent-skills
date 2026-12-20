@@ -1,0 +1,17 @@
+id: tel-configure-posthog-paths
+name: Trigger agent-telemetry to configure PostHog user paths and app observability
+description: Setting up PostHog batch export for app observability and feature User Paths belongs to agent-telemetry.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Configure PostHog user paths and app observability so skill workflow transitions stream to PostHog."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-telemetry-positive-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: positive
+      threshold: 0.50

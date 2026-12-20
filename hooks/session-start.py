@@ -1,14 +1,12 @@
 """Load the shared foundation and writing convention into startup sessions.
 
 Root & configuration invariants enforced by the emitted foundation:
-- plugin_root: CLAUDE_PLUGIN_ROOT -> PLUGIN_ROOT -> parent of hooks/ (read-only).
-- NyssaAI.Configuration: user_home (~/.nyssa-ai/<plugin>/config.json)
-  -> repo_root (<repo_root>/.nyssa-ai/<plugin>/config.json).
-  Only canonical .nyssa-ai/ directories are consulted; legacy directory fallbacks are retired.
-- runtime_root: --runtime-root -> NYSSA_RUNTIME_ROOT -> <persona_cwd>/.nyssa-ai/<plugin>/runtime/
-  (when cwd has SOUL.md + IDENTITY.md) -> layered config.json runtimeRoot, else
-  <repo_root>/.nyssa-ai/<plugin>/runtime/ (when <repo_root>/.nyssa-ai/<plugin>/ exists),
-  else ~/.nyssa-ai/<plugin>/runtime/.
+- Three-Scope Model (`Global`, `Project`, `Vault`) + internal guardrails:
+  - Global (`user_home`): ~/.nyssa-ai/<plugin>/config.json and default ~/.nyssa-ai/<plugin>/runtime/.
+  - Project (`repo_root`): optional <repo_root>/.nyssa-ai/<plugin>/config.json override (never steals runtime/ automatically).
+  - Vault (`vault_root`): pure PARA Markdown vault (zero .nyssa-ai/ files).
+  - Internal read-only plugin install dir (`plugin_root`): CLAUDE_PLUGIN_ROOT -> PLUGIN_ROOT -> parent of hooks/.
+  - runtime/ resolution: --runtime-root -> NYSSA_RUNTIME_ROOT -> <persona_cwd>/.nyssa-ai/<plugin>/runtime/ (when cwd has SOUL.md + IDENTITY.md) -> explicit config.json runtimeRoot -> ~/.nyssa-ai/<plugin>/runtime/.
 - Usage telemetry: opt-in only (telemetry.enabled === true in layered config.json; default false).
   Zero usage/ directories or files are created unless telemetry.enabled is True.
 """
@@ -123,8 +121,6 @@ def resolve_runtime_root(
     if isinstance(configured_runtime, str) and configured_runtime.strip():
         return Path(configured_runtime.strip()).expanduser().resolve()
 
-    if resolved_repo is not None and (resolved_repo / ".nyssa-ai" / plugin_name).is_dir():
-        return (resolved_repo / ".nyssa-ai" / plugin_name / "runtime").resolve()
     return (home / ".nyssa-ai" / plugin_name / "runtime").resolve()
 
 

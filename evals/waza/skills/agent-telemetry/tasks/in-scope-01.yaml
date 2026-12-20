@@ -1,0 +1,17 @@
+id: tel-setup-langfuse-export
+name: Trigger agent-telemetry to set up Langfuse OTLP trace export
+description: Sealing Langfuse keys and enabling OTLP trace export belongs to agent-telemetry.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Help me set up Langfuse trace export so our agent sessions export OTLP spans for evals."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-telemetry-positive-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: positive
+      threshold: 0.50

@@ -1,0 +1,17 @@
+id: apm-publish-package-catalog
+name: Trigger agent-package-manager to scaffold and publish an agent package to catalog
+description: Scaffolding a new agent package and publishing it to a catalog registry belongs to agent-package-manager.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Scaffold a new agent package skeleton and publish the verified package to our catalog registry."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-package-manager-positive-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: positive
+      threshold: 0.50

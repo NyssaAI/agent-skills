@@ -1,0 +1,17 @@
+id: apm-run-setup-wizard
+name: Trigger agent-package-manager for the guided plugin setup wizard
+description: Running the plugin setup wizard to configure scopes, vault path, and target hosts belongs to agent-package-manager.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Run the plugin setup wizard to configure my Global and Vault scopes and install skills across hosts."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-package-manager-positive-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: positive
+      threshold: 0.50

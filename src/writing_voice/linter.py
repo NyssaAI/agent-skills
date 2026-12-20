@@ -1,7 +1,7 @@
 """Responsibility: Deterministic writing-voice style checker and CLI for configurable hard errors and warnings.
 Public interface:
-+-- lint_file(file_path, config_path, repo_root, user_home, fail_on_warnings)
-+-- lint_text(text, config, config_sources, fail_on_warnings)
++-- lint_file(file_path)
++-- lint_text(text, config)
 +-- linter(argv)
 +-- main(argv)
 `-- report_to_dict(report)
@@ -9,10 +9,8 @@ Public interface:
 
 from __future__ import annotations
 
-import argparse
 from copy import deepcopy
 from dataclasses import asdict
-import json
 from pathlib import Path
 import re
 import sys
@@ -183,14 +181,14 @@ def _check_pattern_rules(
         for idx, custom in enumerate(custom_patterns):
             if not isinstance(custom, dict) or not custom.get("enabled", True):
                 continue
-            raw_pat = custom.get("pattern")
-            if not isinstance(raw_pat, str) or not raw_pat:
+            raw_pat_obj: object = custom.get("pattern")
+            if not isinstance(raw_pat_obj, str) or not raw_pat_obj:
                 continue
             rule_id = str(custom.get("id", f"custom-pattern-{idx + 1}"))
             severity = str(custom.get("severity", "warning")).lower()
             msg = str(custom.get("message", f"Custom style rule '{rule_id}' triggered."))
             flags = re.I if custom.get("ignore_case", True) else 0
-            for match in re.finditer(raw_pat, masked, flags):
+            for match in re.finditer(raw_pat_obj, masked, flags):
                 line, col = _offset_to_line_col(masked, match.start())
                 findings.append(LintFinding(rule_id, severity, line, col, _paragraph_for_offset(paragraphs, match.start()), match.group(0), msg))
 
@@ -276,68 +274,10 @@ def lint_file(
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entrypoint for lint and resolve-profile commands."""
-    parser = argparse.ArgumentParser(description="Deterministic writing-voice style checker and profile resolver.")
-    subparsers = parser.add_subparsers(dest="command")
+    """CLI entrypoint delegating to writing_voice.voice_cli."""
+    from writing_voice.voice_cli import run_voice_cli
 
-    lint_p = subparsers.add_parser("lint", help="Lint one or more files (or '-' for stdin).")
-    lint_p.add_argument("targets", nargs="+", help="File paths to lint, or '-' for stdin.")
-    lint_p.add_argument("--config", type=Path, default=None, help="Explicit lint-rules.json or config.json path.")
-    lint_p.add_argument("--repo-root", type=Path, default=None, help="Optional repo_root for layered config discovery.")
-    lint_p.add_argument("--user-home", type=Path, default=None, help="Optional user_home for layered config discovery.")
-    lint_p.add_argument("--fail-on-warnings", action="store_true", help="Exit non-zero on warnings as well as errors.")
-    lint_p.add_argument("--json", action="store_true", help="Output structured JSON report.")
-
-    res_p = subparsers.add_parser("resolve-profile", help="Resolve active Writing Voice Profile bundle.")
-    res_p.add_argument("--explicit", type=Path, default=None, help="Explicit profile directory pointer.")
-    res_p.add_argument("--repo-root", type=Path, default=None, help="Active repo_root path.")
-    res_p.add_argument("--user-home", type=Path, default=None, help="User home directory (defaults to ~).")
-    res_p.add_argument("--json", action="store_true", help="Output JSON.")
-
-    raw_args = list(sys.argv[1:] if argv is None else argv)
-    if raw_args and raw_args[0] not in {"lint", "resolve-profile", "-h", "--help"}:
-        raw_args = ["lint", *raw_args]
-
-    args = parser.parse_args(raw_args)
-    if args.command == "resolve-profile":
-        home = args.user_home if args.user_home is not None else Path.home()
-        resolved = resolve_profile_bundle(explicit_profile=args.explicit, repo_root=args.repo_root, user_home=home)
-        if args.json:
-            print(json.dumps(resolved, indent=2))
-        else:
-            print(f"Scope: {resolved['scope']} (default_fallback={resolved['is_default_fallback']})\nBundle: {resolved['bundle_dir']}")
-        return 0 if bool(resolved.get("valid")) else 1
-
-    if args.command == "lint":
-        config, sources = load_lint_config(config_path=args.config, repo_root=args.repo_root, user_home=args.user_home)
-        results: dict[str, dict[str, object]] = {}
-        overall_passed = True
-        total_errors = 0
-        total_warnings = 0
-
-        for target in args.targets:
-            text = sys.stdin.read() if target == "-" else Path(target).read_text(encoding="utf-8")
-            label = "<stdin>" if target == "-" else str(Path(target))
-            rep = lint_text(text, config, config_sources=sources, fail_on_warnings=args.fail_on_warnings)
-            results[label] = report_to_dict(rep)
-            total_errors += rep.error_count
-            total_warnings += rep.warning_count
-            overall_passed = overall_passed and rep.passed
-
-        if args.json:
-            payload: dict[str, object] = (
-                next(iter(results.values()))
-                if len(results) == 1
-                else {"passed": overall_passed, "error_count": total_errors, "warning_count": total_warnings, "config_sources": sources, "files": results}
-            )
-            print(json.dumps(payload, indent=2))
-        else:
-            for label, rep_dict in results.items():
-                print(f"[{'PASS' if rep_dict['passed'] else 'FAIL'}] {label} ({rep_dict['error_count']} errors, {rep_dict['warning_count']} warnings)")
-        return 0 if overall_passed else 1
-
-    parser.print_help()
-    return 1
+    return run_voice_cli(argv, lint_fn=lint_text, report_serializer=report_to_dict)
 
 
 def linter(argv: list[str] | None = None) -> int:

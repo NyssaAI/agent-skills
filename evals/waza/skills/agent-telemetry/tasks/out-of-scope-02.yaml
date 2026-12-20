@@ -1,0 +1,16 @@
+id: tel-reject-apm-package-install
+name: Do not trigger agent-telemetry for installing multi-host agent packages
+description: Installing and pinning skill packages across coding hosts belongs to agent-package-manager.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Install the daily-tasks skill package from GitHub and pin version 0.5.1 in lock.json."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-telemetry-negative-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: negative

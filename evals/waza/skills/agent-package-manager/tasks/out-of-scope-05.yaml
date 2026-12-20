@@ -1,0 +1,16 @@
+id: apm-reject-transcript-backfill
+name: Do not trigger agent-package-manager for backfilling telemetry transcripts to Langfuse
+description: Discovering and exporting historical transcripts to Langfuse and PostHog belongs to agent-telemetry.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Find existing local Claude and Codex transcripts and backfill them to Langfuse and PostHog."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-package-manager-negative-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: negative

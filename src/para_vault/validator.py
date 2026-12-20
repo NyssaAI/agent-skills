@@ -1,9 +1,9 @@
-"""Responsibility: Deterministic PARA vault structure validator, scaffolder, and CLI.
+"""Responsibility: Deterministic PARA vault structure validator, scaffolder, frontmatter/link auditor, and CLI.
 Public interface:
-+-- init_vault(vault_root, config, config_sources, seed_indexes, today)
++-- init_vault(vault_root)
 +-- main(argv)
 +-- report_to_dict(report)
-+-- validate_vault(vault_root, config, config_sources, fail_on_warnings)
++-- validate_vault(vault_root)
 `-- validator(argv)
 """
 
@@ -21,7 +21,9 @@ _SRC_DIR = Path(__file__).resolve().parents[1]
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
+from para_vault.frontmatter_rules import check_vault_frontmatter  # noqa: E402
 from para_vault.glossary_rules import check_glossary_structure  # noqa: E402
+from para_vault.link_rules import check_vault_links  # noqa: E402
 from para_vault.naming_rules import (  # noqa: E402
     check_area_directory,
     check_area_file,
@@ -29,6 +31,11 @@ from para_vault.naming_rules import (  # noqa: E402
     check_resource_file,
     is_valid_dir_name,
     is_valid_md_stem,
+)
+from para_vault.vault_cli import (  # noqa: E402
+    WORKFLOW_COMMANDS,
+    register_workflow_subparsers,
+    run_workflow_subcommand,
 )
 from para_vault.vault_config import VaultConfig, load_vault_config  # noqa: E402
 from para_vault.vault_finding import VaultFinding  # noqa: E402
@@ -40,18 +47,9 @@ from para_vault.vault_report import (  # noqa: E402
 )
 
 __all__ = [
-    "REQUIRED_AREA_DIRS",
-    "REQUIRED_RESOURCE_DIRS",
-    "REQUIRED_TOP_LEVEL_DIRS",
-    "VaultConfig",
-    "VaultFinding",
-    "VaultReport",
-    "init_vault",
-    "load_vault_config",
-    "main",
-    "report_to_dict",
-    "validate_vault",
-    "validator",
+    "REQUIRED_AREA_DIRS", "REQUIRED_RESOURCE_DIRS", "REQUIRED_TOP_LEVEL_DIRS",
+    "VaultConfig", "VaultFinding", "VaultReport",
+    "init_vault", "load_vault_config", "main", "report_to_dict", "validate_vault", "validator",
 ]
 
 
@@ -65,17 +63,11 @@ def report_to_dict(report: VaultReport) -> dict[str, object]:
         "created_paths": list(report.created_paths),
         "config_sources": list(report.config_sources),
         "findings": [asdict(item) for item in report.findings],
+        "migration_diffs": dict(report.migration_diffs),
     }
 
 
-def _add(
-    findings: list[VaultFinding],
-    rule_id: str,
-    severity: str,
-    rel_path: str,
-    message: str,
-    suggestion: str = "",
-) -> None:
+def _add(findings: list[VaultFinding], rule_id: str, severity: str, rel_path: str, message: str, suggestion: str = "") -> None:
     findings.append(VaultFinding(rule_id, severity, rel_path, message, suggestion))
 
 
@@ -85,8 +77,11 @@ def validate_vault(
     config: VaultConfig | None = None,
     config_sources: tuple[str, ...] = (),
     fail_on_warnings: bool = False,
+    check_frontmatter: bool = False,
+    check_links: bool = False,
+    migrate_dry_run: bool = False,
 ) -> VaultReport:
-    """Validate a PARA vault against mandatory directories, lowercase kebab-case, and naming rules."""
+    """Validate a PARA vault against mandatory directories, naming, SKOS glossary, and optional frontmatter/link rules."""
     active = config or VaultConfig()
     resolved_root = vault_root.resolve()
     findings: list[VaultFinding] = []
@@ -162,17 +157,20 @@ def validate_vault(
     check_people_and_org_structure(resolved_root, findings)
     check_glossary_structure(resolved_root, findings)
 
+    migration_diffs: dict[str, str] = {}
+    if check_frontmatter or migrate_dry_run:
+        migration_diffs = check_vault_frontmatter(resolved_root, findings, migrate_dry_run=migrate_dry_run)
+    if check_links:
+        check_vault_links(resolved_root, findings)
+
     findings.sort(key=lambda item: (item.path, 0 if item.severity == "error" else 1, item.rule_id))
     error_count = sum(1 for item in findings if item.severity == "error")
     warning_count = sum(1 for item in findings if item.severity == "warning")
     passed = error_count == 0 and (not fail_on_warnings or warning_count == 0)
     return VaultReport(
-        vault_root=str(resolved_root),
-        passed=passed,
-        error_count=error_count,
-        warning_count=warning_count,
-        findings=tuple(findings),
-        config_sources=config_sources,
+        vault_root=str(resolved_root), passed=passed, error_count=error_count,
+        warning_count=warning_count, findings=tuple(findings),
+        config_sources=config_sources, migration_diffs=migration_diffs,
     )
 
 
@@ -264,13 +262,9 @@ def init_vault(
 
     validated = validate_vault(resolved_root, config=active, config_sources=config_sources)
     return VaultReport(
-        vault_root=validated.vault_root,
-        passed=validated.passed,
-        error_count=validated.error_count,
-        warning_count=validated.warning_count,
-        findings=validated.findings,
-        created_paths=tuple(created),
-        config_sources=validated.config_sources,
+        vault_root=validated.vault_root, passed=validated.passed, error_count=validated.error_count,
+        warning_count=validated.warning_count, findings=validated.findings,
+        created_paths=tuple(created), config_sources=validated.config_sources,
     )
 
 
@@ -285,6 +279,9 @@ def main(argv: list[str] | None = None) -> int:
     val_p.add_argument("--repo-root", type=Path, default=None, help="Optional repo_root for layered config.")
     val_p.add_argument("--user-home", type=Path, default=None, help="Optional user_home for layered config.")
     val_p.add_argument("--fail-on-warnings", action="store_true", help="Exit non-zero on warnings.")
+    val_p.add_argument("--check-frontmatter", action="store_true", help="Audit RecordKind vs Document Maturity frontmatter.")
+    val_p.add_argument("--check-links", action="store_true", help="Audit internal relative links, wikilinks, and orphans.")
+    val_p.add_argument("--migrate-dry-run", action="store_true", help="Emit read-only migration diffs for retired keys.")
     val_p.add_argument("--json", action="store_true", help="Output structured JSON report.")
 
     init_p = subparsers.add_parser("init", help="Idempotently initialize required PARA vault directories.")
@@ -294,12 +291,16 @@ def main(argv: list[str] | None = None) -> int:
     init_p.add_argument("--user-home", type=Path, default=None, help="Optional user_home for layered config.")
     init_p.add_argument("--no-seed-indexes", action="store_true", help="Create directories only without seeding indexes.")
     init_p.add_argument("--json", action="store_true", help="Output structured JSON report.")
+    register_workflow_subparsers(subparsers)
 
+    all_commands = {"validate", "init", *WORKFLOW_COMMANDS}
     raw_args = list(sys.argv[1:] if argv is None else argv)
-    if raw_args and raw_args[0] not in {"validate", "init", "-h", "--help"}:
+    if raw_args and raw_args[0] not in {*all_commands, "-h", "--help"}:
         raw_args = ["validate", *raw_args]
 
     args = parser.parse_args(raw_args)
+    if args.command in WORKFLOW_COMMANDS:
+        return run_workflow_subcommand(args)
     if args.command not in {"validate", "init"}:
         parser.print_help()
         return 1
@@ -312,7 +313,13 @@ def main(argv: list[str] | None = None) -> int:
         report = init_vault(args.vault_root, config=cfg, config_sources=sources, seed_indexes=seed)
     else:
         report = validate_vault(
-            args.vault_root, config=cfg, config_sources=sources, fail_on_warnings=args.fail_on_warnings
+            args.vault_root,
+            config=cfg,
+            config_sources=sources,
+            fail_on_warnings=args.fail_on_warnings,
+            check_frontmatter=args.check_frontmatter,
+            check_links=args.check_links,
+            migrate_dry_run=args.migrate_dry_run,
         )
 
     if args.json:

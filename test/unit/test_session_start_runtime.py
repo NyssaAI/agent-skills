@@ -130,7 +130,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
                 (self.fake_home / ".nyssa-ai" / "agent-skills" / "runtime").resolve(),
             )
 
-            # Step 4b: repo_root/.nyssa-ai/agent-skills exists -> repo_root/.nyssa-ai/agent-skills/runtime
+            # Project .nyssa-ai/agent-skills existing does NOT steal runtime/ away from Global user_home
             (self.fake_repo / ".nyssa-ai" / "agent-skills").mkdir(parents=True)
             self.assertEqual(
                 self.session_start.resolve_runtime_root(
@@ -138,7 +138,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
                     user_home=self.fake_home,
                     repo_root=self.fake_repo,
                 ),
-                (self.fake_repo / ".nyssa-ai" / "agent-skills" / "runtime").resolve(),
+                (self.fake_home / ".nyssa-ai" / "agent-skills" / "runtime").resolve(),
             )
 
             # Step 4a: user_home config.json runtimeRoot overrides repo_root default directory
@@ -265,7 +265,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
             )
             self.assertFalse((default_runtime / "usage").exists())
 
-            # Opt-in enabled in repo_root config.json -> writes <runtime_root>/usage/events.jsonl
+            # Opt-in enabled in repo_root config.json -> writes Global <runtime_root>/usage/events.jsonl
             self._write_json(
                 self.fake_repo / ".nyssa-ai" / "agent-skills" / "config.json",
                 {"telemetry": {"enabled": True}},
@@ -273,7 +273,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
             self.assertTrue(
                 self.session_start.is_telemetry_enabled(user_home=self.fake_home, repo_root=self.fake_repo)
             )
-            expected_runtime = (self.fake_repo / ".nyssa-ai" / "agent-skills" / "runtime").resolve()
+            expected_runtime = (self.fake_home / ".nyssa-ai" / "agent-skills" / "runtime").resolve()
             usage_dir = self.session_start.resolve_usage_telemetry_dir(
                 cwd=self.plain_cwd,
                 user_home=self.fake_home,

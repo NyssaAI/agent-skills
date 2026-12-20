@@ -1,13 +1,8 @@
 """Responsibility: Resolve layered PARA vault validation configuration across user_home and repo_root.
 Public interface:
-+-- DEFAULT_IGNORED_DOT_DIRS
 +-- VaultConfig
-|   +-- ignored_dot_dirs
-|   +-- required_areas
-|   +-- required_resources
-|   `-- seed_indexes
-+-- load_vault_config(config_path, repo_root, user_home)
-`-- vault_config(config_path, repo_root, user_home)
++-- load_vault_config()
+`-- vault_config()
 """
 
 from __future__ import annotations

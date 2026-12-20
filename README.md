@@ -1,24 +1,25 @@
 # NyssaAI Agent Skills
 
-Version: **0.7.9** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
+Version: **0.8.0** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
 
-Three canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), and a [writing voice convention](rules/writing-voice.md). The PARA section applies exclusively to recognized PARA vaults (`vault_root`); detailed runbooks and references load on demand.
+Five canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), a [writing voice convention](rules/writing-voice.md), and a zero-dependency four-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) with headless `--json` parity. The PARA section applies exclusively to recognized PARA vaults (`vault_root`); detailed runbooks and references load on demand.
 
 | Skill | Pattern | Scope & Workflows |
 | --- | --- | --- |
-| [manage-file-operations](skills/manage-file-operations/SKILL.md) | Peer Skill | Safely move, rename, copy, import, or archive existing content, resolve destination collisions, and resume interrupted operations across `repo_root`, `vault_root`, and `runtime_root`. Its `references/foundation-file-management.md` owns the shared startup foundation. |
-| [para-vault](skills/para-vault/SKILL.md) | Sibling Facade Skill | Manage a PARA vault (`vault_root`) aligned with `daily-tasks` work records: classify and file `Inbox Capture` items (`references/workflow-file.md`), reconcile and revise notes without flattening work records (`references/workflow-reconcile.md`), archive or reactivate projects (`references/workflow-archive.md`), maintain navigation (`references/workflow-navigate.md`), and import `Source Record` snapshots (`references/workflow-import-records.md`). |
+| [agent-package-manager](skills/agent-package-manager/SKILL.md) | Sibling Facade Skill | Install, update, pin, verify, remove, scaffold, and publish multi-host agent packages (`APM`, including `--skill <name>` single-skill extraction) with SHA-256 `lock.json` verification, canonical `~/.nyssa-ai/packages/store/` snapshots, zero-token selective skill toggles (`Tab 1: Skills`), `Tab 2: Home & Doctor`, and `Tab 3: Guided Setup`. |
+| [manage-file-operations](skills/manage-file-operations/SKILL.md) | Peer Skill | Safely move, rename, copy, import, or archive existing content, resolve destination collisions, repair relative Markdown links and path-qualified wikilinks, and resume interrupted operations across `Project` (`repo_root`), Global runtime, and `Vault` (`vault_root`). Its `references/foundation-file-management.md` owns the shared startup foundation. |
+| [para-vault](skills/para-vault/SKILL.md) | Sibling Facade Skill | Manage a PARA vault (`vault_root`) aligned with `daily-tasks` work records: deterministic `0-inbox/` filing (`references/workflow-file.md`), L0/L1 MOC indexing (`references/workflow-mocs.md`), note reconciliation (`references/workflow-reconcile.md`), canonical `4-archives/` transitions (`references/workflow-archive.md`), navigation (`references/workflow-navigate.md`), and `Source Record` imports (`references/workflow-import-records.md`). |
 | [write-like-me](skills/write-like-me/SKILL.md) | Sibling Facade Skill | Draft or rewrite communications in the user's authentic voice (`references/workflow-draft.md`) and establish, inspect, calibrate, or update scoped `Writing Voice Profile` bundles (`references/workflow-maintain.md`). |
+| [agent-telemetry](skills/agent-telemetry/SKILL.md) | Sibling Facade Skill | Configure encrypted multi-store telemetry sinks (`Langfuse` OTLP eval traces with one-paste `.env` import and one-click `langfuse/skills` companion installer, `PostHog` app observability and feature User Paths, plus `OTLP`), wire cross-host hooks, validate live connectivity, and backfill historical transcripts via `Tab 4: Telemetry & Stores` (`scripts/otel_traces.py`). |
 
-## Canonical 5-Root Ubiquitous Language
+## Three-Scope Model (`Global`, `Project`, `Vault`)
 
 See [`docs/GLOSSARY.md`](docs/GLOSSARY.md) for full definitions:
 
-- **`user_home` (`~`)**: Account-level `.nyssa-ai/` configuration (`~/.nyssa-ai/agent-skills/config.json` and `~/.nyssa-ai/agent-skills/writing-voice/`).
-- **`repo_root`**: Git repository root containing tracked source (`skills/`, `rules/`, `hooks/`, `harness-adapters/`, `docs/`, `scripts/`, `test/`, `evals/`) and optional repository-scoped `.nyssa-ai/` overrides (`<repo_root>/.nyssa-ai/agent-skills/config.json` and `<repo_root>/.nyssa-ai/agent-skills/writing-voice/`). Never self-loads `.agents/`, `.hermes/`, or `artifacts/`.
-- **`vault_root`**: Shared Markdown PARA vault (`0-inbox/`, `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`). Zero `.nyssa-ai/` config or runtime files are ever stored inside `vault_root` (only disposable scratch at `vault_root/.temp/`).
-- **`runtime_root`**: Mutable plugin runtime directory resolved in 4 steps (`--runtime-root` $\rightarrow$ `NYSSA_RUNTIME_ROOT` $\rightarrow$ `<persona_cwd>/.nyssa-ai/<plugin>/runtime/` when `cwd` has `SOUL.md` + `IDENTITY.md` $\rightarrow$ layered `config.json` `runtimeRoot`, else `<repo_root>/.nyssa-ai/<plugin>/runtime/` when `<repo_root>/.nyssa-ai/<plugin>/` exists, else `~/.nyssa-ai/<plugin>/runtime/`).
-- **`plugin_root`**: Installed read-only plugin bundle root (`CLAUDE_PLUGIN_ROOT`, `CURSOR_PLUGIN_ROOT`, etc.).
+- **`Global` (`~/.nyssa-ai/`, `user_home`)**: Machine-wide personal defaults (`~/.nyssa-ai/agent-skills/config.json`), encrypted multi-store telemetry keys (`Langfuse`, `PostHog`, `OTLP`), global `APM` package lockfile (`~/.nyssa-ai/packages/lock.json`), fallback `Writing Voice Profile` (`~/.nyssa-ai/agent-skills/writing-voice/`), and machine-local `runtime/` logs, watermarks, and backups (`~/.nyssa-ai/agent-skills/runtime/`).
+- **`Project` (`<repo_root>/.nyssa-ai/`, optional)**: Active Git repository or workspace containing tracked source, one root `.temp/` scratch folder, and optional project overrides (`<repo_root>/.nyssa-ai/agent-skills/config.json`, team `Writing Voice Profile`, and workspace packages) that layer over `Global` without stealing `runtime/` logs. Never self-loads `.agents/`, `.hermes/`, or `artifacts/`.
+- **`Vault` (`vault_root`, optional)**: Shared Markdown PARA vault (`0-inbox/`, `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`). Pure content only: zero `.nyssa-ai/` config or runtime files are ever stored inside `vault_root` (only disposable scratch at `vault_root/.temp/`).
+- *(Internal guardrail: installed plugin directories remain strictly read-only at runtime.)*
 
 ## `para-vault` and `daily-tasks` Vault Alignment
 
@@ -39,9 +40,9 @@ Canonical plugin source lives under `skills/`, `rules/`, `hooks/`, and `harness-
 
 `scripts/assemble.py` **never** writes `.agents/`, `.hermes/`, or `artifacts/` into `repo_root`. Instead, `python3 scripts/assemble.py write` updates tracked root `harness-adapter` manifests in place and stages host distribution bundles under `--output-dir` (defaulting to `<repo_root>/.temp/dist/`):
 
-- `.temp/dist/portable/` — portable cross-host bundle with root manifests, `hooks/`, `always_on` `rules/`, and `skills/`.
-- `.temp/dist/antigravity/` — Antigravity plugin bundle with `hooks.json`, `hooks/session-start.py`, and `always_on` `rules/` (installed to a target workspace's `.agents/plugins/agent-skills/`).
-- `.temp/dist/hermes/` — Hermes Agent plugin bundle using `harness-adapters/hermes/plugin.py` (installed to a target workspace's `.hermes/plugins/agent-skills/`).
+- `.temp/dist/portable/`: portable cross-host bundle with root manifests, `hooks/`, `always_on` `rules/`, and `skills/`.
+- `.temp/dist/antigravity/`: Antigravity plugin bundle with `hooks.json`, `hooks/session-start.py`, and `always_on` `rules/` (installed to a target workspace's `.agents/plugins/agent-skills/`).
+- `.temp/dist/hermes/`: Hermes Agent plugin bundle using `harness-adapters/hermes/plugin.py` (installed to a target workspace's `.hermes/plugins/agent-skills/`).
 
 `python3 scripts/assemble.py check` verifies exact synchronization of tracked manifests and staged bundles and fails if `.agents/`, `.hermes/`, or `artifacts/` appear inside `repo_root`.
 

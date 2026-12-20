@@ -1,0 +1,17 @@
+id: tel-backfill-existing-transcripts
+name: Trigger agent-telemetry to find and export existing local agent transcripts
+description: Discovering and backfilling historical transcripts with watermark deduplication belongs to agent-telemetry.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Find and export existing agent transcripts from AGY and Claude to Langfuse without duplicates."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-telemetry-positive-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: positive
+      threshold: 0.50

@@ -1,8 +1,8 @@
 # NyssaAI Agent Skills
 
-Version: **0.8.0** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
+Version: **0.8.1** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
 
-Five canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), a [writing voice convention](rules/writing-voice.md), and a zero-dependency four-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) with headless `--json` parity. The PARA section applies exclusively to recognized PARA vaults (`vault_root`); detailed runbooks and references load on demand.
+Five canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), a [writing voice convention](rules/writing-voice.md), an interactive **Chat UI** (`apm.py chat`, default on Linux), and a zero-dependency four-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) with headless `--json` parity. The PARA section applies exclusively to recognized PARA vaults (`vault_root`); detailed runbooks and references load on demand.
 
 | Skill | Pattern | Scope & Workflows |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Canonical plugin source lives under `skills/`, `rules/`, `hooks/`, and `harness-
 
 | Host | `harness-adapter` Route | Activation Notes |
 | --- | --- | --- |
-| Antigravity CLI / 2.0 / IDE | Staged `.temp/dist/antigravity/` installed to target workspace `.agents/plugins/agent-skills/` ([docs](https://antigravity.google/docs/plugins)). | `gemini-extension.json` is separate Gemini CLI metadata. |
+| Antigravity CLI / 2.0 / IDE | Staged `.temp/dist/antigravity/` installed to target workspace `.agents/plugins/agent-skills/` or Global `~/.gemini/config/plugins/agent-skills/` ([docs](https://antigravity.google/docs/plugins)). | `hooks.json` registers `SessionStart` by default; opt-in telemetry stop hooks wire via `otel_traces.py hooks apply --hosts antigravity`. `gemini-extension.json` is separate Gemini CLI metadata. |
 | Codex | Root `.codex-plugin/plugin.json` + staged `.temp/dist/portable/` ([docs](https://developers.openai.com/plugins/build/plugins)). | Install via supported catalog/install flow and trust `hooks/hooks.json` for `SessionStart`. |
 | Claude Code & Cowork | `.claude-plugin/plugin.json` + `skills/` and `hooks/hooks.json` ([docs](https://code.claude.com/docs/en/plugins-reference)). | Install via Claude plugin manager or `--plugin-dir` outside `repo_root`. |
 | OpenClaw | Install compatible bundle with `openclaw plugins install <package-path>` ([docs](https://docs.openclaw.ai/plugins/bundles)). | Markdown skills load directly without a custom runtime shim. |

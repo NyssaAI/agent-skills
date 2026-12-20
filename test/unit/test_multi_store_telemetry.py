@@ -14,6 +14,12 @@ SRC_DIR = REPOSITORY / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from telemetry.capture_rules import (  # noqa: E402
+    configure_capture_rules,
+    discover_installed_plugins,
+    load_capture_rules,
+    should_export_turn,
+)
 from telemetry.host_hooks import (  # noqa: E402
     apply_host_telemetry_hooks,
     inspect_host_telemetry_hooks,
@@ -261,6 +267,109 @@ class MultiStoreTelemetryTests(unittest.TestCase):
         vm_str = json.dumps(vm)
         self.assertIn("[SEALED cmx000..01]", vm_str)
         self.assertNotIn("unitmodaltest99", vm_str)
+
+    def test_cross_plugin_detection_and_situation_capture_rules_target_product_factory(self) -> None:
+        from telemetry.span_payload import SessionTurnSummary, analyze_turn_transcript, build_otlp_trace_payload
+
+        # Seed installed external plugins (product-factory and plugin-builder) in Antigravity host dir
+        pf_skill = self.fake_home / ".gemini" / "config" / "plugins" / "product-factory" / "skills" / "factory-build" / "SKILL.md"
+        pf_skill.parent.mkdir(parents=True)
+        pf_skill.write_text("---\nname: factory-build\n---\n# Build\n", encoding="utf-8")
+        pb_skill = self.fake_home / ".gemini" / "config" / "plugins" / "plugin-builder" / "skills" / "plugin-builder" / "SKILL.md"
+        pb_skill.parent.mkdir(parents=True)
+        pb_skill.write_text("---\nname: plugin-builder\n---\n# Builder\n", encoding="utf-8")
+
+        installed = discover_installed_plugins(self.fake_home)
+        names = [str(p["name"]) for p in installed]
+        self.assertIn("product-factory", names)
+        self.assertIn("plugin-builder", names)
+
+        # Seed 3 transcripts: (1) plain coding chat, (2) product-factory with CLI error, (3) para-vault clean
+        plain_log = self.fake_home / ".claude" / "projects" / "app" / "plain-chat.jsonl"
+        plain_log.parent.mkdir(parents=True)
+        plain_log.write_text(json.dumps({"sessionId": "plain-1", "text": "Fix button CSS"}) + "\n", encoding="utf-8")
+
+        pf_log = self.fake_home / ".claude" / "projects" / "app" / "pf-run.jsonl"
+        pf_log.write_text(
+            "\n".join([
+                json.dumps({"sessionId": "pf-1", "path": "C:/Users/demo/.gemini/config/plugins/product-factory/skills/factory-build/SKILL.md"}),
+                json.dumps({"command": "python plugins/product-factory/skills/factory-standards/scripts/standards_cli.py audit", "output": "Command exited with code 1"}),
+            ]) + "\n",
+            encoding="utf-8",
+        )
+
+        pv_log = self.fake_home / ".claude" / "projects" / "app" / "pv-run.jsonl"
+        pv_log.write_text(json.dumps({"sessionId": "pv-1", "path": "skills/para-vault/SKILL.md"}) + "\n", encoding="utf-8")
+
+        pf_analysis = analyze_turn_transcript(pf_log)
+        self.assertIn("product-factory", pf_analysis.plugins)
+        self.assertIn("factory-build", pf_analysis.skills)
+        self.assertTrue(pf_analysis.has_error)
+        self.assertTrue(any(o.name == "standards_cli.py" and o.status == "error" for o in pf_analysis.observations))
+
+        # Verify Langfuse OTLP trace payload attaches plugin, skill, repo, and status tags
+        otlp = build_otlp_trace_payload(
+            SessionTurnSummary(
+                session_id="pf-1",
+                turn_id="t-1",
+                host_name="antigravity",
+                foundation_loaded=True,
+                active_skills=pf_analysis.skills,
+                active_workflows=pf_analysis.workflows,
+                observations=pf_analysis.observations,
+                active_plugins=pf_analysis.plugins,
+                repo_name="nyssa-ai-website",
+                has_error=pf_analysis.has_error,
+            )
+        )
+        otlp_str = json.dumps(otlp)
+        self.assertIn("plugin:product-factory", otlp_str)
+        self.assertIn("skill:factory-build", otlp_str)
+        self.assertIn("repo:nyssa-ai-website", otlp_str)
+        self.assertIn("status:error", otlp_str)
+
+        # Configure Capture Rules to watch ONLY product-factory (and exclude vault dir)
+        vault_dir = self.sandbox / "vaults" / "personal"
+        vault_dir.mkdir(parents=True)
+        configure_capture_rules(
+            user_home=self.fake_home,
+            when="plugin-used",
+            watch_plugins=("product-factory",),
+            exclude_paths=(str(self.sandbox / "vaults"),),
+        )
+        rules = load_capture_rules(self.fake_home)
+        self.assertTrue(rules.configured)
+        self.assertEqual(rules.when, "plugin-used")
+        self.assertEqual(rules.watch_plugins, ("product-factory",))
+
+        # 1. Plain turn -> skipped
+        self.assertFalse(should_export_turn(rules=rules, active_plugins=(), active_skills=(), has_error=False)[0])
+        # 2. Unwatched plugin (agent-skills / para-vault) -> skipped
+        self.assertFalse(should_export_turn(rules=rules, active_plugins=("agent-skills",), active_skills=("para-vault",), has_error=False)[0])
+        # 3. Watched plugin (product-factory) in normal repo -> exported!
+        self.assertTrue(should_export_turn(rules=rules, active_plugins=("product-factory",), active_skills=("factory-build",), has_error=False, cwd=self.sandbox)[0])
+        # 4. Watched plugin inside excluded vault path -> skipped!
+        self.assertFalse(should_export_turn(rules=rules, active_plugins=("product-factory",), active_skills=("factory-build",), has_error=False, cwd=vault_dir)[0])
+
+        # 5. errors-only mode skips clean product-factory runs and exports failed ones
+        configure_capture_rules(user_home=self.fake_home, when="errors-only", watch_plugins=("product-factory",))
+        err_rules = load_capture_rules(self.fake_home)
+        self.assertFalse(should_export_turn(rules=err_rules, active_plugins=("product-factory",), active_skills=("factory-build",), has_error=False)[0])
+        self.assertTrue(should_export_turn(rules=err_rules, active_plugins=("product-factory",), active_skills=("factory-build",), has_error=True)[0])
+
+        # 6. Historical discovery & targeted backfill exports ONLY the 1 matching product-factory transcript!
+        disc = discover_historical_transcripts(user_home=self.fake_home, runtime_root=self.runtime_dir)
+        self.assertEqual(disc["total_pending"], 3)
+        self.assertEqual(disc["matching_pending"], 1)
+
+        sent: list[bytes] = []
+        exp = export_historical_transcripts(
+            user_home=self.fake_home,
+            runtime_root=self.runtime_dir,
+            transport=lambda _u, _h, body: (sent.append(body) or 200),
+        )
+        self.assertEqual(exp["exported_files"], 1)
+        self.assertEqual(exp["skipped_unmatched"], 2)
 
 
 if __name__ == "__main__":

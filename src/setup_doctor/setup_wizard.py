@@ -1,7 +1,10 @@
-"""Responsibility: Guided Setup Wizard dry-run planner and atomic installer for the Web Console and --json CLI.
+"""Responsibility: Guided Setup Wizard dry-run planner, atomic installer, and platform-aware Chat UI / Web UI selector.
 Public interface:
 +-- apply_setup_plan()
-`-- build_setup_plan()
++-- build_chat_ui_snapshot()
++-- build_setup_plan()
++-- render_chat_ui_markdown(snapshot)
+`-- resolve_config_ui_preference()
 """
 
 from __future__ import annotations
@@ -13,6 +16,11 @@ from pathlib import Path
 import shutil
 
 from para_vault.validator import init_vault
+from setup_doctor.chat_renderer import (
+    build_chat_ui_snapshot as build_chat_ui_snapshot,
+    render_chat_ui_markdown as render_chat_ui_markdown,
+    resolve_config_ui_preference as resolve_config_ui_preference,
+)
 from setup_doctor.doctor_dashboard import repair_host_drift
 from telemetry.otel_config import register_otel_namespace
 from writing_voice.profile_manager import scaffold_voice_profile

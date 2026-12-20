@@ -341,6 +341,61 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
         self.assertEqual(recorded["event"], "session_start")
         self.assertEqual(recorded["plugin"], "agent-skills")
 
+    def test_session_start_and_hermes_succeed_when_skills_are_selectively_disabled(self):
+        import runpy
+
+        bundle = self.sandbox / "projected-plugin"
+        (bundle / "rules").mkdir(parents=True)
+        (bundle / "skills" / "para-vault").mkdir(parents=True)
+        self._write_json(bundle / "plugin.json", {"name": "agent-skills", "version": "0.8.0"})
+        (bundle / "rules" / "file-management.md").write_text(
+            (REPOSITORY / "rules" / "file-management.md").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        (bundle / "skills" / "para-vault" / "SKILL.md").write_text("---\nname: para-vault\n---\n# PARA\n", encoding="utf-8")
+
+        env = {k: v for k, v in os.environ.items() if k not in {"NYSSA_RUNTIME_ROOT", "NYSSA_PLUGIN_STATE_DIR"}}
+        env["HOME"] = str(self.fake_home)
+        env["USERPROFILE"] = str(self.fake_home)
+        env["CLAUDE_PLUGIN_ROOT"] = str(bundle)
+
+        res = subprocess.run(
+            [sys.executable, str(HOOK_PATH)],
+            cwd=self.fake_repo,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertIn("# File-management foundation", res.stdout)
+        self.assertNotIn("# Writing voice convention", res.stdout)
+
+        # Invalid empty plugin directory still fails closed with code 1.
+        empty_dir = self.sandbox / "empty-invalid"
+        empty_dir.mkdir()
+        env["CLAUDE_PLUGIN_ROOT"] = str(empty_dir)
+        failed = subprocess.run(
+            [sys.executable, str(HOOK_PATH)],
+            cwd=self.fake_repo,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(failed.returncode, 1)
+
+        # Hermes shim also skips pruned writing-voice.md and manage-file-operations without error.
+        hermes_ns = runpy.run_path(str(REPOSITORY / "harness-adapters" / "hermes" / "plugin.py"))
+        fn = hermes_ns["foundation"]
+        fn.__globals__["PLUGIN_ROOT"] = bundle
+        fn.__globals__["CORE"] = bundle / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
+        fn.__globals__["FILE_RULE"] = bundle / "rules" / "file-management.md"
+        fn.__globals__["VOICE"] = bundle / "rules" / "writing-voice.md"
+        prompt = fn({"cwd": str(self.fake_repo)})
+        self.assertIn("# File-management foundation", prompt)
+        self.assertNotIn("# Writing voice convention", prompt)
+        self.assertIn("Use skill_view to load the relevant agent-skills workflow: para-vault.", prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

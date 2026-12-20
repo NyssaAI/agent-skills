@@ -74,20 +74,36 @@ def _load_layered_telemetry_cfg(user_home: Path, repo_root: Path | None) -> dict
     return merged
 
 
+def _tuple_from_record(record: Mapping[str, object], plural_key: str, single_key: str) -> tuple[str, ...]:
+    raw_list = record.get(plural_key)
+    if isinstance(raw_list, (list, tuple)):
+        vals = [redact_sensitive_text(str(x).strip()) for x in raw_list if str(x).strip()]
+        if vals:
+            return tuple(vals)
+    single = redact_sensitive_text(str(record.get(single_key) or "").strip())
+    return (single,) if single else ()
+
+
 def _record_to_turn_summary(record: Mapping[str, object]) -> SessionTurnSummary:
     session_id = str(record.get("session_id") or record.get("sessionId") or "local-session")
     turn_id = str(record.get("turn_id") or "turn-1")
     host = str(record.get("host") or "unknown")
-    skill = str(record.get("skill") or "")
-    workflow = str(record.get("workflow") or "")
+    plugins = _tuple_from_record(record, "plugins", "plugin")
+    skills = _tuple_from_record(record, "skills", "skill")
+    workflows = _tuple_from_record(record, "workflows", "workflow")
+    repo_name = redact_sensitive_text(str(record.get("repo_name") or "").strip())
+    passed = bool(record.get("passed", True))
     note = redact_sensitive_text(str(record.get("note") or ""))
-    skills = (skill,) if skill else ()
-    workflows = (workflow,) if workflow else ()
-    obs = (
-        (SkillObservation(name=workflow or skill or "turn", kind="workflow", status="completed", detail=note),)
-        if (skill or workflow or note)
-        else ()
-    )
+    raw_obs = record.get("observations")
+    if isinstance(raw_obs, (list, tuple)) and all(isinstance(o, SkillObservation) for o in raw_obs):
+        obs: tuple[SkillObservation, ...] = tuple(raw_obs)
+    else:
+        lead = workflows[0] if workflows else (skills[0] if skills else "")
+        obs = (
+            (SkillObservation(name=lead or "turn", kind="workflow", status="completed" if passed else "error", detail=note),)
+            if (lead or note)
+            else ()
+        )
     return SessionTurnSummary(
         session_id=session_id,
         turn_id=turn_id,
@@ -96,6 +112,9 @@ def _record_to_turn_summary(record: Mapping[str, object]) -> SessionTurnSummary:
         active_skills=skills,
         active_workflows=workflows,
         observations=obs,
+        active_plugins=plugins,
+        repo_name=repo_name,
+        has_error=not passed,
     )
 
 
@@ -153,14 +172,18 @@ class TelemetrySinkPosthog:
         ts = str(record.get("timestamp") or datetime.now(timezone.utc).isoformat())
 
         virtual_url = f"nyssa://{host}/{skill}/{workflow}"
+        plugin_val = redact_sensitive_text(str(record.get("plugin") or ""))
+        repo_val = redact_sensitive_text(str(record.get("repo_name") or ""))
         common_props: dict[str, object] = {
             "distinct_id": self._distinct_id,
             "$session_id": session_id,
             "$current_url": virtual_url,
             "$pathname": f"/{host}/{skill}/{workflow}",
             "host_platform": host,
+            "plugin_name": plugin_val or skill,
             "skill_name": skill,
             "workflow_name": workflow,
+            "repo_name": repo_val,
             "turn_id": turn_id,
             "duration_ms": duration_ms,
             "passed": passed,

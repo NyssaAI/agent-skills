@@ -22,6 +22,7 @@ from setup_doctor.directory_picker import list_local_directories, pick_local_dir
 from setup_doctor.doctor_dashboard import build_doctor_viewmodel, repair_host_drift
 from setup_doctor.setup_wizard import apply_setup_plan, build_setup_plan
 from setup_doctor.web_script import build_web_console_html
+from telemetry.capture_rules import configure_capture_rules
 from telemetry.host_hooks import (
     SUPPORTED_TELEMETRY_HOSTS,
     apply_host_telemetry_hooks,
@@ -134,6 +135,15 @@ def _dispatch_post(
         )
         return 200, res
 
+    if path == "/api/telemetry/configure-rules":
+        return 200, configure_capture_rules(
+            user_home=user_home,
+            when=str(payload.get("when") or "plugin-used"),
+            watch_plugins=_as_str_list(payload.get("watch_plugins"), ()),
+            watch_skills=_as_str_list(payload.get("watch_skills"), ()),
+            exclude_paths=_as_str_list(payload.get("exclude_paths"), ()),
+        )
+
     if path == "/api/telemetry/configure-sink":
         res = configure_telemetry_sink(
             user_home=user_home,
@@ -163,7 +173,14 @@ def _dispatch_post(
         return 200, apply_host_telemetry_hooks(user_home=user_home, hosts=hosts, exporter_script=exporter)
 
     if path == "/api/telemetry/export":
-        return 200, export_historical_transcripts(user_home=user_home, runtime_root=runtime_root, repo_root=repo_root)
+        raw_match = payload.get("only_matching")
+        match_opt = bool(raw_match) if isinstance(raw_match, bool) else None
+        return 200, export_historical_transcripts(
+            user_home=user_home,
+            runtime_root=runtime_root,
+            repo_root=repo_root,
+            only_matching=match_opt,
+        )
 
     return 404, {"passed": False, "error": f"Unknown API route '{path}'."}
 

@@ -12,69 +12,22 @@ import argparse
 from collections.abc import Sequence
 import json
 from pathlib import Path
-import re
 import sys
 
 from package_manager.lockfile import load_lockfile
 from setup_doctor.doctor_dashboard import detect_project_root
+from setup_doctor.setup_wizard import build_chat_ui_snapshot, render_chat_ui_markdown, resolve_config_ui_preference
 from setup_doctor.web_server import run_web_console
+from telemetry.capture_rules import (
+    VALID_CAPTURE_WHEN,
+    configure_capture_rules,
+    discover_installed_plugins,
+    load_capture_rules,
+)
+from telemetry.env_parser import parse_telemetry_env_block as parse_telemetry_env_block
 from telemetry.host_hooks import SUPPORTED_TELEMETRY_HOSTS, apply_host_telemetry_hooks, inspect_host_telemetry_hooks, preview_host_telemetry_hooks, rollback_host_telemetry_hooks
 from telemetry.otel_config import APPLICATION_NAME, register_otel_namespace, resolve_otel_secret
 from telemetry.transcript_backfill import discover_historical_transcripts, export_historical_transcripts, validate_store_connectivity
-
-
-_ENV_LINE_RE = re.compile(r"^\s*(?:export\s+|\$env:)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*$")
-_STANDALONE_LF_SK_RE = re.compile(r"\b(sk-lf-[A-Za-z0-9-]{16,})\b")
-_MASK_MARKERS: tuple[str, ...] = ("\u2022", "***", "...", "\u2026")
-
-
-def _is_masked_value(val: str) -> bool:
-    return any(marker in val for marker in _MASK_MARKERS)
-
-
-def parse_telemetry_env_block(raw_text: str) -> dict[str, str]:
-    """Extract Langfuse, PostHog, or OTLP settings from a pasted .env snippet or Langfuse key modal."""
-    kv: dict[str, str] = {}
-    for line in raw_text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        m = _ENV_LINE_RE.match(stripped)
-        if not m:
-            continue
-        key, raw_val = m.group(1).upper(), m.group(2).strip()
-        if len(raw_val) >= 2 and raw_val[0] == raw_val[-1] and raw_val[0] in {'"', "'"}:
-            raw_val = raw_val[1:-1].strip()
-        if raw_val and not _is_masked_value(raw_val):
-            kv[key] = raw_val
-
-    out: dict[str, str] = {}
-    if any(k in kv for k in ("LANGFUSE_SECRET_KEY", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_BASE_URL", "LANGFUSE_HOST")):
-        out["sink"] = "langfuse"
-        if kv.get("LANGFUSE_BASE_URL") or kv.get("LANGFUSE_HOST"):
-            out["url"] = kv.get("LANGFUSE_BASE_URL") or kv["LANGFUSE_HOST"]
-        if kv.get("LANGFUSE_PUBLIC_KEY"):
-            out["public_key"] = kv["LANGFUSE_PUBLIC_KEY"]
-        if kv.get("LANGFUSE_SECRET_KEY"):
-            out["secret_key"] = kv["LANGFUSE_SECRET_KEY"]
-
-    if "secret_key" not in out:
-        m_sk = _STANDALONE_LF_SK_RE.search(raw_text)
-        if m_sk and not _is_masked_value(m_sk.group(1)):
-            out.setdefault("sink", "langfuse")
-            out["secret_key"] = m_sk.group(1)
-
-    if any(k in kv for k in ("POSTHOG_API_KEY", "NEXT_PUBLIC_POSTHOG_KEY", "POSTHOG_HOST", "NEXT_PUBLIC_POSTHOG_HOST")):
-        out.setdefault("sink", "posthog")
-        if kv.get("POSTHOG_HOST") or kv.get("NEXT_PUBLIC_POSTHOG_HOST"):
-            out.setdefault("url", kv.get("POSTHOG_HOST") or kv["NEXT_PUBLIC_POSTHOG_HOST"])
-        if kv.get("POSTHOG_API_KEY") or kv.get("NEXT_PUBLIC_POSTHOG_KEY"):
-            out["api_key"] = kv.get("POSTHOG_API_KEY") or kv["NEXT_PUBLIC_POSTHOG_KEY"]
-
-    if "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT" in kv:
-        out.setdefault("sink", "otlp")
-        out.setdefault("url", kv["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"])
-    return out
 
 
 def _mask_token(secret: str | None) -> str:
@@ -207,6 +160,8 @@ def build_telemetry_viewmodel(
 
     hooks_view = inspect_host_telemetry_hooks(user_home=home)
     backfill_view = discover_historical_transcripts(user_home=home, runtime_root=runtime_root, repo_root=repo_root)
+    rules = load_capture_rules(home, repo_root=repo_root)
+    installed_plugins = discover_installed_plugins(home, repo_root=repo_root)
     locks = load_lockfile(home)
     lf_skill_installed = "langfuse" in locks or any(
         (home / rel / "skills" / "langfuse" / "SKILL.md").is_file()
@@ -214,6 +169,14 @@ def build_telemetry_viewmodel(
     )
     return {
         "opt_in_enabled": enabled,
+        "capture_rules": {
+            "configured": rules.configured,
+            "when": rules.when,
+            "watch_plugins": list(rules.watch_plugins),
+            "watch_skills": list(rules.watch_skills),
+            "exclude_paths": list(rules.exclude_paths),
+        },
+        "installed_plugins": installed_plugins,
         "sinks": sinks_view,
         "companion_skills": {
             "langfuse": {
@@ -234,11 +197,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command")
 
     default_proj = detect_project_root() or Path.cwd()
-    for simple_cmd in ("web", "tui", "status", "validate", "discover"):
+    for simple_cmd in ("web", "chat", "tui", "status", "validate", "discover"):
         sp = sub.add_parser(simple_cmd)
         sp.add_argument("--user-home", type=Path, default=Path.home())
         sp.add_argument("--runtime-root", type=Path, default=None)
         sp.add_argument("--repo-root", type=Path, default=default_proj)
+        sp.add_argument("--platform", default=None)
+        sp.add_argument("--web", action="store_true")
+        sp.add_argument("--chat", action="store_true")
         sp.add_argument("--port", type=int, default=0)
         sp.add_argument("--no-open", action="store_true")
         sp.add_argument("--json", action="store_true")
@@ -254,6 +220,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     cfg_p.add_argument("--user-home", type=Path, default=Path.home())
     cfg_p.add_argument("--json", action="store_true")
 
+    rules_p = sub.add_parser("configure-rules")
+    rules_p.add_argument("--when", choices=VALID_CAPTURE_WHEN, default="plugin-used")
+    rules_p.add_argument("--watch-plugins", nargs="*", default=())
+    rules_p.add_argument("--watch-skills", nargs="*", default=())
+    rules_p.add_argument("--exclude-paths", nargs="*", default=())
+    rules_p.add_argument("--scope", choices=("global", "project"), default="global")
+    rules_p.add_argument("--user-home", type=Path, default=Path.home())
+    rules_p.add_argument("--repo-root", type=Path, default=default_proj)
+    rules_p.add_argument("--json", action="store_true")
+
     hk_p = sub.add_parser("hooks")
     hk_p.add_argument("action", choices=("inspect", "diff", "apply", "rollback"))
     hk_p.add_argument("--user-home", type=Path, default=Path.home())
@@ -266,16 +242,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     exp_p.add_argument("--user-home", type=Path, default=Path.home())
     exp_p.add_argument("--runtime-root", type=Path, default=None)
     exp_p.add_argument("--repo-root", type=Path, default=None)
+    exp_p.add_argument("--matching-only", action="store_true")
+    exp_p.add_argument("--all-transcripts", action="store_true")
     exp_p.add_argument("--dry-run", action="store_true")
     exp_p.add_argument("--json", action="store_true")
 
-    raw_argv = list(sys.argv[1:] if argv is None else argv) or ["web"]
-    args = parser.parse_args(raw_argv)
-    cmd = str(args.command or "web")
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    implicit_default = len(raw_argv) == 0
+    args = parser.parse_args(raw_argv or ["tui"])
+    cmd = str(args.command or "tui")
 
+    if cmd == "chat":
+        snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, runtime_root=args.runtime_root, platform_name=args.platform)
+        print(json.dumps(snap, indent=2) if args.json else render_chat_ui_markdown(snap))
+        return 0
     if cmd in {"web", "tui"}:
         if args.json:
             print(json.dumps(build_telemetry_viewmodel(user_home=args.user_home, runtime_root=args.runtime_root, repo_root=args.repo_root), indent=2))
+            return 0
+        ui_pref = resolve_config_ui_preference(platform_name=getattr(args, "platform", None))
+        if bool(args.chat) or (bool(ui_pref.get("is_linux")) and not bool(args.web) and (cmd != "web" or implicit_default)):
+            snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, runtime_root=args.runtime_root, platform_name=args.platform)
+            print(render_chat_ui_markdown(snap))
             return 0
         return run_web_console(
             user_home=args.user_home,
@@ -283,7 +271,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             runtime_root=args.runtime_root,
             initial_tab="telemetry",
             port=int(args.port),
-            open_browser=not bool(args.no_open),
+            open_browser=not bool(args.no_open) and bool(ui_pref.get("has_gui_display", True)),
         )
     if cmd == "status":
         print(json.dumps(build_telemetry_viewmodel(user_home=args.user_home, runtime_root=args.runtime_root, repo_root=args.repo_root), indent=2))
@@ -309,6 +297,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         print(json.dumps(res, indent=2))
         return 0
+    if cmd == "configure-rules":
+        scope_target = args.repo_root if args.scope == "project" else args.user_home
+        res = configure_capture_rules(
+            user_home=args.user_home,
+            when=args.when,
+            watch_plugins=list(args.watch_plugins),
+            watch_skills=list(args.watch_skills),
+            exclude_paths=list(args.exclude_paths),
+            target_scope_root=scope_target,
+        )
+        print(json.dumps(res, indent=2))
+        return 0
     if cmd == "hooks":
         target_hosts = [str(h) for h in args.hosts]
         if args.action == "inspect":
@@ -322,11 +322,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(res, indent=2))
         return 0 if bool(res.get("passed", True)) else 1
 
+    match_flag: bool | None = True if bool(args.matching_only) else (False if bool(args.all_transcripts) else None)
     res = export_historical_transcripts(
         user_home=args.user_home,
         runtime_root=args.runtime_root,
         repo_root=args.repo_root,
         dry_run=bool(args.dry_run),
+        only_matching=match_flag,
     )
     print(json.dumps(res, indent=2))
     return 0 if bool(res.get("passed")) else 1

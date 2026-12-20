@@ -247,7 +247,7 @@ def _detect_core_version(repo_root: Path | None) -> str:
                     return str(doc["version"])
             except (OSError, json.JSONDecodeError):
                 continue
-    return "0.8.0"
+    return "0.0.0"
 
 
 def _parse_skill_meta(skill_md: Path, store_dir: Path, slug: str) -> tuple[str, int]:

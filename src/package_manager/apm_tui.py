@@ -24,7 +24,13 @@ from package_manager.resolver import (
 )
 from package_manager.skill_toggles import build_skills_viewmodel, set_skill_enabled
 from setup_doctor.doctor_dashboard import build_doctor_viewmodel, detect_project_root, repair_host_drift
-from setup_doctor.setup_wizard import apply_setup_plan, build_setup_plan
+from setup_doctor.setup_wizard import (
+    apply_setup_plan,
+    build_chat_ui_snapshot,
+    build_setup_plan,
+    render_chat_ui_markdown,
+    resolve_config_ui_preference,
+)
 from setup_doctor.web_server import run_web_console
 
 
@@ -73,12 +79,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command")
 
     default_proj = detect_project_root() or Path.cwd()
-    for cmd_name in ("web", "tui", "list", "verify", "inspect"):
+    for cmd_name in ("web", "chat", "tui", "list", "verify", "inspect"):
         p = sub.add_parser(cmd_name)
         p.add_argument("--user-home", type=Path, default=Path.home())
         p.add_argument("--repo-root", type=Path, default=default_proj)
         p.add_argument("--workspace", type=Path, default=None)
         p.add_argument("--catalog", type=Path, default=None)
+        p.add_argument("--platform", default=None)
+        p.add_argument("--web", action="store_true")
+        p.add_argument("--chat", action="store_true")
         p.add_argument("--port", type=int, default=0)
         p.add_argument("--no-open", action="store_true")
         p.add_argument("--json", action="store_true")
@@ -128,6 +137,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     doc_p.add_argument("--user-home", type=Path, default=Path.home())
     doc_p.add_argument("--vault-root", type=Path, default=None)
     doc_p.add_argument("--repair", default=None)
+    doc_p.add_argument("--platform", default=None)
+    doc_p.add_argument("--web", action="store_true")
+    doc_p.add_argument("--chat", action="store_true")
     doc_p.add_argument("--port", type=int, default=0)
     doc_p.add_argument("--no-open", action="store_true")
     doc_p.add_argument("--json", action="store_true")
@@ -136,7 +148,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     set_p.add_argument("--repo-root", type=Path, default=default_proj)
     set_p.add_argument("--user-home", type=Path, default=Path.home())
     set_p.add_argument("--vault-root", type=Path, default=None)
+    set_p.add_argument("--voice-scope", choices=("global", "project", "baseline"), default="global")
+    set_p.add_argument("--install-scope", choices=("global", "project"), default="global")
+    set_p.add_argument("--hosts", nargs="+", default=["antigravity", "claude-code", "codex", "cursor"])
+    set_p.add_argument("--enable-telemetry", action="store_true")
+    set_p.add_argument("--disable-telemetry", action="store_true")
     set_p.add_argument("--apply", action="store_true")
+    set_p.add_argument("--platform", default=None)
+    set_p.add_argument("--web", action="store_true")
+    set_p.add_argument("--chat", action="store_true")
     set_p.add_argument("--port", type=int, default=0)
     set_p.add_argument("--no-open", action="store_true")
     set_p.add_argument("--json", action="store_true")
@@ -148,9 +168,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     sk_p.add_argument("--repo-root", type=Path, default=default_proj)
     sk_p.add_argument("--json", action="store_true")
 
-    raw_argv = list(sys.argv[1:] if argv is None else argv) or ["web"]
-    args = parser.parse_args(raw_argv)
-    cmd = str(args.command or "web")
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    implicit_default = len(raw_argv) == 0
+    args = parser.parse_args(raw_argv or ["tui"])
+    cmd = str(args.command or "tui")
+    ui_pref = resolve_config_ui_preference(platform_name=getattr(args, "platform", None))
+    prefer_chat = bool(getattr(args, "chat", False)) or (
+        bool(ui_pref.get("is_linux")) and not bool(getattr(args, "web", False)) and (cmd != "web" or implicit_default)
+    )
+    can_open_gui = not bool(getattr(args, "no_open", False)) and bool(ui_pref.get("has_gui_display", True))
 
     if cmd == "list":
         rows = list_packages(user_home=args.user_home, target_workspace=args.workspace)
@@ -171,9 +197,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0 if bool(res.get("passed")) else 1
         print(json.dumps(build_skills_viewmodel(user_home=args.user_home, repo_root=args.repo_root), indent=2))
         return 0
+    if cmd == "chat":
+        snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, platform_name=args.platform)
+        print(json.dumps(snap, indent=2) if args.json else render_chat_ui_markdown(snap))
+        return 0
     if cmd in {"web", "tui"}:
         if args.json:
             print(json.dumps(build_apm_viewmodel(user_home=args.user_home, target_workspace=args.workspace, catalog_path=args.catalog), indent=2))
+            return 0
+        if prefer_chat:
+            snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, platform_name=args.platform)
+            print(render_chat_ui_markdown(snap))
             return 0
         return run_web_console(
             user_home=args.user_home,
@@ -181,7 +215,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             catalog_path=args.catalog,
             initial_tab="skills",
             port=int(args.port),
-            open_browser=not bool(args.no_open),
+            open_browser=can_open_gui,
         )
     if cmd == "install":
         res = install_package(
@@ -232,21 +266,52 @@ def main(argv: Sequence[str] | None = None) -> int:
             vm = build_doctor_viewmodel(repo_root=args.repo_root, user_home=args.user_home, vault_root=args.vault_root)
             print(json.dumps(vm, indent=2))
             return 0 if vm.get("overall_status") != "ERR" else 1
+        if prefer_chat:
+            snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, vault_root=args.vault_root, platform_name=args.platform)
+            print(render_chat_ui_markdown(snap))
+            return 0
         return run_web_console(
             user_home=args.user_home,
             repo_root=args.repo_root,
             vault_root=args.vault_root,
             initial_tab="doctor",
             port=int(args.port),
-            open_browser=not bool(args.no_open),
+            open_browser=can_open_gui,
         )
 
+    tel_opt = True if bool(args.enable_telemetry) else (False if bool(args.disable_telemetry) else False)
+    chosen_hosts = tuple(str(h) for h in args.hosts)
     if args.apply:
-        res = apply_setup_plan(user_home=args.user_home, repo_root=args.repo_root, vault_root=args.vault_root)
+        res = apply_setup_plan(
+            user_home=args.user_home,
+            repo_root=args.repo_root,
+            vault_root=args.vault_root,
+            voice_scope=str(args.voice_scope),
+            selected_hosts=chosen_hosts,
+            install_scope=str(args.install_scope),
+            telemetry_enabled=tel_opt,
+        )
         print(json.dumps(res, indent=2))
         return 0 if bool(res.get("passed")) else 1
     if args.json:
-        print(json.dumps(build_setup_plan(user_home=args.user_home, repo_root=args.repo_root, vault_root=args.vault_root), indent=2))
+        print(
+            json.dumps(
+                build_setup_plan(
+                    user_home=args.user_home,
+                    repo_root=args.repo_root,
+                    vault_root=args.vault_root,
+                    voice_scope=str(args.voice_scope),
+                    selected_hosts=chosen_hosts,
+                    install_scope=str(args.install_scope),
+                    telemetry_enabled=tel_opt,
+                ),
+                indent=2,
+            )
+        )
+        return 0
+    if prefer_chat:
+        snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, vault_root=args.vault_root, platform_name=args.platform)
+        print(render_chat_ui_markdown(snap))
         return 0
     return run_web_console(
         user_home=args.user_home,
@@ -254,5 +319,5 @@ def main(argv: Sequence[str] | None = None) -> int:
         vault_root=args.vault_root,
         initial_tab="setup",
         port=int(args.port),
-        open_browser=not bool(args.no_open),
+        open_browser=can_open_gui,
     )

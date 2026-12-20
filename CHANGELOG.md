@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.8.1 - Admin Portal UI theme, Linux-default Chat UI, cross-plugin Capture Rules, and skill-toggle startup hardening
+
+- Restyled the 4-tab Local Loopback Web Console (`src/setup_doctor/web_styles.py`, `web_script.py`, `web_client_js.py`, `web_telemetry_js.py`, `docs/design/DESIGN.md`) to match the `nyssa-ai-site` Admin Portal (`Style 2: GitHub Primer Zinc + Nyssa Red #cc0000`) with flash-free light and dark mode switching (`ThemeToggle`) and inline `nyssa-mark.svg` header lockup and favicon.
+- Added the conversational **Chat UI** (`apm.py chat` and `otel_traces.py chat` via `src/setup_doctor/chat_renderer.py` and `skills/agent-package-manager/references/workflow-chat-ui.md`), defaulting to Chat UI on Linux while offering the Local Web Console (`--web`) as an option across all platforms.
+- Added cross-plugin transcript detection and situation-based **Capture Rules** (`src/telemetry/capture_rules.py`, `span_payload.py`, `otel-turn-exporter.py`, `transcript_backfill.py`, and `Tab 4: Telemetry & Stores`) to auto-discover installed plugins across coding hosts, filter live and backfilled exports by watched plugins (such as `product-factory` or `plugin-builder`), trigger outcomes (`plugin-used`, `errors-only`, `all-turns`), and excluded paths, deduplicate turn exports, and pre-tag Langfuse traces with `plugin:<name>`, `skill:<name>`, `repo:<name>`, and `status:ok|error`.
+- Hardened `hooks/session-start.py` and `harness-adapters/hermes/plugin.py` so disabling `write-like-me` or `manage-file-operations` skips pruned optional rules cleanly without failing startup, achieved 100% 1-hop reference reachability across all 5 `SKILL.md` files (`375/375` `scripts/validate.py` checks), added PR `concurrency:` guarding to `.github/workflows/validate.yml`, and recorded the 10-dimension review at `docs/plans/2026.12.20-agent-skills-refinement.md`.
+
 ## 0.8.0 - Three-Scope model, Local Loopback Web Console, zero-token skill toggles, `agent-package-manager`, `agent-telemetry`, and PARA automation
 
 - Simplified user-facing storage and configuration to the **Three-Scope Model (`Global`, `Project`, `Vault`)**, keeping mutable `runtime/` logs, backups, and watermarks in Global `~/.nyssa-ai/agent-skills/runtime/` by default while preserving read-only `plugin_root` protection and zero `.nyssa-ai/` files inside `vault_root`.

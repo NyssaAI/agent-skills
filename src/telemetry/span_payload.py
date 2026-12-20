@@ -1,10 +1,11 @@
-"""Responsibility: Parse cross-plugin turn transcripts, scrub sensitive tokens, and build Langfuse-tagged OTLP/HTTP trace payloads.
+"""Responsibility: Parse cross-plugin turn transcripts, scrub sensitive tokens, and build Langfuse v4 debug-grade OTLP trace payloads.
 Public interface:
 +-- SessionTurnSummary
 +-- SkillObservation
 +-- TurnTranscriptAnalysis
 +-- analyze_turn_transcript(transcript_path, skill_to_plugin)
 +-- build_otlp_trace_payload(turn)
++-- infer_observation_type(obs)
 +-- infer_plugin_for_skill(skill_name, skill_to_plugin)
 +-- parse_turn_transcript(transcript_path)
 `-- redact_sensitive_text(value)
@@ -25,44 +26,37 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bphc_[A-Za-z0-9_\-]{8,}\b"),
     re.compile(r"(?i)\b(api[_-]?key|secret|token|password)\s*[:=]\s*[^\s,;\"']{6,}"),
 )
-_PLUGIN_SKILL_PATH_RE = re.compile(
-    r"plugins(?:[\\/]+|[\\/]*)[\\/]([a-z0-9][a-z0-9_-]*)[\\/]+skills[\\/]+([a-z0-9][a-z0-9_-]*)(?:[\\/]|\"|'|\s|$)"
-)
-_PLUGIN_SUBAGENT_RE = re.compile(
-    r"plugins[\\/]+([a-z0-9][a-z0-9_-]*)[\\/]+sub-agents[\\/]+([a-z0-9_-]+\.md)"
-)
-_SKILL_PATH_RE = re.compile(
-    r"(?:^|[\\/\"'` ])skills[\\/]+([a-z0-9][a-z0-9_-]*)[\\/]+(?:SKILL\.md|references[\\/]|scripts[\\/]|assets[\\/])"
-)
+_PLUGIN_SKILL_PATH_RE = re.compile(r"plugins(?:[\\/]+|[\\/]*)[\\/]([a-z0-9][a-z0-9_-]*)[\\/]+skills[\\/]+([a-z0-9][a-z0-9_-]*)(?:[\\/]|\"|'|\s|$)")
+_PLUGIN_SUBAGENT_RE = re.compile(r"plugins[\\/]+([a-z0-9][a-z0-9_-]*)[\\/]+sub-agents[\\/]+([a-z0-9_-]+\.md)")
+_SKILL_PATH_RE = re.compile(r"(?:^|[\\/\"'` ])skills[\\/]+([a-z0-9][a-z0-9_-]*)[\\/]+(?:SKILL\.md|references[\\/]|scripts[\\/]|assets[\\/])")
 _KNOWN_SKILL_TOKEN_RE = re.compile(
-    r"(?:skills[\\/]+|\"(?:skill|tool)\"\s*:\s*\")"
-    r"(agent-package-manager|agent-telemetry|manage-file-operations|para-vault|write-like-me|"
-    r"factory-(?:configure|spec|design|standards|build|qa|docs|learn|ship)|plugin-builder|langfuse)"
-    r"(?:[\\/\"'` ]|$)"
+    r"(?:skills[\\/]+|\"(?:skill|tool)\"\s*:\s*\")(agent-package-manager|agent-telemetry|manage-file-operations|para-vault|write-like-me|"
+    r"factory-(?:configure|spec|design|standards|build|qa|docs|learn|ship)|plugin-builder|langfuse|migrate-to-langfuse)(?:[\\/\"'` ]|$)"
 )
 _WORKFLOW_RE = re.compile(r"(workflow-[a-z0-9\-]+\.md)")
 _SCRIPT_RE = re.compile(
-    r"(?:skills[\\/]+[a-z0-9_-]+[\\/]+scripts[\\/]+|(?:^|[\\/\"'` ]))("
-    r"validate_vault\.py|lint_style\.py|file_ops\.py|apm\.py|otel_traces\.py|"
-    r"(?:configure|spec|design|standards|build|qa|qa_py|docs|publish|learn|ship)_cli\.(?:py|mjs)|"
-    r"validate_docs\.mjs|codegraph-mcp\.mjs|waza_runner\.py|harness_sync\.py|migrate\.py"
-    r")\b"
+    r"(?:skills[\\/]+[a-z0-9_-]+[\\/]+scripts[\\/]+|(?:^|[\\/\"'` ]))(validate_vault\.py|lint_style\.py|file_ops\.py|apm\.py|otel_traces\.py|"
+    r"(?:configure|spec|design|standards|build|qa|qa_py|docs|publish|learn|ship)_cli\.(?:py|mjs)|validate_docs\.mjs|codegraph-mcp\.mjs|waza_runner\.py|harness_sync\.py|migrate\.py)\b"
 )
-_ERROR_LINE_RE = re.compile(
-    r"(?:Command exited with code [1-9]\d*|\"returncode\"\s*:\s*[1-9]\d*|"
-    r"\"passed\"\s*:\s*false|Traceback \(most recent call last\):|"
-    r"\"error_count\"\s*:\s*[1-9]\d*)"
-)
+_ERROR_LINE_RE = re.compile(r"(?:Command exited with code [1-9]\d*|\"returncode\"\s*:\s*[1-9]\d*|\"passed\"\s*:\s*false|Traceback \(most recent call last\):|\"error_count\"\s*:\s*[1-9]\d*)")
 
 
 @dataclass(frozen=True)
 class SkillObservation:
-    """Child tool, sub-agent, or CLI script observation within a session turn."""
+    """Child generation, subagent, tool, or validator observation within a session turn."""
 
     name: str
     kind: str
     status: str
     detail: str = ""
+    obs_type: str = ""
+    input_text: str = ""
+    output_text: str = ""
+    model_name: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
+    start_ns: int = 0
+    end_ns: int = 0
 
 
 @dataclass(frozen=True)
@@ -78,7 +72,7 @@ class TurnTranscriptAnalysis:
 
 @dataclass(frozen=True)
 class SessionTurnSummary:
-    """Aggregated turn telemetry attributed to a single session."""
+    """Aggregated turn telemetry attributed to a single session with Langfuse v4 debug context."""
 
     session_id: str
     turn_id: str
@@ -90,6 +84,28 @@ class SessionTurnSummary:
     active_plugins: tuple[str, ...] = ()
     repo_name: str = ""
     has_error: bool = False
+    start_ns: int = 0
+    end_ns: int = 0
+    trace_name: str = ""
+    input_text: str = ""
+    output_text: str = ""
+    model_name: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
+    capture_detail: str = "debug"
+
+
+def infer_observation_type(obs: SkillObservation) -> str:
+    """Map an observation to its specific Langfuse v4 observation type (generation, agent, tool, span)."""
+    explicit = obs.obs_type.strip().lower()
+    if explicit in {"generation", "agent", "tool", "retriever", "evaluator", "guardrail", "event", "span"}:
+        return explicit
+    k = obs.kind.strip().lower()
+    if k in {"sub-agent", "subagent", "agent"}:
+        return "agent"
+    if k in {"generation", "llm", "model"}:
+        return "generation"
+    return "tool" if k in {"validator", "tool", "command", "script", "mcp"} else "span"
 
 
 def infer_plugin_for_skill(skill_name: str, skill_to_plugin: Mapping[str, str] | None = None) -> str:
@@ -100,9 +116,9 @@ def infer_plugin_for_skill(skill_name: str, skill_to_plugin: Mapping[str, str] |
         return "product-factory"
     if skill_name in {"agent-package-manager", "agent-telemetry", "manage-file-operations", "para-vault", "write-like-me"}:
         return "agent-skills"
-    if skill_name in {"plugin-builder", "langfuse"}:
-        return skill_name
-    return ""
+    if skill_name in {"langfuse", "migrate-to-langfuse"}:
+        return "langfuse"
+    return "plugin-builder" if skill_name == "plugin-builder" else ""
 
 
 def redact_sensitive_text(value: str) -> str:
@@ -113,15 +129,10 @@ def redact_sensitive_text(value: str) -> str:
     return cleaned
 
 
-def analyze_turn_transcript(
-    transcript_path: Path,
-    *,
-    skill_to_plugin: Mapping[str, str] | None = None,
-) -> TurnTranscriptAnalysis:
+def analyze_turn_transcript(transcript_path: Path, *, skill_to_plugin: Mapping[str, str] | None = None) -> TurnTranscriptAnalysis:
     """Extract consulted plugins, skills, workflows, CLI scripts, and error signals from a JSONL transcript."""
     if not transcript_path.is_file():
         return TurnTranscriptAnalysis((), (), (), (), False)
-
     try:
         lines = transcript_path.read_text(encoding="utf-8", errors="ignore").splitlines()
     except OSError:
@@ -149,35 +160,21 @@ def analyze_turn_transcript(
         if not stripped:
             continue
         norm_line = stripped.replace("\\\\", "/")
-        if not has_error and _ERROR_LINE_RE.search(norm_line):
-            has_error = True
-
+        line_err = bool(_ERROR_LINE_RE.search(norm_line))
+        has_error = has_error or line_err
         for psm in _PLUGIN_SKILL_PATH_RE.finditer(norm_line):
             _add_plugin(psm.group(1))
             _add_skill(psm.group(2))
-
         for sub_m in _PLUGIN_SUBAGENT_RE.finditer(norm_line):
             _add_plugin(sub_m.group(1))
-            observations.append(
-                SkillObservation(
-                    name=sub_m.group(2),
-                    kind="sub-agent",
-                    status="invoked",
-                    detail=redact_sensitive_text(stripped[:160]),
-                )
-            )
-
+            observations.append(SkillObservation(name=sub_m.group(2), kind="sub-agent", status="invoked", detail=redact_sensitive_text(stripped[:200]), obs_type="agent"))
         for spm in _SKILL_PATH_RE.finditer(norm_line):
             _add_skill(spm.group(1))
-
         for ksm in _KNOWN_SKILL_TOKEN_RE.finditer(norm_line):
             _add_skill(ksm.group(1))
-
         for wm in _WORKFLOW_RE.finditer(norm_line):
-            wf_name = wm.group(1)
-            if wf_name not in workflows:
-                workflows.append(wf_name)
-
+            if wm.group(1) not in workflows:
+                workflows.append(wm.group(1))
         for scm in _SCRIPT_RE.finditer(norm_line):
             sc_name = scm.group(1)
             if sc_name.endswith(("_cli.py", "_cli.mjs")) or sc_name in {"validate_docs.mjs", "codegraph-mcp.mjs"}:
@@ -188,23 +185,16 @@ def analyze_turn_transcript(
                 SkillObservation(
                     name=sc_name,
                     kind="validator",
-                    status="error" if _ERROR_LINE_RE.search(norm_line) else "invoked",
-                    detail=redact_sensitive_text(stripped[:160]),
+                    status="error" if line_err else "invoked",
+                    detail=redact_sensitive_text(stripped[:200]),
+                    obs_type="tool",
+                    output_text=redact_sensitive_text(stripped[:320]) if line_err else "",
                 )
             )
-
-    return TurnTranscriptAnalysis(
-        plugins=tuple(plugins),
-        skills=tuple(skills),
-        workflows=tuple(workflows),
-        observations=tuple(observations),
-        has_error=has_error,
-    )
+    return TurnTranscriptAnalysis(tuple(plugins), tuple(skills), tuple(workflows), tuple(observations), has_error)
 
 
-def parse_turn_transcript(
-    transcript_path: Path,
-) -> tuple[tuple[str, ...], tuple[str, ...], tuple[SkillObservation, ...]]:
+def parse_turn_transcript(transcript_path: Path) -> tuple[tuple[str, ...], tuple[str, ...], tuple[SkillObservation, ...]]:
     """Extract consulted skills, workflow runbooks, and validator invocations from a JSONL transcript."""
     res = analyze_turn_transcript(transcript_path)
     return res.skills, res.workflows, res.observations
@@ -214,22 +204,24 @@ def _str_attr(key: str, val: str) -> dict[str, object]:
     return {"key": key, "value": {"stringValue": redact_sensitive_text(val)}}
 
 
+def _int_attr(key: str, val: int) -> dict[str, object]:
+    return {"key": key, "value": {"intValue": str(val)}}
+
+
 def _bool_attr(key: str, val: bool) -> dict[str, object]:
     return {"key": key, "value": {"boolValue": val}}
 
 
 def _array_str_attr(key: str, values: list[str]) -> dict[str, object]:
-    return {
-        "key": key,
-        "value": {"arrayValue": {"values": [{"stringValue": redact_sensitive_text(v)} for v in values]}},
-    }
+    return {"key": key, "value": {"arrayValue": {"values": [{"stringValue": redact_sensitive_text(v)} for v in values]}}}
 
 
 def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
-    """Build an OTLP/HTTP JSON ExportTraceServiceRequest correlated by session.id and tagged by plugin/skill/repo."""
-    trace_id = hashlib.sha256(f"trace:{turn.session_id}".encode("utf-8")).hexdigest()[:32]
+    """Build a Langfuse v4 OTLP/HTTP trace batch preserving timestamps, observation types, and redacted debug I/O."""
+    trace_id = hashlib.sha256(f"trace:{turn.session_id}:{turn.turn_id}".encode("utf-8")).hexdigest()[:32]
     parent_span_id = hashlib.sha256(f"span:{turn.session_id}:{turn.turn_id}".encode("utf-8")).hexdigest()[:16]
-    now_ns = time.time_ns()
+    end_ns = turn.end_ns if turn.end_ns > 0 else time.time_ns()
+    start_ns = turn.start_ns if (0 < turn.start_ns <= end_ns) else max(1, end_ns - 1_000_000)
 
     resolved_plugins = list(turn.active_plugins)
     for sk in turn.active_skills:
@@ -237,18 +229,22 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
         if inferred and inferred not in resolved_plugins:
             resolved_plugins.append(inferred)
     primary_plugin = resolved_plugins[0] if resolved_plugins else "agent-skills"
+    lead_target = turn.active_skills[0] if turn.active_skills else (turn.repo_name or primary_plugin)
+    trace_name = turn.trace_name.strip() or f"{turn.host_name}:{lead_target}:{turn.turn_id}"
     status_label = "error" if turn.has_error else "ok"
+    debug_io = turn.capture_detail != "metadata-only"
 
-    tags: list[str] = [f"plugin:{p}" for p in resolved_plugins]
-    tags.extend(f"skill:{s}" for s in turn.active_skills)
+    tags = [*(f"plugin:{p}" for p in resolved_plugins), *(f"skill:{s}" for s in turn.active_skills)]
     if turn.repo_name:
         tags.append(f"repo:{turn.repo_name}")
-    tags.append(f"host:{turn.host_name}")
-    tags.append(f"status:{status_label}")
+    tags.extend([f"host:{turn.host_name}", f"status:{status_label}"])
 
     parent_attrs: list[dict[str, object]] = [
         _str_attr("session.id", turn.session_id),
         _str_attr("langfuse.session.id", turn.session_id),
+        _str_attr("langfuse.trace.name", trace_name),
+        _str_attr("langfuse.observation.type", "agent" if turn.observations else "span"),
+        _str_attr("langfuse.environment", "coding-harness"),
         _array_str_attr("langfuse.trace.tags", tags),
         _str_attr("agent_skills.turn_id", turn.turn_id),
         _str_attr("agent_skills.host", turn.host_name),
@@ -257,60 +253,50 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
         _str_attr("agent_skills.active_skills", ",".join(turn.active_skills)),
         _str_attr("agent_skills.active_workflows", ",".join(turn.active_workflows)),
         _str_attr("agent_skills.status", status_label),
+        _str_attr("agent_skills.capture_detail", turn.capture_detail),
     ]
     if turn.repo_name:
         parent_attrs.append(_str_attr("repo.name", turn.repo_name))
+    if turn.model_name:
+        parent_attrs.append(_str_attr("gen_ai.request.model", turn.model_name))
+    if turn.input_tokens > 0:
+        parent_attrs.append(_int_attr("gen_ai.usage.input_tokens", turn.input_tokens))
+    if turn.output_tokens > 0:
+        parent_attrs.append(_int_attr("gen_ai.usage.output_tokens", turn.output_tokens))
+    if debug_io and turn.input_text:
+        parent_attrs.extend([_str_attr("langfuse.trace.input", turn.input_text), _str_attr("langfuse.observation.input", turn.input_text)])
+    if debug_io and turn.output_text:
+        parent_attrs.extend([_str_attr("langfuse.trace.output", turn.output_text), _str_attr("langfuse.observation.output", turn.output_text)])
 
     spans: list[dict[str, object]] = [
-        {
-            "traceId": trace_id,
-            "spanId": parent_span_id,
-            "name": f"{primary_plugin}.turn.{turn.turn_id}",
-            "kind": 1,
-            "startTimeUnixNano": str(now_ns - 1_000_000),
-            "endTimeUnixNano": str(now_ns),
-            "status": {"code": 2 if turn.has_error else 1},
-            "attributes": parent_attrs,
-        }
+        {"traceId": trace_id, "spanId": parent_span_id, "name": trace_name, "kind": 1, "startTimeUnixNano": str(start_ns), "endTimeUnixNano": str(end_ns), "status": {"code": 2 if turn.has_error else 1}, "attributes": parent_attrs}
     ]
-
-    for idx, obs in enumerate(turn.observations[:25]):
-        child_id = hashlib.sha256(
-            f"obs:{turn.session_id}:{turn.turn_id}:{idx}:{obs.name}".encode("utf-8")
-        ).hexdigest()[:16]
+    for idx, obs in enumerate(turn.observations[:40]):
+        child_id = hashlib.sha256(f"obs:{turn.session_id}:{turn.turn_id}:{idx}:{obs.name}".encode("utf-8")).hexdigest()[:16]
+        obs_type = infer_observation_type(obs)
+        c_end = obs.end_ns if obs.end_ns > 0 else end_ns
+        c_start = obs.start_ns if (0 < obs.start_ns <= c_end) else max(start_ns, c_end - 500_000)
+        is_err = obs.status.lower() in {"error", "failed"}
+        c_attrs = [_str_attr("session.id", turn.session_id), _str_attr("langfuse.session.id", turn.session_id), _str_attr("langfuse.observation.type", obs_type), _str_attr("observation.kind", obs.kind), _str_attr("observation.status", obs.status)]
+        if obs.model_name:
+            c_attrs.append(_str_attr("gen_ai.request.model", obs.model_name))
+        if obs.input_tokens > 0:
+            c_attrs.append(_int_attr("gen_ai.usage.input_tokens", obs.input_tokens))
+        if obs.output_tokens > 0:
+            c_attrs.append(_int_attr("gen_ai.usage.output_tokens", obs.output_tokens))
+        if debug_io:
+            if obs.input_text or obs.detail:
+                c_attrs.append(_str_attr("langfuse.observation.input", obs.input_text or obs.detail))
+            if obs.output_text or (obs.detail if is_err else ""):
+                c_attrs.append(_str_attr("langfuse.observation.output", obs.output_text or obs.detail))
+            if obs.detail:
+                c_attrs.append(_str_attr("observation.detail", obs.detail))
         spans.append(
-            {
-                "traceId": trace_id,
-                "spanId": child_id,
-                "parentSpanId": parent_span_id,
-                "name": f"{primary_plugin}.{obs.kind}.{obs.name}",
-                "kind": 1,
-                "startTimeUnixNano": str(now_ns - 500_000),
-                "endTimeUnixNano": str(now_ns),
-                "attributes": [
-                    _str_attr("session.id", turn.session_id),
-                    _str_attr("observation.kind", obs.kind),
-                    _str_attr("observation.status", obs.status),
-                    _str_attr("observation.detail", obs.detail),
-                ],
-            }
+            {"traceId": trace_id, "spanId": child_id, "parentSpanId": parent_span_id, "name": obs.name if obs_type == "agent" else f"{primary_plugin}.{obs_type}.{obs.name}", "kind": 1, "startTimeUnixNano": str(c_start), "endTimeUnixNano": str(c_end), "status": {"code": 2 if is_err else 1}, "attributes": c_attrs}
         )
 
     return {
         "resourceSpans": [
-            {
-                "resource": {
-                    "attributes": [
-                        _str_attr("service.name", f"nyssa-ai.{primary_plugin}"),
-                        _str_attr("host.type", turn.host_name),
-                    ]
-                },
-                "scopeSpans": [
-                    {
-                        "scope": {"name": "nyssa-ai.agent-skills.telemetry", "version": "1.0.0"},
-                        "spans": spans,
-                    }
-                ],
-            }
+            {"resource": {"attributes": [_str_attr("service.name", f"nyssa-ai.{primary_plugin}"), _str_attr("host.type", turn.host_name)]}, "scopeSpans": [{"scope": {"name": "nyssa-ai.agent-skills.telemetry", "version": "1.1.0"}, "spans": spans}]}
         ]
     }

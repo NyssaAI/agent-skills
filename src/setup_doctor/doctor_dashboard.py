@@ -118,9 +118,11 @@ def build_doctor_viewmodel(
     otel_info = inspect_otel_status(resolved_home, repo_root=resolved_repo)
 
     drift_hosts = [h for h in host_rep.hosts if not h.healthy]
-    if host_rep.root_findings or (bool(vault_info["configured"]) and not bool(vault_info["passed"])):
+    has_root_errors = any(f.severity == "error" for f in host_rep.root_findings)
+    has_root_warnings = any(f.severity == "warning" for f in host_rep.root_findings)
+    if has_root_errors or (bool(vault_info["configured"]) and not bool(vault_info["passed"])):
         overall = "ERR"
-    elif drift_hosts or bool(voice_res.get("is_default_fallback")):
+    elif drift_hosts or has_root_warnings or bool(voice_res.get("is_default_fallback")):
         overall = "WARN"
     else:
         overall = "OK"
@@ -130,13 +132,13 @@ def build_doctor_viewmodel(
         "project": {
             "path": str(detected_proj) if detected_proj is not None else "(no active Git project in cwd)",
             "detected": detected_proj is not None,
-            "status": "ERR" if host_rep.root_findings else "OK",
+            "status": "ERR" if has_root_errors else "OK",
         },
         "vault": {"path": str(vault_info["path"]), "status": "OK" if bool(vault_info["passed"]) else "ERR"},
         "guardrails": {
             "runtime": str(resolved_home / ".nyssa-ai" / "agent-skills" / "runtime"),
             "plugin_readonly": True,
-            "status": "ERR" if host_rep.root_findings else "OK",
+            "status": "ERR" if has_root_errors else "OK",
         },
     }
 

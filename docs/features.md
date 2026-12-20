@@ -10,7 +10,8 @@
 | Group 05: Writing Voice Drafting & Profile Calibration | 4 / 4 | 100% |
 | Group 06: Multi-Store Telemetry, Host Hooks & Feature-Path Observability | 5 / 5 | 100% |
 | Group 07: Plugin Conformance & Host Smoke Verification | 2 / 2 | 100% |
-| **Overall** | **30 / 30** | **100%** |
+| Group 08: Langfuse MCP Brokering & Debug-Grade Trace Export | 3 / 3 | 100% |
+| **Overall** | **33 / 33** | **100%** |
 
 ---
 
@@ -87,6 +88,12 @@ This document catalogs `agent-skills` capabilities in plain, user-focused langua
 
 - [x] F-07.01: Validate Plugin Packaging Conformance and Waza Trigger Precision
 - [x] F-07.02: Run Headless Host Startup Probes with Pinned Evaluation Receipts
+
+### Group 08: Langfuse MCP Brokering & Debug-Grade Trace Export
+
+- [x] F-08.01: Broker Sealed Credentials to Official Langfuse MCP and CLI
+- [x] F-08.02: Delegate Upstream Langfuse Skill Installation and Prune Duplicate Projections
+- [x] F-08.03: Export Debug-Grade Langfuse v4 Spans and Turn-Watermarked Backfills
 
 ---
 
@@ -227,3 +234,17 @@ Verify Allowed-Set `docs/` hygiene, flat typed `references/` reachability, multi
 **F-07.02: Run Headless Host Startup Probes with Pinned Evaluation Receipts**  
 Install staged distributions into isolated `.temp/` sandboxes, execute native host CLI startup and skill invocation probes (`H01` to `H03`), and emit fresh `Candidate SHA-256`-pinned receipts.  
 [Feature Guide: Run Headless Host Startup Probes with Pinned Evaluation Receipts](features/f-07.02/feature.md)
+
+### Group 08: Langfuse MCP Brokering & Debug-Grade Trace Export
+
+**F-08.01: Broker Sealed Credentials to Official Langfuse MCP and CLI**  
+Deliver the `Langfuse Auth Broker` (`otel_traces.py mcp-bridge` and `otel_traces.py langfuse-cli`) plus automatic and toggleable host MCP wiring (`langfuse` and `langfuse-docs` with optional `?toolsets=` filtering) using sealed `otel.json` credentials with zero plaintext secrets on disk.  
+[Feature Guide: Broker Sealed Credentials to Official Langfuse MCP and CLI](features/f-08.01/feature.md)
+
+**F-08.02: Delegate Upstream Langfuse Skill Installation and Prune Duplicate Projections**  
+Delegate installation of `langfuse` and `migrate-to-langfuse` to upstream `npx skills add langfuse/skills` and MCP Bundled Skills while retaining full-package `APM` fallback and pruning duplicate host copies.  
+[Feature Guide: Delegate Upstream Langfuse Skill Installation and Prune Duplicate Projections](features/f-08.02/feature.md)
+
+**F-08.03: Export Debug-Grade Langfuse v4 Spans and Turn-Watermarked Backfills**  
+Emit Langfuse v4 OTLP spans with real transcript timestamps, secret-redacted debug `input`/`output`, `gen_ai.*` model/token attributes, and `generation`/`agent`/`tool` observation types backed by per-turn `Trace Export Watermark` ledgers and sample-first backfill previews.  
+[Feature Guide: Export Debug-Grade Langfuse v4 Spans and Turn-Watermarked Backfills](features/f-08.03/feature.md)

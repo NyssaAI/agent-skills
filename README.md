@@ -1,6 +1,6 @@
 # NyssaAI Agent Skills
 
-Version: **0.8.1** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
+Version: **0.8.2** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
 
 Five canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), a [writing voice convention](rules/writing-voice.md), an interactive **Chat UI** (`apm.py chat`, default on Linux), and a zero-dependency four-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) with headless `--json` parity. The PARA section applies exclusively to recognized PARA vaults (`vault_root`); detailed runbooks and references load on demand.
 
@@ -10,7 +10,7 @@ Five canonical skills share one maintained source tree at `repo_root`, a concise
 | [manage-file-operations](skills/manage-file-operations/SKILL.md) | Peer Skill | Safely move, rename, copy, import, or archive existing content, resolve destination collisions, repair relative Markdown links and path-qualified wikilinks, and resume interrupted operations across `Project` (`repo_root`), Global runtime, and `Vault` (`vault_root`). Its `references/foundation-file-management.md` owns the shared startup foundation. |
 | [para-vault](skills/para-vault/SKILL.md) | Sibling Facade Skill | Manage a PARA vault (`vault_root`) aligned with `daily-tasks` work records: deterministic `0-inbox/` filing (`references/workflow-file.md`), L0/L1 MOC indexing (`references/workflow-mocs.md`), note reconciliation (`references/workflow-reconcile.md`), canonical `4-archives/` transitions (`references/workflow-archive.md`), navigation (`references/workflow-navigate.md`), and `Source Record` imports (`references/workflow-import-records.md`). |
 | [write-like-me](skills/write-like-me/SKILL.md) | Sibling Facade Skill | Draft or rewrite communications in the user's authentic voice (`references/workflow-draft.md`) and establish, inspect, calibrate, or update scoped `Writing Voice Profile` bundles (`references/workflow-maintain.md`). |
-| [agent-telemetry](skills/agent-telemetry/SKILL.md) | Sibling Facade Skill | Configure encrypted multi-store telemetry sinks (`Langfuse` OTLP eval traces with one-paste `.env` import and one-click `langfuse/skills` companion installer, `PostHog` app observability and feature User Paths, plus `OTLP`), wire cross-host hooks, validate live connectivity, and backfill historical transcripts via `Tab 4: Telemetry & Stores` (`scripts/otel_traces.py`). |
+| [agent-telemetry](skills/agent-telemetry/SKILL.md) | Sibling Facade Skill | Seal coding-harness telemetry credentials (`otel.json`), broker sealed auth to the official Langfuse MCP server (`langfuse` + `langfuse-docs` + `?toolsets=`) and `@langfuse/cli`, delegate `langfuse/skills` (`langfuse` + `migrate-to-langfuse`) installation without duplicates, wire cross-host hooks and `Capture Rules` (`PostHog` User Paths, `Langfuse`, `OTLP`), and backfill transcripts with debug-grade Langfuse v4 spans and per-turn watermarks via `Tab 4: Telemetry & Stores` (`scripts/otel_traces.py`). |
 
 ## Three-Scope Model (`Global`, `Project`, `Vault`)
 

@@ -1,7 +1,7 @@
 # Latest plugin evaluation
 
 Generated from `matrix.json`, verified `.temp/evals/results/`, `.temp/evals/attempts/`, and `reports/` by `python evals/report.py generate`.
-Candidate SHA-256: `4e9634d323c8a712ace11069560d1607eb6502fbceb2cab218968ad4abe472c0`. Suite revision: `0.7.3-ul-vault-alignment`.
+Candidate SHA-256: `e0c1601cce960c95eb32ea047309aa8b1f2a0b9e04a06eec78d606d16dbf0e68`. Suite revision: `0.7.3-ul-vault-alignment`.
 
 A missing or failing required row blocks release. A consistent report does not imply release readiness.
 

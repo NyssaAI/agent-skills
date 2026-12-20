@@ -115,6 +115,15 @@ def _record_to_turn_summary(record: Mapping[str, object]) -> SessionTurnSummary:
         active_plugins=plugins,
         repo_name=repo_name,
         has_error=not passed,
+        start_ns=int(str(record.get("start_ns") or 0)),
+        end_ns=int(str(record.get("end_ns") or 0)),
+        trace_name=redact_sensitive_text(str(record.get("trace_name") or "")),
+        input_text=redact_sensitive_text(str(record.get("input_text") or "")),
+        output_text=redact_sensitive_text(str(record.get("output_text") or note)),
+        model_name=redact_sensitive_text(str(record.get("model_name") or "")),
+        input_tokens=int(str(record.get("input_tokens") or 0)),
+        output_tokens=int(str(record.get("output_tokens") or 0)),
+        capture_detail=str(record.get("capture_detail") or "debug"),
     )
 
 

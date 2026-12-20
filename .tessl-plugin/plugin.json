@@ -1,6 +1,6 @@
 {
   "name": "nyssa-ai/agent-skills",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Foundational skills and conventions for Jeremy and NyssaAI's AI agents.",
   "private": true,
   "skills": "./skills",

@@ -191,6 +191,13 @@ def build_web_console_html(*, csrf_token: str, initial_tab: str = "skills") -> s
               </select>
             </div>
             <div class="field">
+              <label for="rule-detail">Trace Detail Level</label>
+              <select id="rule-detail" onchange="this.dataset.touched='1'">
+                <option value="debug">Debug-grade (Recommended: redacted I/O, timestamps, generation/agent/tool spans)</option>
+                <option value="metadata-only">Metadata only (tags, counts, statuses; omit prompt/tool bodies)</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="rule-exclude-paths">Excluded Directories (optional, comma-separated; never export here)</label>
               <div class="input-with-btn">
                 <input type="text" id="rule-exclude-paths" placeholder="e.g. ~/workspace/vaults" oninput="this.dataset.touched='1'">
@@ -219,13 +226,19 @@ def build_web_console_html(*, csrf_token: str, initial_tab: str = "skills") -> s
           <div class="field"><label for="url-langfuse">Base URL</label><input type="url" id="url-langfuse" value="https://us.cloud.langfuse.com" oninput="this.dataset.touched='1'"></div>
           <div class="field"><label for="pk-langfuse">Public Key (pk-lf-... or cmx...)</label><input type="text" id="pk-langfuse" placeholder="pk-lf-... or cmx..."></div>
           <div class="field"><label for="sk-langfuse">Secret Key (sealed AES-256-GCM in ~/.nyssa-ai)</label><input type="password" id="sk-langfuse" placeholder="sk-lf-..."></div>
+          <div class="field" style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0">
+            <label class="check-row" style="margin:0;padding:0;border:0"><input type="checkbox" id="cb-lf-mcp" checked onchange="this.dataset.touched='1'"> Wire sealed Langfuse MCP</label>
+            <label class="check-row" style="margin:0;padding:0;border:0"><input type="checkbox" id="cb-lf-docs-mcp" checked onchange="this.dataset.touched='1'"> Wire Langfuse Docs MCP</label>
+          </div>
+          <div class="field"><label for="inp-lf-toolsets">MCP Toolset Filter (optional ?toolsets= csv)</label><input type="text" id="inp-lf-toolsets" class="mono" placeholder="all toolsets (or e.g. observations,prompts,evaluators)" oninput="this.dataset.touched='1'"></div>
           <div class="kv-row" style="margin-top:6px">
-            <div><strong>Official Langfuse Skill</strong><div class="mono muted">langfuse/skills --skill "langfuse"</div></div>
+            <div><strong>Official Langfuse Skills</strong><div class="mono muted" id="lbl-lf-channel">npx skills add langfuse/skills (langfuse + migrate-to-langfuse)</div></div>
             <span id="badge-lf-skill"></span>
           </div>
           <div class="btn-row">
             <button class="btn btn-primary" onclick="saveSink('langfuse', this)">Seal &amp; Save Langfuse</button>
-            <button class="btn" onclick="installLangfuseSkill(this)">Install Official Langfuse Skill</button>
+            <button class="btn" onclick="installLangfuseSkill(this)">Install Official Langfuse Skills</button>
+            <button class="btn" id="btn-dedupe-lf" style="display:none" onclick="dedupeLangfuseSkill(this)">Prune Duplicate Copies</button>
           </div>
         </div>
 
@@ -265,7 +278,8 @@ def build_web_console_html(*, csrf_token: str, initial_tab: str = "skills") -> s
           <h2 class="card-title">Historical Transcript Discovery &amp; Watermarked Backfill</h2>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
             <label class="check-row" style="margin:0;padding:0;border:0"><input type="checkbox" id="bf-match-only" onchange="this.dataset.touched='1';if(STATE)renderTelemetry(STATE.telemetry)"> Match Capture Rules only</label>
-            <button class="btn btn-primary" id="btn-export" onclick="runBackfill(this)">Export Pending Transcripts</button>
+            <button class="btn" onclick="runBackfill(this, 10)">Sample 10 Turns</button>
+            <button class="btn btn-primary" id="btn-export" onclick="runBackfill(this, null)">Export Pending Transcripts</button>
           </div>
         </div>
         <div class="muted" id="bf-caption">Scanning local transcripts...</div>

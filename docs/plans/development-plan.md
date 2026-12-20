@@ -6,10 +6,10 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 ## How to Use This Development Plan
 
-* **Step IDs (`DP-pp.ss`):** Each delivery step uses `DP-pp.ss`, where `pp` is the two-digit Delivery Phase (`00` to `07`) in build order and `ss` is the sequential step (`01` to `99`) within that phase.
+* **Step IDs (`DP-pp.ss`):** Each delivery step uses `DP-pp.ss`, where `pp` is the two-digit Delivery Phase (`00` to `08`) in build order and `ss` is the sequential step (`01` to `99`) within that phase.
 * **Target Linking:** Each step completes one parent feature guide (`[F-gg.nn](../features/f-gg.nn/feature.md)`), plus linked actor use cases (`UC-gg.nn.uu`) where defined.
 * **Dependencies (`after:`):** Steps with prerequisites append `order -- after: DP-pp.ss` in inline code so `spec_cli.py sequence` resolves topological order and detects cycles.
-* **Status & Coverage:** Check a step `[x]` only when implemented and verified. All `30` features in `docs/features.md` (`30` completed across `Phase 00` to `Phase 07`) have 1-to-1 coverage below.
+* **Status & Coverage:** Check a step `[x]` only when implemented and verified. All `33` features in `docs/features.md` (`33` completed across `Phase 00` to `Phase 08`) have 1-to-1 coverage below.
 
 ---
 
@@ -210,3 +210,23 @@ This document lists delivery steps in build order. [docs/features.md](../feature
     - Concepts: Implements Stage 4 of [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](../concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md).
     - Gotchas: Read local AGY/Claude/Codex/Hermes transcripts strictly read-only, persist per-sink SHA-256 watermarks in `<runtime_root>/usage/exported-ledger.json`, and never expose secret tokens in Web UI GET payloads or `--json` outputs.
     - Verify: Run `pytest test/unit/test_multi_store_telemetry.py`, `python scripts/validate.py`, and `python scripts/assemble.py check`.
+
+### Phase 08: Official Langfuse Enablement, Sealed MCP Brokering & Debug-Grade Trace Export
+
+- [x] DP-08.01: Build stateless `Langfuse Auth Broker` (`src/telemetry/langfuse_mcp_bridge.py`, `src/telemetry/host_mcp.py`, `otel_traces.py mcp-bridge`, `otel_traces.py langfuse-cli`) with automatic and toggleable `"langfuse"` and `"langfuse-docs"` host MCP wiring, `?toolsets=` filtering, and dual OTLP + MCP `validate` checks ([F-08.01](../features/f-08.01/feature.md)) `order -- after: DP-01.01, DP-06.03, DP-07.03`
+    - Rationale: Unlocks official Langfuse MCP tools (`116` tools + MCP Bundled Skills) and `@langfuse/cli` directly from sealed `otel.json` credentials across AGY, Claude Code, Codex, and Cursor without storing plaintext tokens on disk.
+    - Concepts: Implements [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](../concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md).
+    - Gotchas: High-Risk Surface (Security/Auth boundaries): resolve `langfuse_secret_key` strictly in memory, redact bearer/API tokens from all error payloads, preserve existing user MCP entries, and store backups under `<runtime_root>/backups/telemetry-mcp/`.
+    - Verify: Run `pytest test/unit/test_langfuse_enablement.py` and `mypy --strict src/telemetry`.
+
+- [x] DP-08.02: Build multi-channel upstream `langfuse/skills` detector, `npx skills add langfuse/skills` delegator (preserving both `langfuse` and `migrate-to-langfuse`), duplicate `APM` projection pruner, and explicit `agent-telemetry` skill routing handoffs (`src/telemetry/langfuse_companion.py`, `src/host_doctor/doctor.py`) ([F-08.02](../features/f-08.02/feature.md)) `order -- after: DP-06.02, DP-08.01`
+    - Rationale: Eliminates duplicate `langfuse` skill prompt injections and missing `migrate-to-langfuse` workflows by delegating to upstream `npx skills add` and MCP Bundled Skills while retaining full-package `APM` fallback.
+    - Concepts: Implements [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](../concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md).
+    - Gotchas: Snapshot any pruned `APM` `langfuse` host folders into `<runtime_root>/backups/` before removal and never mutate `~/.agents/skills/` user directories during deduplication.
+    - Verify: Run `pytest test/unit/test_langfuse_enablement.py` and `python scripts/validate.py`.
+
+- [x] DP-08.03: Upgrade transcript parsing, Langfuse v4 OTLP span generation, and per-turn `Trace Export Watermark` backfill (`src/telemetry/transcript_parser.py`, `src/telemetry/turn_watermark.py`, `src/telemetry/span_payload.py`, `src/telemetry/transcript_backfill.py`) for debug-grade observability and sample-first previews ([F-08.03](../features/f-08.03/feature.md)) `order -- after: DP-01.02, DP-07.01, DP-07.03`
+    - Rationale: Supplies official `langfuse` workflows (`error-analysis`, `topics`, `setting-up-evals`, `cost-optimization`, Agent Graph) with real timestamps, redacted `input`/`output`, tool exit/error context, `gen_ai.*` attributes, and `generation`/`agent`/`tool` observation types while preventing duplicate re-ingestion on growing live transcripts.
+    - Concepts: Implements [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](../concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md).
+    - Gotchas: Scrub secrets across every `input`, `output`, and tool detail attribute; honor `"metadata-only"` opt-down in `Capture Rules`; and maintain backward compatibility with `schemaVersion: 1` `exported-ledger.json` watermarks.
+    - Verify: Run `pytest test/unit/test_langfuse_enablement.py test/unit/test_multi_store_telemetry.py` and `mypy --strict src`.

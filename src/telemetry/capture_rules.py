@@ -20,6 +20,7 @@ from package_manager.lockfile import load_lockfile
 from telemetry.otel_config import APPLICATION_NAME
 
 VALID_CAPTURE_WHEN: tuple[str, ...] = ("plugin-used", "errors-only", "all-turns")
+VALID_CAPTURE_DETAIL: tuple[str, ...] = ("debug", "metadata-only")
 
 _HOST_PLUGIN_PARENTS: tuple[str, ...] = (
     ".gemini/config/plugins",
@@ -50,6 +51,7 @@ class CaptureRules:
     watch_plugins: tuple[str, ...] = ()
     watch_skills: tuple[str, ...] = ()
     exclude_paths: tuple[str, ...] = ()
+    capture_detail: str = "debug"
 
     @property
     def filters_transcripts(self) -> bool:
@@ -166,12 +168,16 @@ def load_capture_rules(user_home: Path, repo_root: Path | None = None) -> Captur
     when_val = str(merged_targeting.get("when") or "plugin-used").strip()
     if when_val not in VALID_CAPTURE_WHEN:
         when_val = "plugin-used"
+    detail_val = str(merged_targeting.get("captureDetail") or "debug").strip().lower()
+    if detail_val not in VALID_CAPTURE_DETAIL:
+        detail_val = "debug"
     return CaptureRules(
         configured=True,
         when=when_val,
         watch_plugins=_clean_str_tuple(merged_targeting.get("watchPlugins")),
         watch_skills=_clean_str_tuple(merged_targeting.get("watchSkills")),
         exclude_paths=_clean_str_tuple(merged_targeting.get("excludePaths")),
+        capture_detail=detail_val,
     )
 
 
@@ -182,12 +188,16 @@ def configure_capture_rules(
     watch_plugins: Sequence[str] = (),
     watch_skills: Sequence[str] = (),
     exclude_paths: Sequence[str] = (),
+    capture_detail: str = "debug",
     target_scope_root: Path | None = None,
 ) -> dict[str, object]:
     """Persist situation-targeting Capture Rules in Global (or explicit Project) config.json."""
     clean_when = when.strip().lower()
     if clean_when not in VALID_CAPTURE_WHEN:
         raise ValueError(f"Unsupported capture mode '{when}'. Choose from: {', '.join(VALID_CAPTURE_WHEN)}")
+    clean_detail = capture_detail.strip().lower()
+    if clean_detail not in VALID_CAPTURE_DETAIL:
+        raise ValueError(f"Unsupported capture detail '{capture_detail}'. Choose from: {', '.join(VALID_CAPTURE_DETAIL)}")
 
     base_root = (target_scope_root or user_home).resolve()
     cfg_path = base_root / ".nyssa-ai" / APPLICATION_NAME / "config.json"
@@ -204,6 +214,7 @@ def configure_capture_rules(
     tel: dict[str, object] = {str(k): v for k, v in raw_tel.items()} if isinstance(raw_tel, dict) else {}
     targeting_obj: dict[str, object] = {
         "when": clean_when,
+        "captureDetail": clean_detail,
         "watchPlugins": list(_clean_str_tuple(list(watch_plugins))),
         "watchSkills": list(_clean_str_tuple(list(watch_skills))),
         "excludePaths": list(_clean_str_tuple(list(exclude_paths))),

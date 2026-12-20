@@ -16,7 +16,6 @@ import secrets
 import threading
 import webbrowser
 
-from package_manager.resolver import install_package
 from package_manager.skill_toggles import build_skills_viewmodel, set_all_skills_enabled, set_skill_enabled
 from setup_doctor.directory_picker import list_local_directories, pick_local_directory
 from setup_doctor.doctor_dashboard import build_doctor_viewmodel, repair_host_drift
@@ -28,6 +27,7 @@ from telemetry.host_hooks import (
     apply_host_telemetry_hooks,
     preview_host_telemetry_hooks,
 )
+from telemetry.langfuse_companion import install_or_sync_langfuse_skills, prune_duplicate_langfuse_projections
 from telemetry.transcript_backfill import (
     export_historical_transcripts,
     validate_store_connectivity,
@@ -142,6 +142,7 @@ def _dispatch_post(
             watch_plugins=_as_str_list(payload.get("watch_plugins"), ()),
             watch_skills=_as_str_list(payload.get("watch_skills"), ()),
             exclude_paths=_as_str_list(payload.get("exclude_paths"), ()),
+            capture_detail=str(payload.get("capture_detail") or "debug"),
         )
 
     if path == "/api/telemetry/configure-sink":
@@ -153,12 +154,22 @@ def _dispatch_post(
             secret_key=str(payload["secret_key"]) if isinstance(payload.get("secret_key"), str) and str(payload["secret_key"]).strip() else None,
             api_key=str(payload["api_key"]) if isinstance(payload.get("api_key"), str) and str(payload["api_key"]).strip() else None,
             env_block=str(payload["env_block"]) if isinstance(payload.get("env_block"), str) and str(payload["env_block"]).strip() else None,
+            enable_mcp=bool(payload.get("enable_mcp", True)),
+            enable_docs_mcp=bool(payload.get("enable_docs_mcp", True)),
+            mcp_toolsets=str(payload.get("mcp_toolsets") or "") if "mcp_toolsets" in payload else None,
         )
         return 200, res
 
     if path == "/api/telemetry/install-langfuse-skill":
+        if payload.get("dedupe_only") is True:
+            return 200, prune_duplicate_langfuse_projections(user_home=user_home, repo_root=repo_root)
         hosts = _as_str_list(payload.get("hosts"), ("antigravity", "claude-code", "codex", "cursor"))
-        return 200, install_package(langfuse_skill_source, user_home=user_home, hosts=hosts, subskill="langfuse")
+        return 200, install_or_sync_langfuse_skills(
+            user_home=user_home,
+            repo_root=repo_root,
+            hosts=hosts,
+            langfuse_skill_source=langfuse_skill_source,
+        )
 
     if path == "/api/telemetry/validate":
         return 200, validate_store_connectivity(user_home=user_home, repo_root=repo_root)
@@ -175,11 +186,14 @@ def _dispatch_post(
     if path == "/api/telemetry/export":
         raw_match = payload.get("only_matching")
         match_opt = bool(raw_match) if isinstance(raw_match, bool) else None
+        raw_sample = payload.get("sample_limit")
+        sample_opt = int(raw_sample) if isinstance(raw_sample, int) and raw_sample > 0 else None
         return 200, export_historical_transcripts(
             user_home=user_home,
             runtime_root=runtime_root,
             repo_root=repo_root,
             only_matching=match_opt,
+            sample_limit=sample_opt,
         )
 
     return 404, {"passed": False, "error": f"Unknown API route '{path}'."}

@@ -1,36 +1,37 @@
-# Workflow: Configure Multi-Store Sinks, Wire Host Hooks, and Validate Connectivity
+# Workflow: Seal Multi-Store Sinks, Broker Official Langfuse MCP/Skills, and Wire Host Hooks
 
 > [!IMPORTANT] Scope Directive
-> Governs sealing `Langfuse`, `PostHog`, and custom `OTLP/HTTP` credentials, non-destructively wiring lifecycle hooks across Antigravity, Claude Code, Codex, Cursor, and Hermes, and verifying live store connectivity. Does NOT own historical transcript discovery or backfill (see [workflow-backfill-transcripts.md](workflow-backfill-transcripts.md)).
+> Governs sealing `Langfuse`, `PostHog`, and custom `OTLP/HTTP` credentials, auto-wiring the sealed `Langfuse Auth Broker` (`langfuse` and `langfuse-docs` MCP entries with optional `?toolsets=`), delegating official `langfuse/skills` installation without duplicates, wiring host lifecycle hooks, and verifying live OTLP + MCP connectivity. Does NOT own historical transcript backfill (see [workflow-backfill-transcripts.md](workflow-backfill-transcripts.md)) or running evaluations/dashboards inside Langfuse (hand off to official `langfuse`).
 
 ## Procedure
 
 0. **Select Chat UI vs. Web UI (Linux Defaults to Chat UI)**:
-   - On **Linux**, default directly to the conversational **Chat UI** (`python "<skill-dir>/scripts/otel_traces.py" chat`) and offer the **Web UI** (`otel_traces.py web`) as an option. On Windows and macOS, offer both the **Web UI** (recommended when pasting API secret keys privately outside chat history) and the **Chat UI**.
-1. **Seal Store Credentials (`configure-sink`)**:
-   - **Langfuse** (OTLP trace store for running evaluations in Langfuse; accepts one-paste `.env` snippets via `--env-block` or `--from-stdin`, supporting both `pk-lf-...` and CUID `cmx...` public keys):
+   - On **Linux**, default to the conversational **Chat UI** (`python "<skill-dir>/scripts/otel_traces.py" chat`) and offer the **Web UI** (`otel_traces.py web`) as an option. On Windows and macOS, offer both the **Web UI** (recommended when pasting API secret keys privately outside chat history) and the **Chat UI**.
+1. **Seal Store Credentials & Auto-Wire Sealed Langfuse MCP (`configure-sink`)**:
+   - **Langfuse** (seals keys in `~/.nyssa-ai/agent-skills/otel.json` and automatically wires the stateless `otel_traces.py mcp-bridge` + `langfuse-docs` MCP across installed coding hosts with zero plaintext keys on disk):
      `python "<skill-dir>/scripts/otel_traces.py" configure-sink --sink langfuse --from-stdin --json`
-     (or explicit flags `--url https://us.cloud.langfuse.com --public-key <pk-lf-... or cmx...> --secret-key <sk-lf-...>`)
-   - **Optional Official Langfuse Companion Skill** (for querying exported traces, managing prompts, and running evals in Langfuse):
-     Install globally across hosts via `APM` (`apm.py install langfuse/skills --skill langfuse --json` or the **Install Official Langfuse Skill** button in the Web Console), or per-project via `npx skills add langfuse/skills --skill "langfuse"`.
+     - Optional MCP toggles and toolset filter: pass `--no-mcp` to skip wiring `langfuse` MCP, `--no-docs-mcp` to skip `https://langfuse.com/api/mcp`, or `--mcp-toolsets observations,prompts,evaluators` to scope `tools/list` via `?toolsets=`.
+     - Explicit MCP inspection, dry-run diff, or rollback: `python "<skill-dir>/scripts/otel_traces.py" mcp inspect|diff|apply|rollback [--toolsets <csv>] [--op-id <id>] --json`.
    - **PostHog** (app observability, **User Paths**, **Funnels**, and `$ai_span` summaries):
      `python "<skill-dir>/scripts/otel_traces.py" configure-sink --sink posthog --url https://us.i.posthog.com --api-key <phc_...> --json`
    - **Custom OTLP/HTTP**:
      `python "<skill-dir>/scripts/otel_traces.py" configure-sink --sink otlp --url <https://collector/v1/traces> --api-key "<Bearer ...>" --json`
-2. **Preview and Wire Host Telemetry Hooks (`hooks`)**:
+2. **Delegate Official `langfuse/skills` Installation & Prune Duplicates (`install-skills` / `dedupe-skills`)**:
+   - Run `python "<skill-dir>/scripts/otel_traces.py" install-skills --json` (or click **Install Official Langfuse Skills** in `Tab 4`).
+   - This delegates to `npx --yes skills add langfuse/skills -g --skill langfuse migrate-to-langfuse -y` (preserving both `langfuse` and `migrate-to-langfuse`), honors MCP Bundled Skills (`io.modelcontextprotocol/skills`) on supporting hosts such as Claude Code `2.1.331+`, falls back to full-package `APM` install only when `npx` is unavailable, and backs up plus prunes any duplicate `APM` host projections.
+   - To prune duplicate copies without reinstalling: `python "<skill-dir>/scripts/otel_traces.py" dedupe-skills --json`.
+3. **Preview and Wire Host Telemetry Hooks & Capture Rules (`hooks` & `configure-rules`)**:
    - Preview non-destructive unified diffs first: `python "<skill-dir>/scripts/otel_traces.py" hooks diff --json`
-   - Apply hooks across Antigravity, Claude Code, Codex, Cursor, and Hermes (creating a restorable backup under `~/.nyssa-ai/agent-skills/runtime/backups/telemetry-hooks/<op-id>/`):
-     `python "<skill-dir>/scripts/otel_traces.py" hooks apply --json`
-3. **Configure Situation-Based Capture Rules (`configure-rules`)**:
-   - Target specific installed plugins (such as `product-factory` or `plugin-builder`), trigger modes (`plugin-used`, `errors-only`, or `all-turns`), and excluded paths so idle coding turns stay silent:
-     `python "<skill-dir>/scripts/otel_traces.py" configure-rules --when plugin-used --watch-plugins product-factory plugin-builder --exclude-paths <vault-or-client-dir> --json`
-   - Pass `--scope project` to write a repo-specific override into `<repo_root>/.nyssa-ai/agent-skills/config.json` without changing Global rules.
-
-4. **Verify Live Store Delivery (`validate`)**:
-   - Run `python "<skill-dir>/scripts/otel_traces.py" validate --json` to confirm HTTP 2xx acceptance and latency on every enabled store.
+   - Apply hooks across Antigravity, Claude Code, Codex, Cursor, and Hermes: `python "<skill-dir>/scripts/otel_traces.py" hooks apply --json`
+   - Configure situation targeting and debug detail (`--capture-detail debug` default for redacted `input`/`output`, timestamps, and `generation`/`agent`/`tool` spans, or `metadata-only` to omit prompt/tool bodies):
+     `python "<skill-dir>/scripts/otel_traces.py" configure-rules --when plugin-used --capture-detail debug --watch-plugins product-factory plugin-builder --json`
+4. **Verify Live Write + Read Delivery (`validate`) & Hand Off to Official `langfuse`**:
+   - Run `python "<skill-dir>/scripts/otel_traces.py" validate --json` to confirm HTTP 2xx on both OTLP trace delivery (`/api/public/otel/v1/traces`) and Langfuse MCP `initialize` (`/api/public/mcp`).
+   - When querying via CLI fallback without shell env vars, run `python "<skill-dir>/scripts/otel_traces.py" langfuse-cli -- api observations list --limit 5 --json`.
+   - Hand off follow-up Langfuse workflows (error analysis, evaluation setup, Topics, prompt management, dashboards) to the official `langfuse` skill.
 
 ## Verification
 
-- [ ] `~/.nyssa-ai/agent-skills/otel.json` seals credentials with FormatVersion 2 encryption and zero plaintext tokens in host config files.
-- [ ] `scripts/otel_traces.py hooks inspect --json` confirms wired hosts while preserving unrelated user hooks.
-- [ ] `scripts/otel_traces.py validate --json` passes with HTTP 2xx across all enabled stores.
+- [ ] `~/.nyssa-ai/agent-skills/otel.json` seals credentials with FormatVersion 2 encryption and zero plaintext tokens in host hook or MCP config files.
+- [ ] `scripts/otel_traces.py status --json` reports `has_duplicates: false` for `companion_skills.langfuse` and active `langfuse_mcp` wiring across selected hosts.
+- [ ] `scripts/otel_traces.py validate --json` passes with HTTP 2xx across both OTLP write and `langfuse-mcp` read checks.

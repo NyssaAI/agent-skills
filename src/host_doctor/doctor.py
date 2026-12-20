@@ -220,6 +220,21 @@ def diagnose_hosts(
                 )
             )
 
+    global_agents_lf = resolved_home / ".agents" / "skills" / "langfuse" / "SKILL.md"
+    if global_agents_lf.is_file():
+        for dup_rel in (".gemini/config/plugins/langfuse", ".claude/plugins/langfuse", ".codex/plugins/langfuse", ".cursor/plugins/langfuse"):
+            dup_dir = resolved_home / dup_rel
+            if (dup_dir / "skills" / "langfuse" / "SKILL.md").is_file():
+                root_findings.append(
+                    FiveRootFinding(
+                        rule_id="COMPANION-DUPLICATE-SKILL",
+                        severity="warning",
+                        path=str(dup_dir),
+                        message="Duplicate APM 'langfuse' projection detected alongside global '~/.agents/skills/langfuse'.",
+                        repair_command="Run `otel_traces.py dedupe-skills --json` to back up and prune duplicate projections.",
+                    )
+                )
+
     hosts = (
         _inspect_antigravity(resolved_home, resolved_ws, expected_version),
         _inspect_portable_hook_host(
@@ -253,7 +268,8 @@ def diagnose_hosts(
         ),
     )
 
-    passed = not root_findings and all(h.healthy for h in hosts)
+    has_root_errors = any(f.severity == "error" for f in root_findings)
+    passed = not has_root_errors and all(h.healthy for h in hosts)
     return HostDoctorReport(
         passed=passed,
         expected_version=expected_version,

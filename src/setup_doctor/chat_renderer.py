@@ -142,7 +142,8 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
     watched_label = ", ".join(f"`{p}`" for p in watched_p) if isinstance(watched_p, list) and watched_p else "`all installed plugins`"
     excl_p = rules_vm.get("exclude_paths")
     excl_part = f", excluding `{len(excl_p)}` path(s)" if isinstance(excl_p, list) and excl_p else ""
-    lines.append(f"- **Capture Rules**: when `{rules_vm.get('when', 'all-turns')}`, watching {watched_label}{excl_part}")
+    det_label = str(rules_vm.get("capture_detail") or "debug")
+    lines.append(f"- **Capture Rules**: when `{rules_vm.get('when', 'all-turns')}` (`{det_label}` detail), watching {watched_label}{excl_part}")
     raw_sinks = tel.get("sinks")
     if isinstance(raw_sinks, list):
         for s in raw_sinks:
@@ -150,6 +151,19 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
                 u_str = str(s.get("url") or "")
                 u_part = f" (`{u_str}`)" if u_str and not u_str.startswith("(") else ""
                 lines.append(f"- **{s.get('name')}**: `{s.get('masked_auth')}`{u_part}")
+    lf_mcp = tel.get("langfuse_mcp") if isinstance(tel.get("langfuse_mcp"), Mapping) else {}
+    if isinstance(lf_mcp, Mapping) and lf_mcp:
+        ts_label = f", toolsets=`{lf_mcp.get('toolsets')}`" if lf_mcp.get("toolsets") else ""
+        lines.append(
+            f"- **Sealed Langfuse MCP Broker**: `{'ON' if lf_mcp.get('enabled', True) else 'OFF'}` "
+            f"(Docs MCP: `{'ON' if lf_mcp.get('docs_enabled', True) else 'OFF'}`{ts_label})"
+        )
+    comp = tel.get("companion_skills") if isinstance(tel.get("companion_skills"), Mapping) else {}
+    lf_comp = comp.get("langfuse") if isinstance(comp, Mapping) and isinstance(comp.get("langfuse"), Mapping) else {}
+    if isinstance(lf_comp, Mapping) and lf_comp:
+        dup_warn = " [WARN: duplicate APM copy; run `otel_traces.py dedupe-skills`]" if lf_comp.get("has_duplicates") else ""
+        ch_str = ", ".join(str(c) for c in lf_comp.get("active_channels", [])) or "not installed"
+        lines.append(f"- **Official Langfuse Skills (`langfuse` + `migrate-to-langfuse`)**: `{ch_str}`{dup_warn}")
     bf = tel.get("backfill") if isinstance(tel.get("backfill"), Mapping) else {}
     assert isinstance(bf, Mapping)
     match_note = f" (`{bf.get('matching_pending', 0)}` matching Capture Rules)" if bf.get("rules_filter_active") else ""
@@ -161,7 +175,7 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
         "2. **Guided Setup**: *\"Set my vault to `<path>` and sync hosts\"* (`apm.py setup --vault-root <path> --apply --json`)",
         "3. **Doctor repair**: *\"Sync drifted hosts\"* (`apm.py doctor --repair all --json`)",
         "4. **Target specific plugins**: *\"Watch `product-factory` and `plugin-builder`\"* (`otel_traces.py configure-rules --when plugin-used --watch-plugins product-factory plugin-builder --json`)",
-        "5. **Telemetry store setup**: *\"Configure Langfuse with this `.env` block\"* (`otel_traces.py configure-sink --sink langfuse --from-stdin --json`)",
+        "5. **Telemetry & Langfuse MCP setup**: *\"Configure Langfuse with this `.env` block\"* (`otel_traces.py configure-sink --sink langfuse --from-stdin --json`)",
         "6. **Switch to Web UI**: *\"Open the Web Console\"* (`apm.py web` / `--web`)",
     ])
     return "\n".join(lines)

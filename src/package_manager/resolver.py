@@ -15,14 +15,20 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import re
 import tarfile
 import tempfile
 import urllib.request
 
+from package_manager.hook_projector import apply_hook_projections
 from package_manager.host_merger import SUPPORTED_APM_HOSTS, apply_host_merge, host_plugin_dir, remove_host_package
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
 from package_manager.skill_filter import normalize_package_spec, read_any_plugin_manifest, stage_package_projection
 from package_manager.skill_toggles import apply_skill_projection_for_package, snapshot_package_to_store
+
+_GH_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+_GH_REF_RE = re.compile(r"^[A-Za-z0-9_./-]+$")
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _extract_safe_tar(archive_file: Path, dest_dir: Path) -> None:
@@ -46,17 +52,14 @@ def _resolve_source_to_staging(
     local_candidate = Path(clean_spec)
     if local_candidate.is_dir():
         meta = read_any_plugin_manifest(local_candidate, local_candidate.name, version or "0.1.0")
-        return (
-            local_candidate.resolve(),
-            str(meta.get("name", local_candidate.name)),
-            str(meta.get("version", version or "0.1.0")),
-            f"local:{local_candidate.resolve().as_posix()}",
-        )
+        return local_candidate.resolve(), str(meta.get("name", local_candidate.name)), str(meta.get("version", version or "0.1.0")), f"local:{local_candidate.resolve().as_posix()}"
 
     if clean_spec.startswith("github:"):
         gh_spec = clean_spec[len("github:") :]
         repo_part, _, ref_part = gh_spec.partition("@")
         tag = version or ref_part or "main"
+        if not _GH_REPO_RE.fullmatch(repo_part) or ".." in repo_part.split("/") or not _GH_REF_RE.fullmatch(tag) or ".." in tag:
+            raise ValueError(f"Invalid GitHub package specifier '{clean_spec}'.")
         url = f"https://codeload.github.com/{repo_part}/tar.gz/{tag}"
         tar_dest = staging_dir / "github.tar.gz"
         with urllib.request.urlopen(url, timeout=30) as resp:  # noqa: S310
@@ -91,10 +94,21 @@ def _resolve_source_to_staging(
     ver_info = vers[chosen_ver]
     if not isinstance(ver_info, dict):
         raise ValueError("Invalid version record in catalog.")
-    arc_path = Path(str(ver_info["archive_path"]))
-    expected_arc_sha = str(ver_info.get("archive_sha256", ""))
+    raw_arc = str(ver_info.get("archive_path") or "").strip()
+    if not raw_arc or ".." in Path(raw_arc).parts or not raw_arc.endswith((".tar.gz", ".tgz")):
+        raise ValueError(f"Invalid catalog archive_path for '{pkg_name_req}@{chosen_ver}'.")
+    cat_dir = catalog_path.parent.resolve()
+    arc_cand = Path(raw_arc)
+    arc_path = (arc_cand if arc_cand.is_absolute() else (cat_dir / arc_cand)).resolve()
+    if not arc_cand.is_absolute():
+        arc_path.relative_to(cat_dir)
+    if arc_path.is_symlink() or not arc_path.is_file():
+        raise FileNotFoundError(f"Catalog archive file missing for '{pkg_name_req}@{chosen_ver}'.")
+    expected_arc_sha = str(ver_info.get("archive_sha256") or "").strip().lower()
+    if not _SHA256_RE.fullmatch(expected_arc_sha):
+        raise ValueError(f"Catalog archive_sha256 is required for '{pkg_name_req}@{chosen_ver}'.")
     actual_arc_sha = hashlib.sha256(arc_path.read_bytes()).hexdigest()
-    if expected_arc_sha and actual_arc_sha != expected_arc_sha:
+    if actual_arc_sha != expected_arc_sha:
         raise ValueError(f"Catalog archive SHA-256 mismatch for '{pkg_name_req}@{chosen_ver}'.")
 
     unpack = staging_dir / "cat_unpacked"
@@ -180,6 +194,7 @@ def install_package(
         l_path = save_lockfile(scope_root, locks)
         if not is_project:
             apply_skill_projection_for_package(user_home=resolved_home, package_name=pkg_name, version=resolved_ver)
+            apply_hook_projections(user_home=resolved_home, repo_root=None, hosts=active_hosts, plugin=pkg_name)
         return {
             "passed": True,
             "name": pkg_name,
@@ -314,24 +329,6 @@ def list_packages(
             rules_cnt = len(list((dst / "rules").glob("*.md"))) if (dst / "rules").is_dir() else 0
             hooks_cnt = len(list((dst / "hooks").glob("*.py"))) if (dst / "hooks").is_dir() else 0
             ok = dst.is_dir() and compute_tree_sha256(dst) == entry.host_digests.get(host, "")
-            host_rows.append(
-                {
-                    "host": host,
-                    "skills": skills_cnt,
-                    "rules": rules_cnt,
-                    "hooks": hooks_cnt,
-                    "mcp": 0,
-                    "status": "OK" if ok else "DRIFT",
-                }
-            )
-        results.append(
-            {
-                "name": entry.name,
-                "version": entry.version,
-                "source": entry.source,
-                "sha256": entry.sha256,
-                "pinned": entry.pinned,
-                "hosts": host_rows,
-            }
-        )
+        host_rows.append({"host": host, "skills": skills_cnt, "rules": rules_cnt, "hooks": hooks_cnt, "mcp": 0, "status": "OK" if ok else "DRIFT"})
+        results.append({"name": entry.name, "version": entry.version, "source": entry.source, "sha256": entry.sha256, "pinned": entry.pinned, "hosts": host_rows})
     return results

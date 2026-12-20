@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 import sys
 
+from package_manager.hook_projector import run_hooks_cli
 from package_manager.host_merger import rollback_host_merge
 from package_manager.publisher import pack_package, publish_to_catalog, scaffold_package
 from package_manager.resolver import (
@@ -168,6 +169,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     sk_p.add_argument("--repo-root", type=Path, default=default_proj)
     sk_p.add_argument("--json", action="store_true")
 
+    hk_p = sub.add_parser("hooks")
+    hk_p.add_argument("action", nargs="?", choices=("list", "enable", "disable", "diff", "apply", "rollback"), default="list")
+    hk_p.add_argument("hook_id", nargs="?", default=None)
+    hk_p.add_argument("--plugin", default=None)
+    hk_p.add_argument("--hosts", nargs="+", default=None)
+    hk_p.add_argument("--scope", choices=("global", "project"), default="global")
+    hk_p.add_argument("--op-id", default=None)
+    hk_p.add_argument("--user-home", type=Path, default=Path.home())
+    hk_p.add_argument("--repo-root", type=Path, default=default_proj)
+    hk_p.add_argument("--json", action="store_true")
+
     raw_argv = list(sys.argv[1:] if argv is None else argv)
     implicit_default = len(raw_argv) == 0
     args = parser.parse_args(raw_argv or ["tui"])
@@ -190,6 +202,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         vm = build_apm_viewmodel(user_home=args.user_home, target_workspace=args.workspace, catalog_path=args.catalog)
         print(json.dumps(vm, indent=2))
         return 0
+    if cmd == "hooks":
+        return run_hooks_cli(args)
     if cmd == "skills":
         if args.action in {"enable", "disable"}:
             res = set_skill_enabled(user_home=args.user_home, skill_name=str(args.skill_name or ""), enabled=(args.action == "enable"), repo_root=args.repo_root)

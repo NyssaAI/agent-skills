@@ -104,6 +104,7 @@ def main() -> int:
                 sess_id = str(payload.get("session_id") or payload.get("conversationId") or (latest.session_id if latest else "local"))
                 t_id = str(payload.get("turn_id") or payload.get("executionNum") or (latest.turn_id if latest else "turn-1"))
                 obs_tuple = latest.observations if latest is not None else analysis.observations
+                turn_err = latest.has_error if latest is not None else analysis.has_error
                 turn = SessionTurnSummary(
                     session_id=sess_id,
                     turn_id=t_id,
@@ -114,7 +115,7 @@ def main() -> int:
                     observations=obs_tuple,
                     active_plugins=analysis.plugins,
                     repo_name=repo_name,
-                    has_error=analysis.has_error or (latest.has_error if latest else False),
+                    has_error=turn_err,
                     start_ns=latest.start_ns if latest else 0,
                     end_ns=latest.end_ns if latest else 0,
                     input_text=latest.user_input if latest else "",
@@ -123,6 +124,8 @@ def main() -> int:
                     input_tokens=latest.input_tokens if latest else 0,
                     output_tokens=latest.output_tokens if latest else 0,
                     capture_detail=rules.capture_detail,
+                    cache_read_tokens=latest.cache_read_tokens if latest else 0,
+                    cited_rule_ids=latest.cited_rule_ids if latest else (),
                 )
                 sinks = resolve_configured_sinks(user_home, repo_root=repo_root)
                 if sinks:
@@ -153,6 +156,8 @@ def main() -> int:
                             "model_name": turn.model_name,
                             "input_tokens": turn.input_tokens,
                             "output_tokens": turn.output_tokens,
+                            "cache_read_tokens": turn.cache_read_tokens,
+                            "cited_rule_ids": list(turn.cited_rule_ids),
                             "capture_detail": rules.capture_detail,
                         },
                         user_home=user_home,

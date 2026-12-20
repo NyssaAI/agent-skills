@@ -319,7 +319,8 @@ class LangfuseEnablementTests(unittest.TestCase):
         self.assertEqual(t1.model_name, "gemini-2.5-pro")
         self.assertEqual(t1.input_tokens, 1200)
         self.assertEqual(t1.output_tokens, 340)
-        self.assertTrue(t1.has_error)
+        self.assertFalse(t1.has_error)
+        self.assertTrue(any(o.name == "run_command" and o.status == "error" for o in t1.observations))
         self.assertNotIn("sk-lf-dbg-secret-777777", t1.user_input)
 
         sent_batches: list[dict[str, object]] = []
@@ -398,6 +399,66 @@ class LangfuseEnablementTests(unittest.TestCase):
         self.assertIn("langfuse.observation.type", meta_str)
         vm = build_telemetry_viewmodel(user_home=self.fake_home, runtime_root=self.runtime_dir)
         self.assertEqual(vm["capture_rules"]["capture_detail"], "metadata-only")  # type: ignore[index]
+
+    def test_antigravity_roi_spans_and_per_plugin_hook_toggles(self) -> None:
+        from package_manager.hook_projector import apply_hook_projections, rollback_hook_projections
+        from package_manager.hook_toggles import build_hooks_viewmodel, set_hook_toggle
+
+        agy_multi = self.sandbox / "agy-multi.jsonl"
+        agy_multi.write_text(
+            "\n".join(
+                [
+                    json.dumps({"timestamp": "2026-12-20T12:00:00Z", "type": "USER_INPUT", "text": "<USER_REQUEST>Audit R4 ARCH-FILE</USER_REQUEST>"}),
+                    json.dumps(
+                        {
+                            "timestamp": "2026-12-20T12:00:02Z",
+                            "type": "PLANNER_RESPONSE",
+                            "model": "gemini-2.5-pro",
+                            "usage": {"input_tokens": 500, "output_tokens": 120, "cache_read_input_tokens": 300},
+                            "tool_calls": [
+                                {"name": "call_mcp_tool", "arguments": {"ToolName": "codegraph_explore", "Arguments": {"query": "hooks"}}}
+                            ],
+                        }
+                    ),
+                    json.dumps({"timestamp": "2026-12-20T12:00:03Z", "type": "GENERIC", "exit_code": 0, "text": "Found 4 symbols"}),
+                    json.dumps({"timestamp": "2026-12-20T12:00:05Z", "type": "PLANNER_RESPONSE", "text": "Checked R4 and ARCH-FILE rules."}),
+                    json.dumps({"timestamp": "2026-12-20T12:01:00Z", "type": "USER_INPUT", "text": "<USER_REQUEST>Run broken cmd</USER_REQUEST>"}),
+                    json.dumps(
+                        {
+                            "timestamp": "2026-12-20T12:01:01Z",
+                            "type": "PLANNER_RESPONSE",
+                            "tool_calls": [{"name": "run_command", "arguments": {"CommandLine": "python skills/factory-standards/scripts/standards_cli.py audit"}}],
+                        }
+                    ),
+                    json.dumps({"timestamp": "2026-12-20T12:01:02Z", "type": "GENERIC", "exit_code": 1, "text": "Command exited with code 1"}),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        parsed_turns = parse_transcript_turns(agy_multi, host_slug="antigravity")
+        self.assertEqual(len(parsed_turns), 2)
+        self.assertEqual(parsed_turns[0].cache_read_tokens, 300)
+        self.assertIn("ARCH-FILE", parsed_turns[0].cited_rule_ids)
+        self.assertTrue(any(o.obs_type == "retriever" and o.nav_category == "ast_graph" for o in parsed_turns[0].observations))
+        self.assertTrue(parsed_turns[1].has_error)
+
+        # Per-plugin hook discovery, toggle, projection, and rollback
+        claude_cfg = self.fake_home / ".claude" / "settings.json"
+        claude_cfg.parent.mkdir(parents=True, exist_ok=True)
+        orig_claude = json.dumps({"hooks": {"Stop": [{"command": "echo keep-user"}]}}, indent=2) + "\n"
+        claude_cfg.write_text(orig_claude, encoding="utf-8")
+
+        hooks_vm = build_hooks_viewmodel(user_home=self.fake_home, repo_root=REPOSITORY)
+        self.assertGreaterEqual(int(str(hooks_vm["total_hooks"])), 1)
+        tog_res = set_hook_toggle(user_home=self.fake_home, plugin="agent-skills", enabled=True)
+        self.assertTrue(tog_res["passed"])
+        proj_res = apply_hook_projections(user_home=self.fake_home, repo_root=REPOSITORY, hosts=("claude-code",))
+        self.assertTrue(proj_res["passed"])
+        self.assertIn("keep-user", claude_cfg.read_text(encoding="utf-8"))
+        rb_res = rollback_hook_projections(user_home=self.fake_home, op_id=str(proj_res["op_id"]))
+        self.assertTrue(rb_res["passed"])
+        self.assertEqual(claude_cfg.read_text(encoding="utf-8"), orig_claude)
 
 
 if __name__ == "__main__":

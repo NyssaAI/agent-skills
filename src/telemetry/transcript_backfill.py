@@ -185,6 +185,8 @@ def _turn_to_export_record(turn: ParsedTranscriptTurn, capture_detail: str) -> d
         "model_name": turn.model_name,
         "input_tokens": turn.input_tokens,
         "output_tokens": turn.output_tokens,
+        "cache_read_tokens": turn.cache_read_tokens,
+        "cited_rule_ids": list(turn.cited_rule_ids),
         "capture_detail": capture_detail,
         "note": turn.assistant_output[:240],
         "duration_ms": max(0, int((turn.end_ns - turn.start_ns) // 1_000_000)),

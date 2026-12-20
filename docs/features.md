@@ -10,8 +10,9 @@
 | Group 05: Writing Voice Drafting & Profile Calibration | 4 / 4 | 100% |
 | Group 06: Multi-Store Telemetry, Host Hooks & Feature-Path Observability | 5 / 5 | 100% |
 | Group 07: Plugin Conformance & Host Smoke Verification | 2 / 2 | 100% |
-| Group 08: Langfuse MCP Brokering & Debug-Grade Trace Export | 3 / 3 | 100% |
-| **Overall** | **33 / 33** | **100%** |
+| Group 08: Langfuse MCP Brokering & Debug-Grade Trace Export | 4 / 4 | 100% |
+| Group 09: Per-Plugin Lifecycle Hook Management Across Hosts | 3 / 3 | 100% |
+| **Overall** | **37 / 37** | **100%** |
 
 ---
 
@@ -94,6 +95,13 @@ This document catalogs `agent-skills` capabilities in plain, user-focused langua
 - [x] F-08.01: Broker Sealed Credentials to Official Langfuse MCP and CLI
 - [x] F-08.02: Delegate Upstream Langfuse Skill Installation and Prune Duplicate Projections
 - [x] F-08.03: Export Debug-Grade Langfuse v4 Spans and Turn-Watermarked Backfills
+- [x] F-08.04: Parse Antigravity Multi-Turn Transcripts and Emit Cross-Plugin ROI Spans
+
+### Group 09: Per-Plugin Lifecycle Hook Management Across Hosts
+
+- [x] F-09.01: Discover Plugin Lifecycle Hooks and Persist Per-Plugin Toggles
+- [x] F-09.02: Project Per-Plugin Hook Toggles Across Hosts with Lockfile Parity
+- [x] F-09.03: Operate Per-Plugin Hooks via Top-Level Web Tab and CLI
 
 ---
 
@@ -248,3 +256,21 @@ Delegate installation of `langfuse` and `migrate-to-langfuse` to upstream `npx s
 **F-08.03: Export Debug-Grade Langfuse v4 Spans and Turn-Watermarked Backfills**  
 Emit Langfuse v4 OTLP spans with real transcript timestamps, secret-redacted debug `input`/`output`, `gen_ai.*` model/token attributes, and `generation`/`agent`/`tool` observation types backed by per-turn `Trace Export Watermark` ledgers and sample-first backfill previews.  
 [Feature Guide: Export Debug-Grade Langfuse v4 Spans and Turn-Watermarked Backfills](features/f-08.03/feature.md)
+
+**F-08.04: Parse Antigravity Multi-Turn Transcripts and Emit Cross-Plugin ROI Spans**  
+Segment Antigravity `transcript.jsonl` logs on `USER_INPUT`, `PLANNER_RESPONSE`, and `GENERIC` events into distinct per-turn traces and emit cross-plugin ROI attributes (`nav.category`, `factory.asset_kind`, `factory.asset_path`, `cli.outcome`, and `cited_rule_ids`) across Langfuse v4 OTLP spans.  
+[Feature Guide: Parse Antigravity Multi-Turn Transcripts and Emit Cross-Plugin ROI Spans](features/f-08.04/feature.md)
+
+### Group 09: Per-Plugin Lifecycle Hook Management Across Hosts
+
+**F-09.01: Discover Plugin Lifecycle Hooks and Persist Per-Plugin Toggles**  
+Auto-discover lifecycle hooks (`PreToolUse`, `SessionStart`, `Stop`, `SessionEnd`) across installed `Agent Package Manager (APM)` packages and host plugin folders, detect conflicting official host telemetry integrations, and persist layered per-plugin and per-hook toggles across `Global Scope` and `Project Scope`.  
+[Feature Guide: Discover Plugin Lifecycle Hooks and Persist Per-Plugin Toggles](features/f-09.01/feature.md)
+
+**F-09.02: Project Per-Plugin Hook Toggles Across Hosts with Lockfile Parity**  
+Preview, apply, and roll back configured per-plugin and per-hook lifecycle toggles non-destructively across Antigravity, Claude Code, Codex, Cursor, and Hermes while refreshing `lock.json` SHA-256 host digests.  
+[Feature Guide: Project Per-Plugin Hook Toggles Across Hosts with Lockfile Parity](features/f-09.02/feature.md)
+
+**F-09.03: Operate Per-Plugin Hooks via Top-Level Web Tab and CLI**  
+Expose a dedicated top-level **Hooks** tab (`/#hooks`) in the Local Web Console, a per-plugin **Hooks** section in the interactive Chat UI, and headless `apm.py hooks` `--json` subcommands with 1-to-1 parity.  
+[Feature Guide: Operate Per-Plugin Hooks via Top-Level Web Tab and CLI](features/f-09.03/feature.md)

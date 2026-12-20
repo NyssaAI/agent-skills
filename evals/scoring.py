@@ -21,7 +21,10 @@ from pathlib import Path
 import re
 from urllib.parse import unquote, urlsplit
 
-import yaml
+try:
+    from evals.plugin_checks import YAML_ERRORS, _load_yaml_text
+except ImportError:
+    from plugin_checks import YAML_ERRORS, _load_yaml_text
 
 DIMENSION_WEIGHTS = {"task": 35, "preservation": 25, "metadata": 15, "navigation": 15}
 REVIEW_WEIGHT = 10
@@ -60,7 +63,7 @@ def read_note(path):
     match = re.match(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|$)(.*)\Z", text, re.S)
     if not match:
         return None, text
-    metadata = yaml.safe_load(match.group(1))
+    metadata = _load_yaml_text(match.group(1))
     if not isinstance(metadata, dict):
         raise ValueError(f"Frontmatter is not a mapping: {path}")
     return metadata, match.group(2)
@@ -291,7 +294,7 @@ def score_run(candidate, suite, manifest, review=None):
         for assertion in item["checks"]:
             try:
                 passed, evidence = evaluate_check(assertion, workspace, item["files"], response, item.get("directories", []))
-            except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as error:
+            except (OSError, ValueError, KeyError, TypeError, *YAML_ERRORS) as error:
                 detail = portable_error(error, workspace, "workspace")
                 passed, evidence = False, f"Cannot verify: {type(error).__name__}: {detail}"
             dimension = assertion["dimension"]

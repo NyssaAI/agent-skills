@@ -9,6 +9,7 @@ import json
 
 from setup_doctor.chat_renderer import read_plugin_version
 from setup_doctor.web_client_js import WEB_CLIENT_JS
+from setup_doctor.web_hooks_js import HOOKS_TAB_PANEL_HTML
 from setup_doctor.web_styles import WEB_CONSOLE_CSS
 
 _NYSSA_MARK_PATH = "M8 6 20 16V58H8ZM25 20 39 32V46L25 34ZM44 6H56V58L44 48Z"
@@ -67,6 +68,7 @@ def build_web_console_html(*, csrf_token: str, initial_tab: str = "skills") -> s
   <div class="subbar">
     <nav class="tablist" role="tablist" aria-label="Agent Skills Console">
       <button class="tab-btn" role="tab" data-tab="skills" aria-selected="true">Skills</button>
+      <button class="tab-btn" role="tab" data-tab="hooks" aria-selected="false">Hooks</button>
       <button class="tab-btn" role="tab" data-tab="doctor" aria-selected="false">Home & Doctor</button>
       <button class="tab-btn" role="tab" data-tab="setup" aria-selected="false">Guided Setup</button>
       <button class="tab-btn" role="tab" data-tab="telemetry" aria-selected="false">Telemetry & Stores</button>
@@ -93,6 +95,8 @@ def build_web_console_html(*, csrf_token: str, initial_tab: str = "skills") -> s
         <div class="skill-list" id="skills-list"></div>
       </div>
     </section>
+
+{HOOKS_TAB_PANEL_HTML}
 
     <section class="tab-panel" id="panel-doctor" role="tabpanel">
       <div class="grid-2">

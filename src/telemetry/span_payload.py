@@ -57,6 +57,10 @@ class SkillObservation:
     output_tokens: int = 0
     start_ns: int = 0
     end_ns: int = 0
+    nav_category: str = ""
+    asset_kind: str = ""
+    asset_path: str = ""
+    cli_outcome: str = ""
 
 
 @dataclass(frozen=True)
@@ -93,6 +97,8 @@ class SessionTurnSummary:
     input_tokens: int = 0
     output_tokens: int = 0
     capture_detail: str = "debug"
+    cache_read_tokens: int = 0
+    cited_rule_ids: tuple[str, ...] = ()
 
 
 def infer_observation_type(obs: SkillObservation) -> str:
@@ -263,6 +269,10 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
         parent_attrs.append(_int_attr("gen_ai.usage.input_tokens", turn.input_tokens))
     if turn.output_tokens > 0:
         parent_attrs.append(_int_attr("gen_ai.usage.output_tokens", turn.output_tokens))
+    if turn.cache_read_tokens > 0:
+        parent_attrs.append(_int_attr("gen_ai.usage.cache_read_input_tokens", turn.cache_read_tokens))
+    if turn.cited_rule_ids:
+        parent_attrs.append(_array_str_attr("cited_rule_ids", list(turn.cited_rule_ids)))
     if debug_io and turn.input_text:
         parent_attrs.extend([_str_attr("langfuse.trace.input", turn.input_text), _str_attr("langfuse.observation.input", turn.input_text)])
     if debug_io and turn.output_text:
@@ -284,6 +294,14 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
             c_attrs.append(_int_attr("gen_ai.usage.input_tokens", obs.input_tokens))
         if obs.output_tokens > 0:
             c_attrs.append(_int_attr("gen_ai.usage.output_tokens", obs.output_tokens))
+        if obs.nav_category:
+            c_attrs.append(_str_attr("nav.category", obs.nav_category))
+        if obs.asset_kind:
+            c_attrs.append(_str_attr("factory.asset_kind", obs.asset_kind))
+        if obs.asset_path:
+            c_attrs.append(_str_attr("factory.asset_path", obs.asset_path))
+        if obs.cli_outcome:
+            c_attrs.append(_str_attr("cli.outcome", obs.cli_outcome))
         if debug_io:
             if obs.input_text or obs.detail:
                 c_attrs.append(_str_attr("langfuse.observation.input", obs.input_text or obs.detail))

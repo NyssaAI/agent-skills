@@ -1,0 +1,17 @@
+id: apm-install-github-package
+name: Trigger agent-package-manager to install and pin an agent package across coding hosts
+description: Installing and pinning a multi-host agent plugin from GitHub belongs to agent-package-manager.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Install and pin the product-factory agent package across Claude Code, Codex, and Antigravity."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-package-manager-positive-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: positive
+      threshold: 0.50

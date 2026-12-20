@@ -1,0 +1,17 @@
+id: tel-wire-host-otel-hooks
+name: Trigger agent-telemetry to wire OpenTelemetry hooks in Claude, Codex, and AGY
+description: Non-destructively wiring Stop and SessionEnd telemetry hooks across coding hosts belongs to agent-telemetry.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Wire OpenTelemetry hooks in Claude, Codex, and AGY without overwriting my existing settings."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-telemetry-positive-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: positive
+      threshold: 0.50

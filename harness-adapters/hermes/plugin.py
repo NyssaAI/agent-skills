@@ -19,7 +19,7 @@ VOICE_BEGIN = "<!-- agent-skills:writing-voice:begin -->"
 VOICE_END = "<!-- agent-skills:writing-voice:end -->"
 SKILL_HINT = (
     "Use skill_view to load the relevant agent-skills workflow: "
-    "manage-file-operations, para-vault, or write-like-me."
+    "agent-package-manager, agent-telemetry, manage-file-operations, para-vault, or write-like-me."
 )
 
 

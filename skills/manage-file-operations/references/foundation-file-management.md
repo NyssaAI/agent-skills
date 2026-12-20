@@ -1,7 +1,7 @@
 # File-management foundation
 
 > [!IMPORTANT] Scope Directive
-> File-management invariants, naming, `.temp/` scratch, `NyssaAI.Configuration` roots (`user_home`, `repo_root`, `runtime_root`, `vault_root`, `plugin_root`), and PARA basics (`writing-voice.md` owns voice).
+> File-management invariants, naming, `.temp/` scratch, Three-Scope configuration (`Global`, `Project`, `Vault`), and PARA basics (`writing-voice.md` owns voice).
 
 ## File Operations & Naming
 
@@ -10,16 +10,16 @@
 
 ## Temporary Scratch (`.temp/`)
 
-- **Do** isolate disposable work and staged builds under one `.temp/` at `repo_root`, `runtime_root`, or `vault_root` (keeping unrelated `.temp/` items); never put scratch in tracked folders, `artifacts/`, or `plugin_root`.
+- **Do** isolate disposable work and staged builds in `.temp/` at `Project` (`<repo_root>/.temp/`) or `Vault` (`<vault_root>/.temp/`), and global backups in `Global` runtime (`~/.nyssa-ai/<plugin>/runtime/`); never write scratch in tracked folders, `artifacts/`, or `plugin_root`.
 
-## Canonical Roots & Configuration
+## Three-Scope Configuration (`Global`, `Project`, `Vault`)
 
-- **Do** keep `plugin_root` read-only; layer `.nyssa-ai/<plugin>/config.json` (`~/.nyssa-ai/<plugin>/config.json` -> `<repo_root>/.nyssa-ai/<plugin>/config.json`) via exact `user_home`/`repo_root` paths (no `user_home` scans or nested roots) with non-persisted task overrides.
-- **Do** resolve `runtime_root`: `--runtime-root` -> `NYSSA_RUNTIME_ROOT` (`/.nyssa-ai/<plugin>/runtime/` if `SOUL.md`+`IDENTITY.md`) -> `<persona_cwd>/.nyssa-ai/<plugin>/runtime/` (`SOUL.md`+`IDENTITY.md`) -> `config.json` `runtimeRoot` -> `<repo_root>/.nyssa-ai/<plugin>/runtime/` (if `<repo_root>/.nyssa-ai/<plugin>/` exists) -> `~/.nyssa-ai/<plugin>/runtime/`.
-- **Do** keep telemetry opt-in (`telemetry.enabled: false` default in `config.json`): create zero `usage/` dirs/files unless `telemetry.enabled === true` (`<runtime_root>/usage/events.jsonl`).
-- **Do Not** auto-probe retired `.nyssaai/`/`.nyssa/` (explicit migration only), read `NYSSA_PLUGIN_STATE_DIR`, put `.nyssa-ai/` or runtime state in `vault_root` (only `vault_root/.temp/`), or ship private config/secrets/scratch.
+- **Do** layer `.nyssa-ai/<plugin>/config.json` from **`Global`** (`~/.nyssa-ai/<plugin>/config.json`, `user_home`) to **`Project`** (`<repo_root>/.nyssa-ai/<plugin>/config.json`) with non-persisted task overrides; keep `plugin_root` read-only.
+- **Do** keep `runtime/` in **`Global`** (`~/.nyssa-ai/<plugin>/runtime/`), overriding only via `--runtime-root`, `NYSSA_RUNTIME_ROOT`, persona dirs (`SOUL.md`+`IDENTITY.md`), or `config.json` `runtimeRoot` (never jumping into `Project` repos).
+- **Do** keep telemetry opt-in (`telemetry.enabled: false` default): create zero `usage/` dirs/files unless `telemetry.enabled === true`.
+- **Do Not** auto-probe retired `.nyssaai/`/`.nyssa/` (explicit migration only), read `NYSSA_PLUGIN_STATE_DIR`, put `.nyssa-ai/` in **`Vault`** (`vault_root`, pure content + `vault_root/.temp/`), or ship private config/secrets/scratch.
 
 ## PARA Vault & Work-Record Basics
 
-- **Do** apply PARA only in `vault_root` (local schemes first), giving each item one active home (`PARA Category`: `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`) by operational use, aligned with `daily-tasks` (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan`) via `state` (never `task-state`).
-- **Do** use `para-vault` for `Inbox Capture` filing, vault organization, reconciliation, archiving, or `Source Record` imports; never classify by age, format, `document-maturity`, or `canonical`.
+- **Do** apply PARA only in **`Vault`** (`vault_root`, local schemes first), giving each item one active home (`PARA Category`: `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`) by operational use, aligned with `daily-tasks` (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan`) via `state` (never `task-state`).
+- **Do** use `para-vault` for `Inbox Capture` filing, vault organization, reconciliation, archiving, `Map of Content (MOC)` indexing, or `Source Record` imports; never classify by age, format, `document-maturity`, or `canonical`.

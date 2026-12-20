@@ -1,0 +1,17 @@
+id: apm-update-installed-skills
+name: Trigger agent-package-manager to update installed skills across hosts
+description: Updating unpinned installed skill packages and verifying lock.json digests belongs to agent-package-manager.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Update installed skills across hosts and verify the APM lockfile SHA-256 digests."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-package-manager-positive-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: positive
+      threshold: 0.50

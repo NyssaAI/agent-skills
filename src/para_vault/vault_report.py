@@ -1,21 +1,12 @@
 """Responsibility: Immutable aggregated report and canonical directory constants for PARA vault validation.
 Public interface:
-+-- REQUIRED_AREA_DIRS
-+-- REQUIRED_RESOURCE_DIRS
-+-- REQUIRED_TOP_LEVEL_DIRS
 `-- VaultReport
-    +-- config_sources
-    +-- created_paths
-    +-- error_count
-    +-- findings
-    +-- passed
-    +-- vault_root
-    `-- warning_count
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 from para_vault.vault_finding import VaultFinding
 
@@ -56,3 +47,4 @@ class VaultReport:
     findings: tuple[VaultFinding, ...] = ()
     created_paths: tuple[str, ...] = ()
     config_sources: tuple[str, ...] = ()
+    migration_diffs: Mapping[str, str] = field(default_factory=dict)

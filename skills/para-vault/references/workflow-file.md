@@ -26,6 +26,7 @@ If a note is not useful, delete only with explicit user authorization; otherwise
 
 ## Compose only the work needed
 
+- For deterministic batch `0-inbox/` routing (`filing-hint` / `context` folded to body, ambiguous items held in `0-inbox/`, hash-verified moves with zero `0-inbox/archive/`), run `python "<skill-dir>/scripts/validate_vault.py" file-inbox <vault_root> --json` (or `--dry-run --json` first).
 - For moves, copies, collisions, and recovery, use manage-file-operations (`skills/manage-file-operations/SKILL.md`); apply the vault navigation checklist linked above before source cleanup.
 - For supplied email/calendar `Source Record` identity, version precedence, or unresolved filing dates, use [import-records](workflow-import-records.md). It owns source interpretation; use this workflow only for its inbox filing steps.
 - For `Project` creation, use the [`Project` index schema](guide-frontmatter-schemas.md#project-index) (`1-projects/YYYY.MM.DD-<slug>/project-index.md` with `type: project` and `state: not-started`) and [project identity convention](guide-folder-conventions.md#project-identities); create only the milestone (`mN-<slug>/`), blocker (`blockers/`), or working folders the task needs and connect `project-index.md` to its owning Area MOC. An unagreed `target_date` / `deadline` stays absent.

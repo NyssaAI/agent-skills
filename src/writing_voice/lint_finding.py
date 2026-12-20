@@ -1,13 +1,6 @@
 """Responsibility: Immutable data structures for writing-voice style lint findings.
 Public interface:
 `-- LintFinding
-    +-- column
-    +-- line
-    +-- match
-    +-- message
-    +-- paragraph
-    +-- rule_id
-    `-- severity
 """
 
 from __future__ import annotations

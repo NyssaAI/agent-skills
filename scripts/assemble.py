@@ -194,6 +194,7 @@ def portable_expected_files() -> dict[str, bytes]:
         **manifests,
         "hooks/hooks.json": (ROOT / "hooks" / "hooks.json").read_bytes(),
         "hooks/session-start.py": (ROOT / "hooks" / "session-start.py").read_bytes(),
+        "hooks/otel-turn-exporter.py": (ROOT / "hooks" / "otel-turn-exporter.py").read_bytes(),
         "rules/file-management.md": file_management_rule().encode("utf-8"),
         "rules/writing-voice.md": VOICE_RULE.read_bytes(),
     }
@@ -222,6 +223,7 @@ def expected_files() -> dict[str, bytes]:
         "plugin.json": _encode_json(manifest),
         "hooks.json": _encode_json(antigravity_hooks(identity)),
         "hooks/session-start.py": (ROOT / "hooks" / "session-start.py").read_bytes(),
+        "hooks/otel-turn-exporter.py": (ROOT / "hooks" / "otel-turn-exporter.py").read_bytes(),
         "rules/file-management.md": file_management_rule().encode("utf-8"),
         "rules/writing-voice.md": VOICE_RULE.read_bytes(),
     }

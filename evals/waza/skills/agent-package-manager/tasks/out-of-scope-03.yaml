@@ -1,0 +1,16 @@
+id: apm-reject-file-move
+name: Do not trigger agent-package-manager for general directory moves
+description: Moving and renaming repository folders with link repair belongs to manage-file-operations.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Move these markdown guides into docs/archive and repair relative links."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-package-manager-negative-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: negative

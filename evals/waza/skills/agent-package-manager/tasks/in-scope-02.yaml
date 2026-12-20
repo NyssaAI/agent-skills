@@ -1,0 +1,17 @@
+id: apm-run-doctor-drift
+name: Trigger agent-package-manager to check host package drift and run agent-skills doctor
+description: Running the unified agent-skills doctor to inspect and repair host package drift belongs to agent-package-manager.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Run agent-skills doctor to check host package drift across my installed coding agents."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: agent-package-manager-positive-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: positive
+      threshold: 0.50

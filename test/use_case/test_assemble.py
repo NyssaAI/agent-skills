@@ -247,7 +247,13 @@ class AssemblyTests(unittest.TestCase):
         register(_Ctx())
         self.assertEqual(
             [name for name, _ in registered_skills],
-            ["manage-file-operations", "para-vault", "write-like-me"],
+            [
+                "agent-package-manager",
+                "agent-telemetry",
+                "manage-file-operations",
+                "para-vault",
+                "write-like-me",
+            ],
         )
         self.assertEqual(registered_sections, [("agent-skills.foundation", foundation, "after_memory", 4000)])
 
@@ -331,7 +337,7 @@ class AssemblyTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     session_start.resolve_runtime_root(cwd=plain_cwd, user_home=fake_home, repo_root=fake_repo),
-                    (fake_repo / ".nyssa-ai" / "agent-skills" / "runtime").resolve(),
+                    (fake_home / ".nyssa-ai" / "agent-skills" / "runtime").resolve(),
                 )
             with patch.dict(os.environ, {"NYSSA_RUNTIME_ROOT": str(sandbox / "env-runtime")}):
                 self.assertEqual(

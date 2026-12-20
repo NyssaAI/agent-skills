@@ -14,13 +14,13 @@ description: >-
 
 ## Triage
 
-- **Place `0-inbox/` / file notes**: [file](references/workflow-file.md)
-- **Create / curate / prune MOCs**: [mocs](references/workflow-mocs.md)
+- **Place `0-inbox/` / file notes**: [file](references/workflow-file.md) (`scripts/validate_vault.py file-inbox`)
+- **Create / curate / prune MOCs**: [mocs](references/workflow-mocs.md) (`scripts/validate_vault.py sync-mocs`)
 - **Reconcile / revise**: [reconcile](references/workflow-reconcile.md)
-- **Archive / reactivate**: [archive](references/workflow-archive.md)
+- **Archive / reactivate**: [archive](references/workflow-archive.md) (`scripts/validate_vault.py archive` / `reactivate`)
 - **Audit / repair links**: [navigate](references/workflow-navigate.md)
 - **Import records**: [import-records](references/workflow-import-records.md)
-- **Validate / init layout**: [validate_vault.py](scripts/validate_vault.py)
+- **Validate / init layout**: [validate_vault.py](scripts/validate_vault.py) (`validate` / `init`)
 
 ## Invariants
 

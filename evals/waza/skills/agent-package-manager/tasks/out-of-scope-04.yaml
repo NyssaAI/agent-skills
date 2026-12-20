@@ -1,0 +1,16 @@
+id: apm-reject-voice-drafting
+name: Do not trigger agent-package-manager for personal voice email drafting
+description: Drafting human-readable emails in the user's writing voice belongs to write-like-me.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Draft an announcement email to the engineering team in my writing voice."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-package-manager-negative-trigger
+    config:
+      skill_path: skills/agent-package-manager/SKILL.md
+      mode: negative

@@ -1,0 +1,16 @@
+id: tel-reject-para-archive-project
+name: Do not trigger agent-telemetry for archiving a finished PARA project
+description: Archiving a completed PARA project into 4-archives belongs to para-vault.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Archive my completed q3-launch project folder from 1-projects into 4-archives."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: agent-telemetry-negative-trigger
+    config:
+      skill_path: skills/agent-telemetry/SKILL.md
+      mode: negative

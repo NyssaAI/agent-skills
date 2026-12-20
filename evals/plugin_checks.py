@@ -88,7 +88,7 @@ PERMITTED_ROOT_FILES = frozenset({
 PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "__pycache__"})
 
 ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
-ALLOWED_DOCS_DIRECTORIES = frozenset({"concepts", "features", "plans", "learnings", "specs", "code-map"})
+ALLOWED_DOCS_DIRECTORIES = frozenset({"concepts", "design", "features", "plans", "learnings", "specs", "code-map"})
 
 PERMITTED_EVALS_DIRECTORIES = frozenset({"waza", "scenarios", "verifiers", "reports", "__pycache__"})
 

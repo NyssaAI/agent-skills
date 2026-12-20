@@ -1,9 +1,9 @@
 """Responsibility: Resolve active Writing Voice Profile bundles and layered deterministic lint configurations.
 Public interface:
-+-- config(config_path, repo_root, user_home, default_rules_path)
-+-- load_lint_config(config_path, repo_root, user_home, default_rules_path)
++-- config()
++-- load_lint_config()
 +-- merge_rule_configs(base, override)
-`-- resolve_profile_bundle(explicit_profile, repo_root, user_home, default_profile_dir)
+`-- resolve_profile_bundle()
 """
 
 from __future__ import annotations
@@ -87,7 +87,8 @@ def merge_rule_configs(base: dict[str, object], override: dict[str, object]) -> 
         if key == "custom_patterns" and isinstance(val, list):
             target_rules["custom_patterns"] = deepcopy(val)
         elif isinstance(val, dict) and isinstance(target_rules.get(key), dict):
-            existing = dict(target_rules[key])  # type: ignore[arg-type]
+            prev_rule = target_rules[key]
+            existing: dict[str, object] = dict(prev_rule) if isinstance(prev_rule, dict) else {}
             existing.update(deepcopy(val))
             target_rules[key] = existing
         else:

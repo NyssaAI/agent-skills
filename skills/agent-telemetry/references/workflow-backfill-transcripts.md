@@ -7,12 +7,14 @@
 
 1. **Discover Local Transcripts (`discover`)**:
    - Run `python "<skill-dir>/scripts/otel_traces.py" discover --json`.
-   - Review counts of `found`, `watermarked` (already exported), and `pending` transcripts across Antigravity brain logs, Claude projects, Codex sessions, Hermes sessions, and `runtime/usage/events.jsonl`.
+   - Review counts of `found`, `watermarked` (already exported), `pending`, and `matching_pending` (transcripts matching active `Capture Rules`, such as watched `product-factory` runs) across Antigravity brain logs, Claude projects, Codex sessions, Hermes sessions, and `runtime/usage/events.jsonl`.
+
 2. **Dry-Run Backfill Preview (`export --dry-run`)**:
-   - Run `python "<skill-dir>/scripts/otel_traces.py" export --dry-run --json` to confirm pending file count before network transmission.
+   - Run `python "<skill-dir>/scripts/otel_traces.py" export --dry-run --matching-only --json` (or `--all-transcripts` to bypass active `Capture Rules`) to confirm pending file count before network transmission.
+
 3. **Execute Watermarked Backfill (`export`)**:
-   - Run `python "<skill-dir>/scripts/otel_traces.py" export --json`.
-   - Each transcript is parsed read-only, scrubbed of bearer/API keys, fanned out to configured stores (`Langfuse` OTLP spans + `PostHog` `/batch/` user-path steps), and watermarked by SHA-256 digest in `~/.nyssa-ai/agent-skills/runtime/usage/exported-ledger.json`.
+   - Run `python "<skill-dir>/scripts/otel_traces.py" export --matching-only --json` (when `Capture Rules` filter by plugin or error outcome, `export` filters to matching sessions by default unless `--all-transcripts` is passed).
+   - Each transcript is parsed across installed plugins, scrubbed of bearer/API keys, tagged with `plugin:<name>` and `skill:<name>`, fanned out to configured stores, and watermarked by SHA-256 digest in `~/.nyssa-ai/agent-skills/runtime/usage/exported-ledger.json`.
 
 ## Verification
 

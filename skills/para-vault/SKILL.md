@@ -14,18 +14,18 @@ description: >-
 
 ## Triage
 
-- **Place `0-inbox/` / file notes**: [file](references/workflow-file.md) (`scripts/validate_vault.py file-inbox`)
-- **Create / curate / prune MOCs**: [mocs](references/workflow-mocs.md) (`scripts/validate_vault.py sync-mocs`)
-- **Reconcile / revise**: [reconcile](references/workflow-reconcile.md)
-- **Archive / reactivate**: [archive](references/workflow-archive.md) (`scripts/validate_vault.py archive` / `reactivate`)
+- **Place `0-inbox/` / file notes**: [file](references/workflow-file.md) & [classify](references/rule-classification.md) (`scripts/validate_vault.py file-inbox`)
+- **Create / curate / prune MOCs**: [mocs](references/workflow-mocs.md) & [navigation](references/guide-navigation.md) (`scripts/validate_vault.py sync-mocs`)
+- **Reconcile / revise**: [reconcile](references/workflow-reconcile.md) & [revisions](references/rule-revisions.md)
+- **Archive / reactivate**: [archive](references/workflow-archive.md) & [lifecycle](references/guide-lifecycle.md) (`scripts/validate_vault.py archive` / `reactivate`)
 - **Audit / repair links**: [navigate](references/workflow-navigate.md)
-- **Import records**: [import-records](references/workflow-import-records.md)
+- **Import records**: [import-records](references/workflow-import-records.md) & [sources](references/rule-source-records.md)
 - **Validate / init layout**: [validate_vault.py](scripts/validate_vault.py) (`validate` / `init`)
 
 ## Invariants
 
-1. `0-inbox/` -> `1-projects/` -> `2-areas/` -> `3-resources/` -> `4-archives/` (no `0-inbox/archive/`); lowercase `kebab-case` dirs & `.md` files (excluding `.temp/`, external dot-folders, app/attachment files).
-2. Mandatory subdirs ([folders](references/guide-folder-conventions.md)): `2-areas/` (`calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`) and `3-resources/` (`glossary/`, `goals/`, `organization/`, `people/`, `rules/`, `templates/`).
+1. `0-inbox/` -> `1-projects/` -> `2-areas/` -> `3-resources/` -> `4-archives/` (no `0-inbox/archive/`, [conventions](references/guide-vault-conventions.md)); lowercase `kebab-case` dirs & `.md` files (excluding `.temp/`, external dot-folders, app/attachment files).
+2. Mandatory subdirs ([folders](references/guide-folder-conventions.md)): `2-areas/` (`calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`) and `3-resources/` (`glossary/` per [glossary](references/guide-glossary.md), `goals/`, `organization/`, `people/`, `rules/`, `templates/`).
 3. Roles ([schemas](references/guide-frontmatter-schemas.md)): `type`, `document-maturity`/`canonical` (notes), `state` (work records; no `task-state`); zero `.nyssa-ai/` in `vault_root` (only `.temp/`).
 4. Keep `.eml`/`.ics`/transcripts unchanged; propose canonical edits; compose with `manage-file-operations`.
 

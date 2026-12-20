@@ -247,6 +247,33 @@ class ApmPackageManagerTests(unittest.TestCase):
         self.assertTrue((agy_plugin / "rules" / "writing-voice.md").is_file())
         self.assertTrue(verify_packages(user_home=self.fake_home)["passed"])
 
+        # Headless Agent Chat CLI parity for Guided Setup (zero browser needed)
+        chat_vault = self.sandbox / "chat-vault"
+        setup_rc = apm_cli_main(
+            [
+                "setup",
+                "--repo-root",
+                str(REPOSITORY),
+                "--user-home",
+                str(self.fake_home),
+                "--vault-root",
+                str(chat_vault),
+                "--voice-scope",
+                "global",
+                "--install-scope",
+                "global",
+                "--hosts",
+                "codex",
+                "--enable-telemetry",
+                "--apply",
+                "--json",
+            ]
+        )
+        self.assertEqual(setup_rc, 0)
+        self.assertTrue((chat_vault / "0-inbox").is_dir())
+        cfg_doc = json.loads((self.fake_home / ".nyssa-ai" / "agent-skills" / "config.json").read_text(encoding="utf-8"))
+        self.assertTrue(cfg_doc["telemetry"]["enabled"])
+
 
 if __name__ == "__main__":
     unittest.main()

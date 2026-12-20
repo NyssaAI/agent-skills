@@ -247,6 +247,7 @@ def hermes_expected_files() -> dict[str, bytes]:
     output: dict[str, bytes] = {
         "plugin.yaml": manifest.encode("utf-8"),
         "__init__.py": HERMES_ADAPTER.read_bytes(),
+        "rules/file-management.md": file_management_rule().encode("utf-8"),
         "rules/writing-voice.md": VOICE_RULE.read_bytes(),
         "skills/manage-file-operations/references/foundation-file-management.md": CORE.read_bytes(),
     }

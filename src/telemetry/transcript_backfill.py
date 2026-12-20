@@ -13,8 +13,9 @@ import json
 from pathlib import Path
 import time
 
+from telemetry.capture_rules import build_skill_to_plugin_map, load_capture_rules, should_export_turn
 from telemetry.sinks import HttpTransport, _default_transport, resolve_configured_sinks
-from telemetry.span_payload import redact_sensitive_text
+from telemetry.span_payload import analyze_turn_transcript, redact_sensitive_text
 
 
 def _ledger_path(user_home: Path, runtime_root: Path | None) -> Path:
@@ -171,25 +172,36 @@ def discover_historical_transcripts(
     sinks = resolve_configured_sinks(user_home, repo_root=repo_root)
     sink_names = {s.sink_name for s in sinks} or {"default"}
     ledger = _load_ledger(_ledger_path(user_home, runtime_root))
+    rules = load_capture_rules(user_home, repo_root=repo_root)
+    skill_map = build_skill_to_plugin_map(user_home, repo_root=repo_root)
 
     sources_summary: dict[str, dict[str, int]] = {
-        "AGY Brain Logs": {"found": 0, "watermarked": 0, "pending": 0},
-        "Claude Projects": {"found": 0, "watermarked": 0, "pending": 0},
-        "Codex Sessions": {"found": 0, "watermarked": 0, "pending": 0},
-        "Runtime Usage Log": {"found": 0, "watermarked": 0, "pending": 0},
+        "AGY Brain Logs": {"found": 0, "watermarked": 0, "pending": 0, "matching": 0},
+        "Claude Projects": {"found": 0, "watermarked": 0, "pending": 0, "matching": 0},
+        "Codex Sessions": {"found": 0, "watermarked": 0, "pending": 0, "matching": 0},
+        "Runtime Usage Log": {"found": 0, "watermarked": 0, "pending": 0, "matching": 0},
     }
     files_list: list[dict[str, object]] = []
 
     for label, host_slug, fpath in _iter_transcript_sources(user_home, runtime_root, extra_roots):
-        bucket = sources_summary.setdefault(label, {"found": 0, "watermarked": 0, "pending": 0})
+        bucket = sources_summary.setdefault(label, {"found": 0, "watermarked": 0, "pending": 0, "matching": 0})
         digest = hashlib.sha256(fpath.read_bytes()).hexdigest()
         done_sinks = set(ledger.get(digest, []))
         is_done = sink_names.issubset(done_sinks)
+        analysis = analyze_turn_transcript(fpath, skill_to_plugin=skill_map)
+        matched, _ = should_export_turn(
+            rules=rules,
+            active_plugins=analysis.plugins,
+            active_skills=analysis.skills,
+            has_error=analysis.has_error,
+        )
         bucket["found"] += 1
         if is_done:
             bucket["watermarked"] += 1
         else:
             bucket["pending"] += 1
+            if matched:
+                bucket["matching"] += 1
         files_list.append(
             {
                 "source": label,
@@ -197,26 +209,36 @@ def discover_historical_transcripts(
                 "path": str(fpath),
                 "sha256": digest,
                 "watermarked": is_done,
+                "matches_rules": matched,
+                "plugins": list(analysis.plugins),
             }
         )
 
     total_found = sum(b["found"] for b in sources_summary.values())
     total_done = sum(b["watermarked"] for b in sources_summary.values())
     total_pending = sum(b["pending"] for b in sources_summary.values())
+    total_matching = sum(b["matching"] for b in sources_summary.values())
     return {
         "total_found": total_found,
         "total_watermarked": total_done,
         "total_pending": total_pending,
+        "matching_pending": total_matching,
+        "rules_filter_active": rules.filters_transcripts,
         "sources": sources_summary,
         "files": files_list,
     }
 
 
-def _summarize_transcript_readonly(fpath: Path, host_slug: str) -> dict[str, object]:
+def _summarize_transcript_readonly(
+    fpath: Path,
+    host_slug: str,
+    skill_map: Mapping[str, str],
+) -> tuple[dict[str, object], tuple[str, ...], tuple[str, ...], bool]:
     raw_lines = fpath.read_text(encoding="utf-8", errors="ignore").splitlines()
+    analysis = analyze_turn_transcript(fpath, skill_to_plugin=skill_map)
     session_id = fpath.parent.parent.parent.name if host_slug == "antigravity" else fpath.stem
-    skill = "foundation"
-    workflow = "historical-session"
+    skill = analysis.skills[0] if analysis.skills else "foundation"
+    workflow = analysis.workflows[0] if analysis.workflows else "historical-session"
     for ln in raw_lines[:200]:
         if not ln.strip():
             continue
@@ -229,22 +251,30 @@ def _summarize_transcript_readonly(fpath: Path, host_slug: str) -> dict[str, obj
                 session_id = str(obj["session_id"])
             elif isinstance(obj.get("sessionId"), str):
                 session_id = str(obj["sessionId"])
-            if isinstance(obj.get("skill"), str):
+            if skill == "foundation" and isinstance(obj.get("skill"), str):
                 skill = str(obj["skill"])
-            elif isinstance(obj.get("tool"), str):
+            elif skill == "foundation" and isinstance(obj.get("tool"), str):
                 skill = str(obj["tool"])
-            if isinstance(obj.get("workflow"), str):
+            if workflow == "historical-session" and isinstance(obj.get("workflow"), str):
                 workflow = str(obj["workflow"])
-    return {
+    plugins = analysis.plugins or ((skill_map[skill],) if skill in skill_map else ())
+    skills = analysis.skills or ((skill,) if skill != "foundation" else ())
+    rec: dict[str, object] = {
         "session_id": redact_sensitive_text(session_id),
         "turn_id": f"backfill-{fpath.stem[:16]}",
         "host": host_slug,
+        "plugin": plugins[0] if plugins else "",
+        "plugins": list(plugins),
         "skill": redact_sensitive_text(skill),
+        "skills": list(skills),
         "workflow": redact_sensitive_text(workflow),
+        "workflows": list(analysis.workflows),
+        "observations": list(analysis.observations),
         "note": f"Backfilled {len(raw_lines)} event line(s) with strict redaction",
         "duration_ms": 0,
-        "passed": True,
+        "passed": not analysis.has_error,
     }
+    return rec, plugins, skills, analysis.has_error
 
 
 def export_historical_transcripts(
@@ -253,6 +283,7 @@ def export_historical_transcripts(
     runtime_root: Path | None = None,
     repo_root: Path | None = None,
     dry_run: bool = False,
+    only_matching: bool | None = None,
     extra_roots: Sequence[Path] = (),
     transport: HttpTransport | None = None,
 ) -> dict[str, object]:
@@ -261,9 +292,13 @@ def export_historical_transcripts(
     sinks = resolve_configured_sinks(user_home, repo_root=repo_root)
     l_path = _ledger_path(user_home, runtime_root)
     ledger = _load_ledger(l_path)
+    rules = load_capture_rules(user_home, repo_root=repo_root)
+    skill_map = build_skill_to_plugin_map(user_home, repo_root=repo_root)
+    enforce_filter = rules.filters_transcripts if only_matching is None else only_matching
 
     exported_files = 0
     skipped_watermarked = 0
+    skipped_unmatched = 0
     failed_deliveries = 0
 
     for _, host_slug, fpath in _iter_transcript_sources(user_home, runtime_root, extra_roots):
@@ -273,11 +308,16 @@ def export_historical_transcripts(
         if not pending_sinks:
             skipped_watermarked += 1
             continue
+        record, plugins, skills, has_err = _summarize_transcript_readonly(fpath, host_slug, skill_map)
+        if enforce_filter:
+            matched, _ = should_export_turn(rules=rules, active_plugins=plugins, active_skills=skills, has_error=has_err)
+            if not matched:
+                skipped_unmatched += 1
+                continue
         if dry_run:
             exported_files += 1
             continue
 
-        record = _summarize_transcript_readonly(fpath, host_slug)
         delivered_any = False
         for sink in pending_sinks:
             try:
@@ -302,6 +342,7 @@ def export_historical_transcripts(
         "dry_run": dry_run,
         "exported_files": exported_files,
         "skipped_watermarked": skipped_watermarked,
+        "skipped_unmatched": skipped_unmatched,
         "failed_deliveries": failed_deliveries,
         "ledger_path": str(l_path),
     }

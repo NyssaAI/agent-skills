@@ -5,14 +5,26 @@ Public interface:
 
 from __future__ import annotations
 
-WEB_CLIENT_JS = r"""
-let STATE = null;
-let DIR_TARGET_INPUT = null;
-let DIR_CURRENT_PATH = '';
+from setup_doctor.web_telemetry_js import WEB_TELEMETRY_JS
 
-function esc(v) {
-  return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+_CORE_CLIENT_JS = r"""
+let STATE = null, DIR_TARGET_INPUT = null, DIR_CURRENT_PATH = '';
+const SUN_SVG = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>';
+const MOON_SVG = '<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>';
+function syncThemeIcon() {
+  const btn = document.getElementById('theme-toggle'); if (!btn) return;
+  const isDark = document.documentElement.classList.contains('dark');
+  btn.innerHTML = isDark ? SUN_SVG : MOON_SVG;
+  const lbl = isDark ? 'Switch to light mode' : 'Switch to dark mode';
+  btn.setAttribute('aria-label', lbl); btn.setAttribute('title', lbl);
 }
+function toggleTheme() {
+  const nextDark = !document.documentElement.classList.contains('dark');
+  document.documentElement.classList.toggle('dark', nextDark); document.documentElement.classList.toggle('light', !nextDark);
+  try { localStorage.setItem('theme', nextDark ? 'dark' : 'light'); } catch (e) {}
+  syncThemeIcon();
+}
+function esc(v) { return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
 function pill(status, label) {
   const s = String(status || '').toUpperCase();
@@ -26,11 +38,9 @@ function pill(status, label) {
 
 function notify(msg, isError = false) {
   const el = document.getElementById('toast');
-  el.style.borderColor = isError ? 'var(--error)' : 'var(--accent)';
-  el.textContent = msg;
-  el.classList.add('visible');
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.remove('visible'), 5000);
+  el.style.borderColor = isError ? 'var(--danger-emphasis)' : 'var(--accent-emphasis)';
+  el.textContent = msg; el.classList.add('visible');
+  clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => el.classList.remove('visible'), 5000);
 }
 
 async function apiPost(path, body = {}, btn = null) {
@@ -69,12 +79,8 @@ function showDiffModal(title, lines) {
 }
 
 function switchTab(tabId) {
-  document.querySelectorAll('.tab-btn').forEach(b => {
-    b.setAttribute('aria-selected', b.dataset.tab === tabId ? 'true' : 'false');
-  });
-  document.querySelectorAll('.tab-panel').forEach(p => {
-    p.classList.toggle('active', p.id === `panel-${tabId}`);
-  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tabId ? 'true' : 'false'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `panel-${tabId}`));
   history.replaceState(null, '', `#${tabId}`);
 }
 
@@ -114,7 +120,7 @@ async function setAllSkills(enabled, btn) {
 }
 function renderDoctor(doc, tel) {
   const sc = doc.scopes || {};
-  document.getElementById('brand-ver').textContent = `v${doc.version || '0.8.0'}`;
+  if (doc.version) document.getElementById('brand-ver').textContent = `v${doc.version}`;
   const ov = doc.overall_status || 'OK';
   document.getElementById('overall-pill').innerHTML = pill(ov, ov === 'OK' ? 'Overall: HEALTHY' : `Overall: ${ov}`);
 
@@ -172,41 +178,6 @@ function renderSetup(setup, doc) {
   document.getElementById('setup-preview').innerHTML = actions || '<div class="muted">Configure options on the left and click Apply Setup.</div>';
 }
 
-function renderTelemetry(tel) {
-  document.getElementById('tel-opt-pill').innerHTML = pill(tel.opt_in_enabled ? 'OK' : 'OFF', tel.opt_in_enabled ? 'Opt-In: ENABLED' : 'Opt-In: DISABLED');
-  const byId = Object.fromEntries((tel.sinks || []).map(s => [s.id, s]));
-  ['langfuse', 'posthog', 'otlp'].forEach(id => {
-    const s = byId[id] || {};
-    const badgeEl = document.getElementById(`badge-${id}`);
-    if (badgeEl) badgeEl.innerHTML = s.configured ? pill('SEALED', s.masked_auth) : pill('OFF', 'Not Configured');
-    const urlEl = document.getElementById(`url-${id}`);
-    if (urlEl && !urlEl.dataset.touched && s.url && !s.url.startsWith('(')) urlEl.value = s.url;
-  });
-  const lfSkill = tel.companion_skills?.langfuse;
-  const lfBadge = document.getElementById('badge-lf-skill');
-  if (lfBadge) lfBadge.innerHTML = lfSkill?.installed ? pill('OK', 'INSTALLED') : pill('OFF', 'OPTIONAL');
-
-  document.getElementById('tel-hooks-list').innerHTML = (tel.host_hooks || []).map(h => `
-    <label class="check-row">
-      <input type="checkbox" class="tel-host-cb" value="${esc(h.host)}" ${h.wired ? 'checked' : ''}>
-      <span style="min-width:110px"><strong>${esc(h.host)}</strong></span>
-      <span class="mono muted" style="flex:1">${esc(h.events)}</span>
-      ${pill(h.wired ? 'OK' : 'OFF', h.wired ? 'WIRED' : 'OFF')}
-    </label>`).join('');
-
-  const bf = tel.backfill || {};
-  const tot = bf.total_found || 0;
-  const done = bf.total_watermarked || 0;
-  const pend = bf.total_pending || 0;
-  const pct = tot > 0 ? Math.round((done / tot) * 100) : 0;
-  document.getElementById('bf-bar').style.width = `${pct}%`;
-  document.getElementById('bf-caption').textContent = `${done} / ${tot} exported (${pend} pending, 0 duplicates)`;
-  document.getElementById('btn-export').textContent = pend > 0 ? `Export ${pend} Pending Transcript(s)` : 'All Transcripts Exported';
-  document.getElementById('bf-tbody').innerHTML = Object.entries(bf.sources || {}).map(([name, c]) =>
-    `<tr><td><strong>${esc(name)}</strong></td><td class="mono">${c.found}</td><td class="mono">${c.watermarked}</td><td class="mono">${c.pending}</td><td>${pill('SEALED', 'STRICT')}</td></tr>`
-  ).join('');
-}
-
 async function loadState() {
   const res = await fetch('/api/state');
   STATE = await res.json();
@@ -256,82 +227,18 @@ async function pickDirectory(inputId, btn) {
   } catch (err) { notify(String(err), true); }
   finally { btn.disabled = false; btn.innerHTML = prevHtml; }
 }
-function parseLangfusePaste(el) {
-  const raw = el.value || '';
-  if (!raw.includes('LANGFUSE_') && !/sk-lf-[A-Za-z0-9-]{16,}/.test(raw)) return;
-  const isMasked = v => /[\u2022\u2026]|\*\*\*|\.\.\./.test(v);
-  const kv = {};
-  raw.split(/\r?\n/).forEach(ln => {
-    const m = ln.match(/^\s*(?:export\s+|\$env:)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*$/);
-    if (!m) return;
-    const val = m[2].trim().replace(/^(['"])(.*)\1$/, '$2').trim();
-    if (val && !isMasked(val)) kv[m[1].toUpperCase()] = val;
-  });
-  const url = kv.LANGFUSE_BASE_URL || kv.LANGFUSE_HOST || '';
-  const pk = kv.LANGFUSE_PUBLIC_KEY || '';
-  let sk = kv.LANGFUSE_SECRET_KEY || '';
-  if (!sk) { const mSk = raw.match(/\b(sk-lf-[A-Za-z0-9-]{16,})\b/); if (mSk && !isMasked(mSk[1])) sk = mSk[1]; }
-  if (url) { const u = document.getElementById('url-langfuse'); u.value = url; u.dataset.touched = '1'; }
-  if (pk) document.getElementById('pk-langfuse').value = pk;
-  if (sk) document.getElementById('sk-langfuse').value = sk;
-  if (pk || sk) { el.value = ''; notify('Parsed Langfuse block; click Seal & Save Langfuse to encrypt.'); }
-}
-async function installLangfuseSkill(btn) {
-  const hosts = [...document.querySelectorAll('.tel-host-cb:checked')].map(el => el.value);
-  const targetHosts = hosts.length ? hosts : ['antigravity', 'claude-code', 'codex', 'cursor'];
-  const r = await apiPost('/api/telemetry/install-langfuse-skill', { hosts: targetHosts }, btn);
-  if (r.passed) notify(`Installed official Langfuse skill v${r.version} across ${(r.hosts || []).join(', ')}.`);
-}
-async function saveSink(sink, btn) {
-  const body = { sink, url: document.getElementById(`url-${sink}`).value.trim() };
-  if (sink === 'langfuse') {
-    body.public_key = document.getElementById('pk-langfuse').value.trim();
-    body.secret_key = document.getElementById('sk-langfuse').value.trim();
-    body.env_block = document.getElementById('env-langfuse').value.trim();
-  } else {
-    body.api_key = document.getElementById(`ak-${sink}`).value.trim();
-  }
-  const r = await apiPost('/api/telemetry/configure-sink', body, btn);
-  if (r.passed) {
-    ['env-langfuse', 'sk-langfuse', 'ak-posthog', 'ak-otlp'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    notify(`Sealed ${sink} credentials with AES-256-GCM.`);
-  }
-}
-async function runPing(btn) {
-  const r = await apiPost('/api/telemetry/validate', {}, btn);
-  const box = document.getElementById('ping-results');
-  if (!r.stores || !r.stores.length) {
-    box.innerHTML = `<div class="muted">${esc(r.message || 'No stores configured.')}</div>`;
-    return;
-  }
-  box.innerHTML = r.stores.map(s =>
-    `<div class="kv-row"><div><strong>${esc(s.sink)}</strong><div class="mono muted">${esc(s.guidance || s.endpoint)}</div></div>${pill(s.delivered ? 'OK' : 'ERR', `HTTP ${s.status_code} (${s.latency_ms} ms)`)}</div>`
-  ).join('');
-  if (r.passed) notify('All configured telemetry stores responded HTTP 2xx.');
-}
-async function wireHooks(previewOnly, btn) {
-  const hosts = [...document.querySelectorAll('.tel-host-cb:checked')].map(el => el.value);
-  const r = await apiPost('/api/telemetry/hooks', { action: previewOnly ? 'diff' : 'apply', hosts }, btn);
-  if (previewOnly) {
-    const lines = Object.entries(r.diffs || {}).flatMap(([h, d]) => [`=== ${h} ===`, ...String(d).split('\n')]);
-    showDiffModal('Dry-Run Telemetry Hook Merge Preview', lines);
-  } else if (r.passed) {
-    notify(`Wired hooks for ${(r.wired_hosts || []).join(', ')} (op_id: ${r.op_id}).`);
-  }
-}
-async function runBackfill(btn) {
-  const r = await apiPost('/api/telemetry/export', {}, btn);
-  if (r.passed) notify(`Exported ${r.exported_files} transcript(s); skipped ${r.skipped_watermarked} watermarked.`);
-}
 async function stopServer(btn) {
   await apiPost('/api/shutdown', {}, btn);
   document.body.innerHTML = '<div style="padding:48px;text-align:center"><h2>Local Web Console Stopped</h2><p class="muted">You may close this browser tab.</p></div>';
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  syncThemeIcon();
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
   const hash = location.hash.replace('#', '') || window.NYSSA_INITIAL_TAB || 'skills';
   switchTab(['skills','doctor','setup','telemetry'].includes(hash) ? hash : 'skills');
   loadState();
 });
 """
+
+WEB_CLIENT_JS = _CORE_CLIENT_JS + WEB_TELEMETRY_JS

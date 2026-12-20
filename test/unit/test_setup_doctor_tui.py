@@ -15,8 +15,15 @@ SRC_DIR = REPOSITORY / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from package_manager.apm_tui import main as apm_cli_main  # noqa: E402
 from setup_doctor.doctor_dashboard import build_doctor_viewmodel, repair_host_drift  # noqa: E402
-from setup_doctor.setup_wizard import apply_setup_plan, build_setup_plan  # noqa: E402
+from setup_doctor.setup_wizard import (  # noqa: E402
+    apply_setup_plan,
+    build_chat_ui_snapshot,
+    build_setup_plan,
+    render_chat_ui_markdown,
+    resolve_config_ui_preference,
+)
 from setup_doctor.web_server import start_web_console_server  # noqa: E402
 
 
@@ -92,12 +99,18 @@ class SetupDoctorWebConsoleTests(unittest.TestCase):
             self.assertEqual(handle.host, "127.0.0.1")
             self.assertTrue(handle.csrf_token)
 
-            # 1. GET / serves self-contained 4-tab Web Console HTML with Skills as the 1st tab
+            # 1. GET / serves self-contained 4-tab Web Console HTML matching nyssa-ai-site Admin Portal (Primer Zinc + #cc0000 + light/dark + nyssa-mark.svg)
             status_html, html_body = self._http_get(handle.base_url + "/")
             self.assertEqual(status_html, 200)
-            self.assertIn("NyssaAI Agent Skills", html_body)
-            self.assertIn("#0b1120", html_body)
-            self.assertIn("#38bdf8", html_body)
+            self.assertIn("Nyssa AI", html_body)
+            self.assertIn("M8 6 20 16V58H8ZM25 20 39 32V46L25 34ZM44 6H56V58L44 48Z", html_body)
+            self.assertIn("#cc0000", html_body.lower())
+            self.assertIn("--canvas-default: #ffffff", html_body.lower())
+            self.assertIn("--canvas-default: #09090b", html_body.lower())
+            self.assertIn("theme-toggle", html_body)
+            self.assertIn("toggleTheme", html_body)
+            self.assertIn("localStorage.getItem('theme')", html_body)
+            self.assertNotIn("chat-assist-modal", html_body)
             self.assertIn('data-tab="skills"', html_body)
             self.assertLess(html_body.index('data-tab="skills"'), html_body.index('data-tab="doctor"'))
             self.assertIn("skill-item", html_body)
@@ -259,6 +272,55 @@ class SetupDoctorWebConsoleTests(unittest.TestCase):
         vm = build_doctor_viewmodel(repo_root=REPOSITORY, user_home=self.fake_home, vault_root=self.fake_vault)
         self.assertEqual(vm["overall_status"], "OK")
         _ = repair_host_drift
+
+    def test_chat_ui_defaults_on_linux_and_offers_web_ui_option(self) -> None:
+        import contextlib
+        import io
+
+        linux_pref = resolve_config_ui_preference(platform_name="linux", env={})
+        self.assertTrue(linux_pref["is_linux"])
+        self.assertEqual(linux_pref["default_ui"], "chat")
+        self.assertTrue(linux_pref["offer_web_ui"])
+        self.assertFalse(linux_pref["has_gui_display"])
+
+        win_pref = resolve_config_ui_preference(platform_name="win32")
+        self.assertFalse(win_pref["is_linux"])
+        self.assertEqual(win_pref["default_ui"], "web")
+        self.assertTrue(win_pref["offer_chat_ui"])
+
+        snap = build_chat_ui_snapshot(
+            user_home=self.fake_home,
+            repo_root=REPOSITORY,
+            vault_root=self.fake_vault,
+            platform_name="linux",
+            env={},
+        )
+        self.assertEqual(snap["ui_mode"]["default_ui"], "chat")  # type: ignore[index]
+        md = render_chat_ui_markdown(snap)
+        self.assertIn("Linux", md)
+        self.assertIn("Web", md)
+        self.assertIn("Skills", md)
+        self.assertIn("Guided Setup", md)
+        self.assertIn("Telemetry", md)
+
+        # Running `apm.py setup` on Linux without --web defaults to Chat UI immediately without blocking on a browser
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = apm_cli_main(
+                [
+                    "setup",
+                    "--user-home",
+                    str(self.fake_home),
+                    "--repo-root",
+                    str(REPOSITORY),
+                    "--platform",
+                    "linux",
+                ]
+            )
+        self.assertEqual(rc, 0)
+        out_txt = buf.getvalue()
+        self.assertIn("Chat UI", out_txt)
+        self.assertIn("--web", out_txt)
 
 
 if __name__ == "__main__":

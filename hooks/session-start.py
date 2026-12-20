@@ -223,15 +223,19 @@ def main(argv: list[str] | None = None) -> int:
     args, _ = parser.parse_known_args(argv)
 
     plugin_root = resolve_plugin_root()
-    core = plugin_root / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
-    sources = (core, plugin_root / "rules" / "writing-voice.md")
-    for source in sources:
-        if not source.is_file():
-            print(f"Missing plugin foundation: {source}", file=sys.stderr)
-            return 1
-    core_text = "\n\n".join(strip_frontmatter(source.read_text(encoding="utf-8")) for source in sources)
-    # Instruction files on disk do not establish what the host loaded into this session.
-    print(core_text)
+    file_rule = plugin_root / "rules" / "file-management.md"
+    skill_core = plugin_root / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
+    core_source = file_rule if file_rule.is_file() else (skill_core if skill_core.is_file() else None)
+    voice_source = plugin_root / "rules" / "writing-voice.md"
+    active_sources = [src for src in (core_source, voice_source if voice_source.is_file() else None) if src is not None]
+    has_manifest = (plugin_root / "plugin.json").is_file() or (plugin_root / ".claude-plugin" / "plugin.json").is_file()
+    if not active_sources and not has_manifest:
+        print(f"Missing plugin foundation: {skill_core}", file=sys.stderr)
+        return 1
+    if active_sources:
+        core_text = "\n\n".join(strip_frontmatter(source.read_text(encoding="utf-8")) for source in active_sources)
+        # Instruction files on disk do not establish what the host loaded into this session.
+        print(core_text)
 
     active_cwd = Path.cwd().resolve()
     repo_root = _discover_repo_root(active_cwd)

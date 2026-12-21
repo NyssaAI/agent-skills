@@ -5,7 +5,7 @@ tags:
   - trigger
   - negative
 inputs:
-  prompt: "Find existing local Claude and Codex transcripts and backfill them to Langfuse and PostHog."
+  prompt: "Export historical OpenTelemetry session traces and backfill redacted JSONL spans into Langfuse and PostHog."
 expected:
   should_trigger: false
 graders:

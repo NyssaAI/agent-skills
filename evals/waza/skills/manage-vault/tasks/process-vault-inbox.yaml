@@ -5,7 +5,7 @@ tags:
   - trigger
   - negative
 inputs:
-  prompt: "Please triage my Downloads drop folder and classify unsorted inbox notes."
+  prompt: "Sort loose PDFs and screenshots sitting in my ~/Downloads directory."
 expected:
   should_trigger: false
 graders:

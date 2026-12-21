@@ -5,7 +5,7 @@ tags:
   - trigger
   - negative
 inputs:
-  prompt: "Archive completed project 2026.10.01-q3-launch into 4-archives/ and prune its MOC."
+  prompt: "Transition completed milestone 2026.10.01-q3-launch into 4-archives/ and prune stale index links."
 expected:
   should_trigger: false
 graders:

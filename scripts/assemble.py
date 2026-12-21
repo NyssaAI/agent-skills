@@ -94,7 +94,7 @@ def skill_files() -> dict[str, bytes]:
             if not source.is_file():
                 continue
             relative = source.relative_to(ROOT)
-            if any(part in EXCLUDED_SKILL_PARTS for part in relative.parts) or source.suffix == ".pyc":
+            if any(part in EXCLUDED_SKILL_PARTS or part.endswith(".egg-info") for part in relative.parts) or source.suffix == ".pyc":
                 continue
             output[relative.as_posix()] = source.read_bytes()
     return output

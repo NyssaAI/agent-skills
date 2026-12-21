@@ -4,7 +4,7 @@ group: "00"
 status: completed
 ---
 
-# F-00.02 Assemble Staged Multi-Host harness-adapter Packages Outside Repository Root
+# F-00.02 Assemble Staged Multi-platform harness-adapter Packages Outside Repository Root
 
 ## Summary
 
@@ -16,7 +16,7 @@ Plugin maintainers shipping skills across eleven AI coding hosts need one determ
 
 ## Conceptual Context
 
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Synchronizes root host manifests and stages `portable`, `antigravity`, and `hermes` distributions in `.temp/dist/`.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Synchronizes root host manifests and stages `portable`, `antigravity`, and `hermes` distributions in `.temp/dist/`.
 
 ## Use Cases
 

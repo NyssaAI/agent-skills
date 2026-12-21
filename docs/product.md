@@ -56,7 +56,7 @@ Observable outcomes confirm that `agent-skills` is operating as designed.
 Canonical domain vocabulary lives in [GLOSSARY.md](GLOSSARY.md), visual/Web UI design tokens and page wireframes live in [DESIGN.md](design/DESIGN.md), and cross-feature domain models (`C-01` to `C-07`) live under `docs/concepts/`:
 
 - [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Three user-facing scopes (`Global`, `Project`, `Vault`), layered JSON settings, loopback Web Console architecture, and headless `--json` CLI parity.
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](concepts/c-02-multi-host-harness-adapter-packaging.md): Root manifest projection, staged `.temp/dist/` distributions, packaging conformance checks, and isolated host startup probes.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](concepts/c-02-multi-host-harness-adapter-packaging.md): Root manifest projection, staged `.temp/dist/` distributions, packaging conformance checks, and isolated host startup probes.
 - [C-03: Multi-Store Telemetry Fan-Out, Host Hook Wiring & Transcript Backfill](concepts/c-03-opt-in-session-and-opentelemetry-telemetry.md): Encrypted multi-sink custody (`Langfuse`, `PostHog`, `OTLP`), cross-host hook installation, live connectivity validation, feature-path event mapping, and watermarked transcript backfill.
 - [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](concepts/c-04-non-destructive-file-operations-and-link-repair.md): Collision-safe moves, copies, renames, and archives with SHA-256 verification, `.temp/` journals, and UUID-preserving link repair.
 - [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Deterministic `0-inbox/` filing, canonical `4-archives/` placement, automatic L0/L1 `Map of Content (MOC)` indexing, and work-record preservation.
@@ -67,6 +67,9 @@ Canonical domain vocabulary lives in [GLOSSARY.md](GLOSSARY.md), visual/Web UI d
 
 The feature progress table, checklist summary, feature guides, and Web Console actor use cases live in [features.md](features.md) and [features/](features/).
 
-## Tech Stack
+## Architecture & Runtime Constraints
 
-Runtime, local loopback Web UI server, package management, multi-store telemetry, and verification tooling choices live in [tech-stack.md](tech-stack.md).
+- **Python 3.12+ Stdlib-First Engine**: Core CLIs (`src/setup_doctor/`, `src/package_manager/`, `src/file_operations/`, `src/manage_vault/`, `src/writing_voice/`, `src/telemetry/`, `src/host_doctor/`), lifecycle `hooks/`, and maintainer scripts (`scripts/assemble.py`, `scripts/validate.py`) run on stock Python 3.12+ across Windows, macOS, and Linux with zero mandatory third-party runtime packages, Node.js builds, or C extensions.
+- **Local Loopback Web Console (`127.0.0.1`)**: Served via `http.server.ThreadingHTTPServer` on an ephemeral loopback port, protected by a per-launch `X-Nyssa-Token` CSRF header, and backed by the same typed JSON view models serialized by headless `--json` subcommands.
+- **Secret Custody & Multi-Store Telemetry**: Credentials seal under `~/.nyssa-ai/` using FormatVersion 2 AES-256-GCM encryption; telemetry fans out via stdlib HTTP to Langfuse OTLP/HTTP, PostHog Batch/Capture, and generic OTLP/HTTP endpoints.
+- **Licensing**: Distributed under the Apache License 2.0 (`LICENSE`).

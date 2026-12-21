@@ -24,10 +24,10 @@ from manage_vault.validator import init_vault, main as vault_cli_main, validate_
 class ParaWorkflowsCliTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        (REPOSITORY / ".temp").mkdir(exist_ok=True)
+        (REPOSITORY / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp")
+        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp/tests")
         self.vault = Path(self._tmp.name) / "vault"
         init_vault(self.vault, today="2026-12-19")
 

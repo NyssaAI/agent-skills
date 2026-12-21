@@ -22,8 +22,8 @@ from writing_voice.profile_manager import (  # noqa: E402
 
 class WritingVoiceProfileAndDiffTests(unittest.TestCase):
     def setUp(self) -> None:
-        (ROOT / ".temp").mkdir(exist_ok=True)
-        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp")
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.fake_repo = self.sandbox / "repo"

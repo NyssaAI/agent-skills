@@ -16,7 +16,7 @@ Contributors modifying skills, references, or host descriptors need fast local a
 
 ## Conceptual Context
 
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Enforces directory allowlists, reference reachability, manifest parity, and Waza trigger specifications across all exported skills.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Enforces directory allowlists, reference reachability, manifest parity, and Waza trigger specifications across all exported skills.
 
 ## Use Cases
 

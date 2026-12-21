@@ -16,7 +16,7 @@ Users and agents need a fast headless diagnostic engine to confirm which coding 
 
 ## Conceptual Context
 
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Checks installed host registrations, `SessionStart` hook trust, and three-scope isolation outside `repo_root`.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Checks installed host registrations, `SessionStart` hook trust, and three-scope isolation outside `repo_root`.
 
 ## Use Cases
 

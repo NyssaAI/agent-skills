@@ -4,7 +4,7 @@ kind: domain-model
 status: active
 ---
 
-# C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification
+# C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification
 
 ## Summary
 
@@ -25,7 +25,7 @@ Projects one maintained source tree (`skills/`, `rules/`, `hooks/`, and `harness
 
 ## Participating Features
 
-- [F-00.02: Assemble Staged Multi-Host harness-adapter Packages Outside Repository Root](../features/f-00.02/feature.md): Synchronizes root host manifests and stages `portable`, `antigravity`, and `hermes` distributions in `.temp/dist/`.
+- [F-00.02: Assemble Staged Multi-platform harness-adapter Packages Outside Repository Root](../features/f-00.02/feature.md): Synchronizes root host manifests and stages `portable`, `antigravity`, and `hermes` distributions in `.temp/dist/`.
 - [F-00.03: Diagnose Installed harness-adapter Health Across Target Hosts](../features/f-00.03/feature.md): Checks installed host registrations, `SessionStart` hook trust, and three-scope isolation outside `repo_root`.
 - [F-00.04: Run Interactive Plugin Setup Wizard and Unified Doctor Web Console](../features/f-00.04/feature.md): Surfaces live multi-host drift diagnostics and one-click repairs in the Unified Doctor Web Console.
 - [F-07.01: Validate Plugin Packaging Conformance and Waza Trigger Precision](../features/f-07.01/feature.md): Enforces directory allowlists, reference reachability, manifest parity, and Waza trigger specifications across all exported skills.

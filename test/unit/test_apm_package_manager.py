@@ -28,10 +28,10 @@ from package_manager.skill_toggles import build_skills_viewmodel, set_skill_enab
 class ApmPackageManagerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        (REPOSITORY / ".temp").mkdir(exist_ok=True)
+        (REPOSITORY / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp")
+        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.fake_vault = self.sandbox / "vault"

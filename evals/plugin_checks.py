@@ -47,6 +47,7 @@ PERMITTED_ROOT_DIRECTORIES = frozenset({
     "evals",
     "test",
     "src",
+    "assets",
     "commands",
     ".github",
     ".temp",
@@ -73,28 +74,27 @@ PERMITTED_ROOT_DIRECTORIES = frozenset({
 PERMITTED_ROOT_FILES = frozenset({
     ".gitattributes",
     ".gitignore",
+    ".waza.yaml",
     "AGENTS.md",
     "CHANGELOG.md",
     "CLAUDE.md",
-    "GEMINI.md",
     "LICENSE",
     "README.md",
     "gemini-extension.json",
     "hooks.json",
     "plugin.json",
-    "tessl.json",
 })
 
-PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "__pycache__"})
+PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "validate_monorepo.py", "migrate.py", "__pycache__"})
 
-ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
+ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md"})
 ALLOWED_DOCS_DIRECTORIES = frozenset(
-    {"brainstorms", "concepts", "design", "diagrams", "features", "guides", "plans", "learnings", "specs"}
+    {"brainstorms", "concepts", "design", "features", "guides", "plans", "learnings"}
 )
 
 PERMITTED_EVALS_DIRECTORIES = frozenset({"waza", "scenarios", "verifiers", "reports", "__pycache__"})
 
-PERMITTED_TEST_SUBDIRECTORIES = frozenset({"unit", "use_case", "e2e", "__pycache__"})
+PERMITTED_TEST_SUBDIRECTORIES = frozenset({"unit", "use_case", "e2e", "fixtures", "__pycache__"})
 PERMITTED_TEST_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})
 TEST_FILE_PATTERNS = (
     re.compile(r"^test_.*\.py$"),

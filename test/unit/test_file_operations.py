@@ -23,8 +23,8 @@ from file_operations.link_repair import repair_markdown_links  # noqa: E402
 
 class FileOperationsAndLinkRepairTests(unittest.TestCase):
     def setUp(self) -> None:
-        (ROOT / ".temp").mkdir(exist_ok=True)
-        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp")
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.workspace = self.sandbox / "workspace"
         self.plugin_root = self.sandbox / "readonly-plugin"

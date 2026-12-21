@@ -1,6 +1,6 @@
 # Development Plan
 
-This document lists delivery steps in build order. [docs/features.md](../features.md) owns the user-facing feature catalog and functional groupings, [docs/design/DESIGN.md](../design/DESIGN.md) owns Web UI tokens and canonical four-tab wireframes, [docs/concepts/](../concepts/) owns domain models and cross-feature macro-flows (`C-01` to `C-07`), [docs/GLOSSARY.md](../GLOSSARY.md) records Ubiquitous Language, and [docs/tech-stack.md](../tech-stack.md) records technology context. This plan sequences all thirty features into dependency-ordered delivery steps with architectural rationale, boundary guardrails, and runnable verification checkpoints.
+This document lists delivery steps in build order. [docs/features.md](../features.md) owns the user-facing feature catalog and functional groupings, [docs/design/DESIGN.md](../design/DESIGN.md) owns Web UI tokens and canonical four-tab wireframes, [docs/concepts/](../concepts/) owns domain models and cross-feature macro-flows (`C-01` to `C-07`), [docs/GLOSSARY.md](../GLOSSARY.md) records Ubiquitous Language, and [docs/product.md](../product.md) records product scope and runtime constraints. This plan sequences all thirty features into dependency-ordered delivery steps with architectural rationale, boundary guardrails, and runnable verification checkpoints.
 
 ---
 

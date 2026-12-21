@@ -4,6 +4,7 @@
 
 - Renamed `para-vault` (`src/para_vault/`) to **`manage-vault`** (`src/manage_vault/`), democratizing `Vault Scope` (`vault_root`) as the user's primary user-files location backed by a declarative spanning-tree **Vault Folder Schema** (`vault-schema.schema.json`, `preset-para.json`, `preset-standard.json`) with universal lowercase `kebab-case` folders (`VAULT-FOLDER-CASE` warning + link-safe `fix-case`), `YYYY.MM.DD-<slug>` time-bound topic preference, universal MOCs (`moc` default `true`), universal archiving (`roles.archives`), and universal Ubiquitous Language glossary (`roles.glossary`, retiring "SKOS" terminology).
 - Registered shared `vaults` namespace (`~/.nyssa-ai/shared/vaults.json` envelope with 4-layer precedence `CLI` > `Project` > `Global` > `shipped preset`) in `config-manifest.json` while preserving `configurationDirectory` and `lockTimeoutMs`, upgraded `chat_renderer.py` to organized GFM Markdown tables, pruned zombie `skills/para-vault/` host projections, and renamed `FiveRootFinding` to `ScopeFinding`.
+- Aligned repository structure with Layouts `#3` through `#6`: folded `docs/tech-stack.md` runtime constraints into `docs/product.md`, retired root `GEMINI.md` and `tessl.json`, added root `.waza.yaml`, synchronized `evals/plugin_checks.py` allowlists, and routed test sandboxes into `.temp/tests/`.
 
 ## 0.8.3 - Per-plugin lifecycle hook toggles (`/#hooks` + `apm.py hooks`) and Antigravity multi-turn ROI spans
 

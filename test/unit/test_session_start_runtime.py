@@ -28,10 +28,10 @@ def _load_session_start():
 class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (REPOSITORY / ".temp").mkdir(exist_ok=True)
+        (REPOSITORY / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp")
+        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.fake_repo = self.sandbox / "repo"

@@ -33,7 +33,7 @@ def _load_session_start():
 class AssemblyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (ROOT / ".temp").mkdir(exist_ok=True)
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def test_repo_root_contains_no_self_loaded_or_retired_host_trees(self):
         for forbidden in (".agents", ".hermes", "artifacts", "adapters"):
@@ -187,7 +187,7 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(agy_manifest["repository"], identity["repository"])
 
     def test_private_state_and_scratch_cannot_enter_skill_package(self):
-        with tempfile.TemporaryDirectory(dir=ROOT / ".temp") as directory:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests") as directory:
             root = Path(directory)
             skill = root / "skills" / "sample"
             skill.mkdir(parents=True)
@@ -200,7 +200,7 @@ class AssemblyTests(unittest.TestCase):
                 self.assertEqual(assemble.skill_files(), {"skills/sample/SKILL.md": b"public"})
 
     def test_anchored_project_preserves_content_and_strips_rule_frontmatter(self):
-        with tempfile.TemporaryDirectory(dir=ROOT / ".temp") as directory:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests") as directory:
             root = Path(directory)
             agents = root / "AGENTS.md"
             agents.write_text(
@@ -257,7 +257,7 @@ class AssemblyTests(unittest.TestCase):
         )
         self.assertEqual(registered_sections, [("agent-skills.foundation", foundation, "after_memory", 4000)])
 
-        with tempfile.TemporaryDirectory(dir=ROOT / ".temp") as directory:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests") as directory:
             project = Path(directory)
             (project / ".git").mkdir()
             core = assemble.strip_frontmatter(assemble.CORE.read_text(encoding="utf-8"))
@@ -280,7 +280,7 @@ class AssemblyTests(unittest.TestCase):
             with self.subTest(forbidden=forbidden), self.assertRaises(ValueError):
                 assemble.validate_output_dir(forbidden)
 
-        with tempfile.TemporaryDirectory(dir=ROOT / ".temp") as directory:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests") as directory:
             staging = Path(directory) / "dist"
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(assemble.assemble(["write", "--output-dir", str(staging)]), 0)
@@ -292,7 +292,7 @@ class AssemblyTests(unittest.TestCase):
 
     def test_session_start_resolves_canonical_nyssa_ai_and_runtime_root_precedence(self):
         session_start = _load_session_start()
-        with tempfile.TemporaryDirectory(dir=ROOT / ".temp") as directory:
+        with tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests") as directory:
             sandbox = Path(directory)
             fake_home = sandbox / "home"
             fake_repo = sandbox / "repo"

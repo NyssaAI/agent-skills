@@ -25,7 +25,7 @@ This document catalogs `agent-skills` capabilities in plain, user-focused langua
 | **`C-nn`**<br>*(e.g. `C-01`)* | **Concept ID** | • **`nn` = Concept Number** (`01` to `99`): Sequential atomic domain model or cross-feature macro-flow. | `docs/concepts/c-nn-short-slug.md` |
 | **`F-gg.nn`**<br>*(e.g. `F-01.02`)* | **Feature ID** | • **`gg` = Feature Group** (`00` to `99`): Cohesive functional area clustering related features (`00` = Foundation).<br>• **`nn` = Feature Number** (`01` to `99`): Sequential feature within that Feature Group. | `docs/features/f-gg.nn/feature.md` |
 | **`UC-gg.nn.uu`**<br>*(e.g. `UC-01.03.01`)* | **Use Case ID** | • **`gg` = Feature Group** (`00` to `99`): Inherited from parent Feature.<br>• **`nn` = Feature Number** (`01` to `99`): Inherited from parent Feature.<br>• **`uu` = Use Case Number** (`01` to `99`): Sequential actor workflow and screen layout flow within `F-gg.nn`. | `docs/features/f-gg.nn/uc-gg.nn.uu-short-slug.md` |
-| **`DP-pp.ss`**<br>*(e.g. `DP-01.03`)* | **Development Plan Step ID** | • **`pp` = Phase** (`00` to `99`): Technical delivery stage in build order.<br>• **`ss` = Step** (`01` to `99`): Ordered unit of delivery work within Phase `pp` that completes target `UC-gg.nn.uu`s (or `F-gg.nn` fallback). | `docs/plans/development-plan.md` |
+| **`DP-pp.ss`**<br>*(e.g. `DP-01.03`)* | **Development Plan Step ID** | • **`pp` = Stage** (`00` to `99`): Technical delivery stage in build order.<br>• **`ss` = Step** (`01` to `99`): Ordered unit of delivery work within Stage `pp` that completes target `UC-gg.nn.uu`s (or `F-gg.nn` fallback). | `docs/plans/development-plan.md` |
 
 * **User-Focused Language:** Describe features in plain, outcome-focused language grounded in [GLOSSARY.md](GLOSSARY.md) and [DESIGN.md](design/DESIGN.md).
 * **Feature Naming:** Use Title Case phrases (3 to 13 words) starting with a concrete operational verb for one atomic capability. Avoid vague leading verbs, `A, B & C` grab-bag lists, plumbing jargon, 1 to 2 word stubs, and user-story clauses.
@@ -39,7 +39,7 @@ This document catalogs `agent-skills` capabilities in plain, user-focused langua
 ### Group 00: Three-Scope Foundation, Guided Setup & Plugin Doctor
 
 - [x] F-00.01: Resolve Three-Scope Paths and Layered Plugin Configuration
-- [x] F-00.02: Assemble Staged Multi-Host harness-adapter Packages Outside Repository Root
+- [x] F-00.02: Assemble Staged Multi-platform harness-adapter Packages Outside Repository Root
 - [x] F-00.03: Diagnose Installed harness-adapter Health Across Target Hosts
 - [x] F-00.04: Run Interactive Plugin Setup Wizard and Unified Doctor Web Console
 
@@ -113,9 +113,9 @@ This document catalogs `agent-skills` capabilities in plain, user-focused langua
 Separate personal defaults, project repositories, and PARA knowledge vaults across three user-facing scopes (**Global** `~/.nyssa-ai/`, **Project** `<repo_root>/.nyssa-ai/`, and **Vault** `vault_root`) with deep-merged JSON configuration from Global (`user_home`) to Project (`repo_root`).  
 [Feature Guide: Resolve Three-Scope Paths and Layered Plugin Configuration](features/f-00.01/feature.md)
 
-**F-00.02: Assemble Staged Multi-Host harness-adapter Packages Outside Repository Root**  
+**F-00.02: Assemble Staged Multi-platform harness-adapter Packages Outside Repository Root**  
 Synchronize tracked root host manifests from `plugin.json` and stage `portable`, `antigravity`, and `hermes` distributions in `.temp/dist/` without polluting `repo_root`.  
-[Feature Guide: Assemble Staged Multi-Host harness-adapter Packages Outside Repository Root](features/f-00.02/feature.md)
+[Feature Guide: Assemble Staged Multi-platform harness-adapter Packages Outside Repository Root](features/f-00.02/feature.md)
 
 **F-00.03: Diagnose Installed harness-adapter Health Across Target Hosts**  
 Inspect target host installations, `SessionStart` hook trust, and three-scope storage boundaries across supported AI coding platforms with actionable repair guidance.  

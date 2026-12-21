@@ -18,8 +18,8 @@ from manage_vault.validator import init_vault, validate_vault  # noqa: E402
 
 class ParaVaultFrontmatterAndLinkTests(unittest.TestCase):
     def setUp(self) -> None:
-        (ROOT / ".temp").mkdir(exist_ok=True)
-        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp")
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests")
         self.vault = Path(self._tmp.name) / "vault"
         init_vault(self.vault, seed_indexes=True, today="2026.12.19")
 

@@ -18,8 +18,8 @@ from host_doctor.startup_probe import run_headless_host_probes, stage_host_sandb
 
 class StartupProbeTests(unittest.TestCase):
     def setUp(self) -> None:
-        (ROOT / ".temp").mkdir(exist_ok=True)
-        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp")
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.dist_dir = self.sandbox / "dist"
         for bundle in ("portable", "antigravity", "hermes"):

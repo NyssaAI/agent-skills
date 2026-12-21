@@ -17,7 +17,7 @@ Human builders onboarding or troubleshooting `agent-skills` across multiple codi
 ## Conceptual Context
 
 - [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Serves Tab 1 (`Unified Doctor Dashboard`) and Tab 2 (`Guided Setup Wizard`) in a local loopback browser app alongside headless `--json` setup and repair commands.
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Surfaces live multi-host drift diagnostics and one-click repairs in the Unified Doctor Web Console.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Surfaces live multi-host drift diagnostics and one-click repairs in the Unified Doctor Web Console.
 - [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md): Embeds live `APM` host drift status and links directly into Tab 3 (`APM Packages`).
 
 ## Use Cases

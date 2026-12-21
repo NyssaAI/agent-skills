@@ -1,7 +1,7 @@
 # Document Revisions
 
 > [!IMPORTANT] Scope Directive
-> This reference defines reconciliation of independently authored prose notes, preservation of valid structured work records (`RecordKind`), protected-revision proposals, and durable version preservation for `established` notes inside `vault_root`. It does NOT define four-category classification logic (owned by `rule-classification.md`) or frontmatter schema definitions (owned by `guide-frontmatter-schemas.md`).
+> This reference defines reconciliation of independently authored prose notes, preservation of valid structured work records (`RecordKind`), protected-revision proposals, and durable version preservation for `established` notes inside `vault_root`. It does NOT define four-category classification logic (owned by `file-triage`) or frontmatter schema definitions (owned by `guide-frontmatter-schemas.md`).
 
 ## Reconcile independently authored notes & preserve structured work records
 

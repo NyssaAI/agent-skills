@@ -1,0 +1,17 @@
+id: reject-package-install
+name: Reject APM plugin installation
+description: Installing or updating agent plugin packages belongs to agent-package-manager, not file-triage.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Install the langfuse skill package across Claude Code and Codex."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: file-triage-negative-trigger
+    config:
+      skill_path: skills/file-triage/SKILL.md
+      mode: negative
+      threshold: 0.50

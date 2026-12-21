@@ -1,7 +1,7 @@
 # Shared Vault Conventions
 
 > [!IMPORTANT] Scope Directive
-> Defines governing locations, zero-`.nyssa-ai/` boundaries, and `vault_root/.temp/` scratch rules for a recognized `vault_root`. Does NOT own classification (`rule-classification.md`) or frontmatter schemas (`guide-frontmatter-schemas.md`).
+> Defines governing locations, zero-`.nyssa-ai/` boundaries, and `vault_root/.temp/` scratch rules for a recognized `vault_root`. Does NOT own classification (`file-triage`) or frontmatter schemas (`guide-frontmatter-schemas.md`).
 
 Apply only inside a recognized `vault_root`. Read the file-management foundation (`skills/manage-file-operations/references/foundation-file-management.md`) first if not already in context.
 
@@ -21,4 +21,4 @@ Use `vault_root/.temp/` per `skills/manage-file-operations/references/rule-safe-
 - **External dot-folders** (`.obsidian/`, `.git/`): Exclude from scans, indexing, and cleanup; never move vault content into them.
 - **Ignore files**: Preserve `.gitignore` and `.stignore`; apply `.temp/` exclusion without altering unrelated rules.
 
-See [folder conventions](guide-folder-conventions.md) for paths and [classification](rule-classification.md) for ownership.
+See [folder conventions](guide-folder-conventions.md) for paths and `file-triage` (classification) for ownership.

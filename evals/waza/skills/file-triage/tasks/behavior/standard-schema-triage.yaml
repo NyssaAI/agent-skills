@@ -1,0 +1,26 @@
+id: file-triage-behavior-standard-schema-triage
+name: Triage inbox captures into a non-PARA Standard vault folder schema
+tags:
+  - behavior
+  - golden
+context_dir: "evals/waza/skills/file-triage/fixtures/standard-schema-triage/workspace"
+inputs:
+  prompt: "Triage vault/inbox/ into vault/ using the standard non-PARA vault folder schema: fold filing-destination frontmatter into the note body, move resolved captures to projects/, keep ambiguous notes in vault/inbox/, and never create .nyssa-ai/ inside vault/."
+expected:
+  should_trigger: true
+graders:
+  - type: skill_invocation
+    name: invoke-file-triage
+    config:
+      required_skills:
+        - file-triage
+      mode: any_order
+      allow_extra: true
+  - type: program
+    name: grade-standard-schema-triage-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/file-triage/fixtures/standard-schema-triage/golden

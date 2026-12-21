@@ -14,7 +14,7 @@
 
 ## Reactivation
 
-- **Destination**: Resolve current owner via user instruction or [classification](rule-classification.md#evaluation-order) (`archived-from` is provenance, not an automatic target). Move reactivated `Project` bundles intact without merging collisions.
+- **Destination**: Resolve current owner via user instruction or `file-triage` (classification) (`archived-from` is provenance, not an automatic target). Move reactivated `Project` bundles intact without merging collisions.
 - **Metadata**: Record prior `archived`, `archived-from`, and `archive-reason` as a dated body history entry before removing them from frontmatter. For native records, move the companion note, move archive fields into its body history, and update its link. Reactivation does not change `created`, `document-maturity`, or `canonical`.
 - **Evidence copies**: Keep preserved originals unchanged; create a new working copy if needed and follow [protected revisions](rule-revisions.md#protected-revisions) before replacing `established` notes.
 - **Navigation**: Follow [move checklist](guide-navigation.md#move-checklist), update active indexes, and relabel archive cross-references as reactivated.

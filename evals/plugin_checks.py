@@ -83,6 +83,7 @@ PERMITTED_ROOT_FILES = frozenset({
     "gemini-extension.json",
     "hooks.json",
     "plugin.json",
+    "pyproject.toml",
 })
 
 PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "validate_monorepo.py", "migrate.py", "__pycache__"})
@@ -576,7 +577,7 @@ def validate_plugin(repository: Path) -> dict:
     skills = sorted((repository / "skills").glob("*/SKILL.md"))
     skill_names = {path.parent.name for path in skills}
     checks += 1
-    expected_skills = {"manage-file-operations", "manage-vault", "write-like-me"}
+    expected_skills = {"file-triage", "manage-file-operations", "manage-vault", "write-like-me"}
     if not expected_skills.issubset(skill_names):
         missing = sorted(expected_skills - skill_names)
         findings.append(f"Missing canonical skills: {missing}")

@@ -63,6 +63,7 @@ def source_inventory() -> dict[str, str]:
         ROOT / name
         for name in (
             "plugin.json",
+            "pyproject.toml",
             "gemini-extension.json",
             "hooks.json",
             ".waza.yaml",

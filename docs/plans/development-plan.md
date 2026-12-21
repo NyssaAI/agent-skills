@@ -35,7 +35,7 @@ This document lists delivery steps in build order. [docs/features.md](../feature
     - Gotchas: Never overwrite distinct destination bytes, keep `.temp/` staging isolated, and carry forward prose `Document Maturity`.
     - Verify: Run `python evals/run.py validate`.
 
-- [x] DP-00.04: Deliver operational `0-inbox/` classification rules into single working `PARA Category` destinations in `skills/manage-vault/references/workflow-file.md` ([F-03.01](../features/f-03.01/feature.md)) `order -- after: DP-00.01, DP-00.03`
+- [x] DP-00.04: Deliver operational `0-inbox/` classification rules into single working `PARA Category` destinations (now owned by `file-triage` under `skills/file-triage/`) ([F-03.01](../features/f-03.01/feature.md)) `order -- after: DP-00.01, DP-00.03`
     - Rationale: Defines the decision order (`1-projects/` through `4-archives/`) and ambiguity rules without creating shadow `0-inbox/archive/` duplicates.
     - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md).
     - Gotchas: Never classify by file age, format, or `Document Maturity`; keep ambiguous items in `0-inbox/`.
@@ -142,7 +142,7 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 ### Phase 05: Automated PARA Inbox Filing, Canonical Archiving & MOC Indexing
 
 - [x] DP-05.01: Build deterministic `0-inbox/` filing runner (`src/manage_vault/inbox_filer.py` and `manage-vault` CLI `file-inbox`) folding `filing-hint` and `context` into note bodies, holding ambiguous captures in `0-inbox/`, and routing resolved captures via hash-verified moves ([F-03.02](../features/f-03.02/feature.md)) `order -- after: DP-00.04, DP-02.01, DP-02.02`
-    - Rationale: Automates `workflow-file.md` deterministically without creating `0-inbox/archive/` shadow duplicates or unapproved `Task` records.
+    - Rationale: Automates inbox triage deterministically via `file-triage` without creating `0-inbox/archive/` shadow duplicates or unapproved `Task` records.
     - Concepts: Implements Stage 1 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md) and [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md).
     - Gotchas: Never promote `Document Maturity` or `canonical` authority during inbox filing, never auto-author `Task` records, and keep unresolved captures untouched in `0-inbox/`.
     - Verify: Run `pytest test/unit/test_para_workflows_cli.py` and `mypy --strict src/manage_vault`.

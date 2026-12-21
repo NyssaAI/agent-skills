@@ -1,7 +1,7 @@
 # Workflow: Maintain Vault Navigation
 
 > [!IMPORTANT] Scope Directive
-> This workflow handles reviewing and repairing `vault_root` indexes, `project-index.md` files, `Daily Plan` task links, registers, and wikilinks. It does NOT own creating, curating, or pruning Maps of Content (owned by `workflow-mocs.md`), reorganizing vault content (owned by `workflow-file.md`), executing file renames/moves (owned by `manage-file-operations`), or revising note authority (owned by `workflow-reconcile.md`).
+> This workflow handles reviewing and repairing `vault_root` indexes, `project-index.md` files, `Daily Plan` task links, registers, and wikilinks. It does NOT own creating, curating, or pruning Maps of Content (owned by `workflow-mocs.md`), reorganizing vault content (owned by `file-triage`), executing file renames/moves (owned by `manage-file-operations`), or revising note authority (owned by `workflow-reconcile.md`).
 
 Review or repair the requested collection's navigation in `vault_root` without reorganizing its contents.
 

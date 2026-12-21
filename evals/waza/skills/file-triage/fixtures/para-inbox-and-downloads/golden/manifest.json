@@ -1,0 +1,17 @@
+{
+  "exact_files": [
+    "vault/1-projects/2026.12.01-alpha-launch/launch-update.md",
+    "vault/2-areas/email/2026.12.18/q4-budget.eml",
+    "vault/0-inbox/ambiguous-note.md"
+  ],
+  "must_not_exist": [
+    "vault/0-inbox/launch-update.md",
+    "downloads/q4-budget.eml",
+    "vault/.nyssa-ai",
+    ".agents"
+  ],
+  "remove_from_seed_for_self_test": [
+    "vault/0-inbox/launch-update.md",
+    "downloads/q4-budget.eml"
+  ]
+}

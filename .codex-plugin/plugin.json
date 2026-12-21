@@ -1,6 +1,6 @@
 {
   "name": "agent-skills",
-  "version": "0.8.3",
+  "version": "0.9.0",
   "description": "Foundational skills and conventions for Jeremy and NyssaAI's AI agents.",
   "author": {
     "name": "NyssaAI"

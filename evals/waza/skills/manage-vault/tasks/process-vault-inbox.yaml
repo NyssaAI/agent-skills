@@ -1,17 +1,17 @@
 id: process-vault-inbox
-name: Trigger manage-vault to process and triage vault inbox notes
-description: Processing a vault inbox and classifying notes across Projects, Areas, and Resources belongs to manage-vault.
+name: Reject inbox triage in favor of file-triage
+description: Unclassified inbox triage belongs to file-triage, not manage-vault.
 tags:
   - trigger
-  - positive
+  - negative
 inputs:
-  prompt: "Please process vault inbox and triage these fleeting notes into Projects, Areas, and Resources."
+  prompt: "Please triage my Downloads drop folder and classify unsorted inbox notes."
 expected:
-  should_trigger: true
+  should_trigger: false
 graders:
   - type: trigger
-    name: manage-vault-positive-trigger
+    name: manage-vault-negative-trigger
     config:
       skill_path: skills/manage-vault/SKILL.md
-      mode: positive
+      mode: negative
       threshold: 0.50

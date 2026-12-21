@@ -1,11 +1,11 @@
 id: file-para-capture
-name: Trigger manage-vault to file a capture note into a PARA project
-description: Classifying and filing a capture note into an active PARA Project belongs to manage-vault.
+name: Trigger manage-vault to reconcile notes and sync MOCs
+description: Reconciling vault documents, repairing kebab-case folders, and updating MOCs belongs to manage-vault.
 tags:
   - trigger
   - positive
 inputs:
-  prompt: "File this note into PARA under my active Project for product launch and organize my PARA vault."
+  prompt: "Reconcile vault documents, fix non-kebab-case folders, and create or prune MOCs in my vault."
 expected:
   should_trigger: true
 graders:

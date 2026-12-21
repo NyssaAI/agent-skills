@@ -1,0 +1,17 @@
+id: reject-explicit-move
+name: Reject explicit-destination file move
+description: Moving a file to a known destination belongs to manage-file-operations, not file-triage.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Move src/old_name.py to src/new_name.py and repair relative imports."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: file-triage-negative-trigger
+    config:
+      skill_path: skills/file-triage/SKILL.md
+      mode: negative
+      threshold: 0.50

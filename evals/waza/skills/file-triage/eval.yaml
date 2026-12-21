@@ -1,0 +1,18 @@
+name: file-triage-eval
+description: Fast local trigger checks for the file-triage skill.
+skill: file-triage
+schemaVersion: "1.4"
+version: "0.9.0"
+config:
+  trials_per_task: 1
+  timeout_seconds: 10
+  parallel: false
+  executor: mock
+  model: mock
+metrics:
+  - name: trigger_quality
+    weight: 1.0
+    threshold: 1.0
+    description: Does file-triage trigger for inbox triage, drop-folder sorting, single-file classification, and source-record routing without capturing explicit-destination moves, vault archiving, or writing-voice drafting?
+tasks:
+  - "tasks/*.yaml"

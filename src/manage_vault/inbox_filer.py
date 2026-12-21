@@ -1,4 +1,4 @@
-"""Responsibility: Deterministically file 0-inbox captures into resolved PARA destinations via hash-verified moves while holding ambiguous items.
+"""Responsibility: Thin compatibility delegate routing 0-inbox captures through file_triage and explicit route maps.
 Public interface:
 +-- InboxFilingOutcome
 +-- InboxFilingReport
@@ -10,10 +10,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-import re
 
 from file_operations.executor import execute_file_operations
-from manage_vault.frontmatter_rules import parse_markdown_frontmatter
 from manage_vault.vault_schema import (
     VaultLayout,
     detect_vault_preset,
@@ -22,14 +20,10 @@ from manage_vault.vault_schema import (
     resolve_role_path,
 )
 
-_INBOX_INTENT_KEYS = ("filing-hint", "filing-destination", "context")
-_ACTION_LINE_RE = re.compile(r"^\s*(?:-\s*\[\s*\]\s+.+|(?:TODO|Action):\s*.+)$", re.I | re.M)
-_FM_BLOCK_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---(?:\r?\n|\Z)", re.S)
-
 
 @dataclass(frozen=True)
 class InboxFilingOutcome:
-    """Filing outcome for a single 0-inbox item."""
+    """Filing outcome for a single inbox item."""
 
     source: str
     status: str
@@ -40,7 +34,7 @@ class InboxFilingOutcome:
 
 @dataclass(frozen=True)
 class InboxFilingReport:
-    """Batch report for deterministic 0-inbox filing."""
+    """Batch report for deterministic inbox filing."""
 
     vault_root: str
     dry_run: bool
@@ -50,12 +44,7 @@ class InboxFilingReport:
     journal_path: str | None = None
 
 
-def _extract_candidate_actions(body: str) -> tuple[str, ...]:
-    matches = [m.group(0).strip() for m in _ACTION_LINE_RE.finditer(body)]
-    return tuple(dict.fromkeys(matches))
-
-
-def _resolve_target_folder(vault_root: Path, hint: str, layout: VaultLayout) -> Path | None:
+def _resolve_explicit_route(vault_root: Path, hint: str, layout: VaultLayout) -> Path | None:
     cleaned = hint.strip().strip("/").replace("\\", "/")
     if not cleaned:
         return None
@@ -71,52 +60,16 @@ def _resolve_target_folder(vault_root: Path, hint: str, layout: VaultLayout) -> 
         rel = direct.relative_to(vault_root.resolve()).as_posix()
     except ValueError:
         return None
-
     if any(rel == pref or rel.startswith(f"{pref}/") for pref in valid_prefixes):
-        if direct.suffix.lower() == ".md":
-            return direct
         return direct
-
     archives_rel = resolve_role_path(layout, "archives") or ""
     search_prefixes = tuple(p for p in valid_prefixes if p != archives_rel)
-    candidates: list[Path] = []
-    for pref in search_prefixes:
-        candidate = vault_root / pref / cleaned
-        if candidate.is_dir():
-            candidates.append(candidate.resolve())
-    if len(candidates) == 1:
-        return candidates[0]
-    return None
-
-
-def _fold_inbox_fields_into_markdown(raw_text: str) -> tuple[str, dict[str, str] | None, str]:
-    fm, body = parse_markdown_frontmatter(raw_text)
-    if fm is None:
-        return raw_text, None, body
-
-    notes_to_fold: list[str] = []
-    if fm.get("filing-hint"):
-        notes_to_fold.append(f"- **Filing hint**: {fm['filing-hint']}")
-    if fm.get("context"):
-        notes_to_fold.append(f"- **Capture context**: {fm['context']}")
-
-    match = _FM_BLOCK_RE.match(raw_text)
-    if not match:
-        return raw_text, fm, body
-
-    kept_lines: list[str] = []
-    for line in match.group(1).splitlines():
-        if ":" in line and line.split(":", 1)[0].strip() in _INBOX_INTENT_KEYS:
-            continue
-        kept_lines.append(line)
-
-    updated_body = body
-    if notes_to_fold:
-        context_section = "\n\n## Capture Context\n\n" + "\n".join(notes_to_fold) + "\n"
-        updated_body = body.rstrip() + context_section
-
-    rebuilt = "---\n" + "\n".join(kept_lines) + "\n---\n\n" + updated_body.lstrip("\r\n")
-    return rebuilt, fm, updated_body
+    matches = [
+        (vault_root / pref / cleaned).resolve()
+        for pref in search_prefixes
+        if (vault_root / pref / cleaned).is_dir()
+    ]
+    return matches[0] if len(matches) == 1 else None
 
 
 def file_inbox(
@@ -126,10 +79,13 @@ def file_inbox(
     routes: Mapping[str, str] | None = None,
     layout: VaultLayout | None = None,
 ) -> InboxFilingReport:
-    """Route resolved inbox captures into single active vault homes without shadow archives."""
+    """Route resolved inbox captures into single active vault homes via file_triage scoring."""
+    from file_triage.executor import _fold_inbox_fields
+    from file_triage.scorer import extract_file_signals, score_candidates
+
     resolved_root = vault_root.resolve()
     active_layout = layout or load_preset_layout(detect_vault_preset(resolved_root))
-    inbox_rel = resolve_role_path(active_layout, "inbox") or "inbox"
+    inbox_rel = resolve_role_path(active_layout, "inbox") or "0-inbox"
     inbox_dir = resolved_root / inbox_rel
     if not inbox_dir.is_dir():
         return InboxFilingReport(str(resolved_root), dry_run, 0, 0, (), None)
@@ -144,18 +100,19 @@ def file_inbox(
         if entry.name.startswith(".") or not entry.is_file():
             continue
         rel_src = entry.relative_to(resolved_root).as_posix()
+        signals = extract_file_signals(entry, resolved_root)
         is_md = entry.suffix.lower() == ".md"
         raw_text = entry.read_text(encoding="utf-8", errors="ignore") if is_md else ""
-        rewritten_text, fm, body_text = (
-            _fold_inbox_fields_into_markdown(raw_text) if is_md else ("", None, "")
-        )
-        actions = _extract_candidate_actions(body_text) if is_md else ()
+        rewritten_text = _fold_inbox_fields(raw_text) if is_md else ""
 
-        route_hint = active_routes.get(entry.name) or active_routes.get(rel_src) or ""
-        if not route_hint and fm is not None:
-            route_hint = fm.get("filing-destination", "") or fm.get("filing-hint", "")
+        route_hint = active_routes.get(entry.name) or active_routes.get(rel_src) or signals.filing_hint or ""
+        target_loc = _resolve_explicit_route(resolved_root, route_hint, active_layout) if route_hint else None
+        if target_loc is None and not route_hint:
+            cands = score_candidates(signals, active_layout, resolved_root)
+            if cands and cands[0].score >= 70:
+                target_loc = (resolved_root / cands[0].relative_dir).resolve()
+                route_hint = cands[0].relative_dir
 
-        target_loc = _resolve_target_folder(resolved_root, route_hint, active_layout) if route_hint else None
         if target_loc is None:
             outcomes.append(
                 InboxFilingOutcome(
@@ -163,16 +120,20 @@ def file_inbox(
                     status="held",
                     destination=None,
                     reason=f"Ambiguous or missing destination; held in {inbox_rel}/ without archiving.",
-                    candidate_actions=actions,
+                    candidate_actions=signals.candidate_actions,
                 )
             )
             continue
 
-        dst_file = target_loc if target_loc.suffix.lower() == entry.suffix.lower() and target_loc.suffix else target_loc / entry.name
+        dst_file = (
+            target_loc
+            if target_loc.suffix.lower() == entry.suffix.lower() and target_loc.suffix
+            else target_loc / entry.name
+        )
         if is_md and rewritten_text != raw_text:
             pending_rewrites[entry] = rewritten_text
         move_pairs.append((entry, dst_file))
-        planned_outcomes.append((entry, dst_file, actions, route_hint))
+        planned_outcomes.append((entry, dst_file, signals.candidate_actions, route_hint))
 
     journal_path: str | None = None
     if move_pairs:

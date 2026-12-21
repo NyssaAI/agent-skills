@@ -1,7 +1,7 @@
 # Workflow: Reconcile Vault Documents
 
 > [!IMPORTANT] Scope Directive
-> This workflow handles reconciling overlapping or conflicting prose notes in `vault_root`, proposing substantive revisions, and applying approved revisions while preserving document history, canonical authority, and structured work records (`RecordKind`). It does NOT own filing new captures (owned by `workflow-file.md`), general file operations (owned by `manage-file-operations`), or archiving completed projects (owned by `workflow-archive.md`).
+> This workflow handles reconciling overlapping or conflicting prose notes in `vault_root`, proposing substantive revisions, and applying approved revisions while preserving document history, canonical authority, and structured work records (`RecordKind`). It does NOT own filing new captures (owned by `file-triage`), general file operations (owned by `manage-file-operations`), or archiving completed projects (owned by `workflow-archive.md`).
 
 Revise or reconcile the named documents in `vault_root` within the requested purpose and approval scope.
 

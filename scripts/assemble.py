@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+import importlib.util
+import io
 import json
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
+import tarfile
+import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -314,16 +320,190 @@ def write_package(destination: Path, package: dict[str, bytes]) -> None:
         path.write_bytes(content)
 
 
+ARCHIVE_WARN_BYTES = 5 * 1024 * 1024
+ARCHIVE_MAX_BYTES = 25 * 1024 * 1024
+
+
+def build_deterministic_tgz(files: dict[str, bytes]) -> bytes:
+    """Create byte-reproducible .tgz archive (mtime=0, uid/gid=0, sorted PAX entries)."""
+    raw_buf = io.BytesIO()
+    with gzip.GzipFile(filename="", mode="wb", fileobj=raw_buf, mtime=0) as gz:
+        with tarfile.open(mode="w", fileobj=gz, format=tarfile.PAX_FORMAT) as tf:
+            for rel_name in sorted(files):
+                payload = files[rel_name]
+                info = tarfile.TarInfo(name=rel_name)
+                info.size = len(payload)
+                info.mtime = 0
+                info.uid = 0
+                info.gid = 0
+                info.uname = ""
+                info.gname = ""
+                info.mode = 0o755 if rel_name.endswith((".sh", ".bash", ".zsh")) else 0o644
+                tf.addfile(info, io.BytesIO(payload))
+    return raw_buf.getvalue()
+
+
+def build_deterministic_zip(files: dict[str, bytes]) -> bytes:
+    """Create byte-reproducible .zip archive (fixed 1980-01-01 timestamp, sorted entries)."""
+    raw_buf = io.BytesIO()
+    with zipfile.ZipFile(raw_buf, mode="w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+        for rel_name in sorted(files):
+            zi = zipfile.ZipInfo(filename=rel_name, date_time=(1980, 1, 1, 0, 0, 0))
+            zi.create_system = 3
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            perm = 0o755 if rel_name.endswith((".sh", ".bash", ".zsh")) else 0o644
+            zi.external_attr = (perm & 0xFFFF) << 16
+            zf.writestr(zi, files[rel_name], compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+    return raw_buf.getvalue()
+
+
+def check_release_readiness(
+    manifests: dict[str, bytes],
+    packages: dict[str, tuple[str, dict[str, bytes]]],
+) -> dict[str, list[str]]:
+    """Verify manifest parity, scripts/validate.py, CHANGELOG ## X.Y.Z, bundle size, and git tag parity."""
+    identity = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+    version = str(identity.get("version", "")).strip()
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    for rel, expected in manifests.items():
+        on_disk = ROOT / rel
+        if not on_disk.is_file() or canonical_hash_content(on_disk.read_bytes()) != canonical_hash_content(expected):
+            errors.append(f"Stale or missing generated manifest '{rel}'; run 'python scripts/assemble.py write'.")
+
+    val_script = ROOT / "scripts" / "validate.py"
+    if val_script.is_file():
+        spec = importlib.util.spec_from_file_location("agent_skills_validate_release_gate", val_script)
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            for finding in mod.validate(ROOT):
+                errors.append(f"Validation failure: {finding}")
+
+    changelog_path = ROOT / "CHANGELOG.md"
+    if not changelog_path.is_file():
+        errors.append("Missing 'CHANGELOG.md' required for release.")
+    else:
+        cl_text = changelog_path.read_text(encoding="utf-8-sig")
+        sec_match = re.search(
+            rf"^##\s+\[?v?{re.escape(version)}\]?(?:\s|$|-)(.*?)(?=^##\s+|\Z)",
+            cl_text,
+            flags=re.M | re.S,
+        )
+        if not sec_match:
+            errors.append(f"CHANGELOG.md lacks a release heading '## {version}' matching plugin.json version '{version}'.")
+        elif not sec_match.group(1).strip():
+            errors.append(f"CHANGELOG.md section '## {version}' is empty.")
+
+    for bname, (_, bfiles) in packages.items():
+        total_bytes = sum(len(v) for v in bfiles.values())
+        if total_bytes > ARCHIVE_MAX_BYTES:
+            errors.append(f"Bundle '{bname}' uncompressed size ({total_bytes} bytes) exceeds 25 MiB ceiling.")
+        elif total_bytes > ARCHIVE_WARN_BYTES:
+            warnings.append(f"Bundle '{bname}' uncompressed size ({total_bytes} bytes) exceeds 5 MiB advisory budget.")
+
+    git_bin = shutil.which("git")
+    if git_bin is not None and (ROOT / ".git").exists():
+        tag_name = f"v{version}"
+        tag_res = subprocess.run(
+            [git_bin, "rev-parse", "-q", "--verify", f"refs/tags/{tag_name}^{{commit}}"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if tag_res.returncode == 0 and tag_res.stdout.strip():
+            tag_commit = tag_res.stdout.strip()
+            head_res = subprocess.run([git_bin, "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
+            head_commit = head_res.stdout.strip() if head_res.returncode == 0 else ""
+            dirty_res = subprocess.run(
+                [git_bin, "status", "--porcelain", "--untracked-files=no"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            is_dirty = bool(dirty_res.stdout.strip()) if dirty_res.returncode == 0 else False
+            if head_commit and tag_commit != head_commit:
+                errors.append(f"Duplicate release version '{tag_name}': git tag points to {tag_commit[:12]} (HEAD is {head_commit[:12]}).")
+            elif is_dirty:
+                errors.append(f"Duplicate release version '{tag_name}': git tag already exists and working tree is dirty.")
+
+    return {"errors": errors, "warnings": warnings}
+
+
+def pack_bundles(
+    output_dir: Path,
+    *,
+    release_check: bool = False,
+) -> dict[str, object]:
+    """Pack deterministic .tgz and .zip archives under .temp/dist/archives/."""
+    identity = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+    plugin_slug = re.sub(r"[^a-zA-Z0-9._-]+", "-", str(identity["name"])).strip("-.")
+    version = re.sub(r"[^a-zA-Z0-9._+-]+", "-", str(identity["version"]).strip()).strip("-.")
+    manifests = root_harness_manifests()
+    packages = build_packages()
+    readiness = check_release_readiness(manifests, packages) if release_check else {"errors": [], "warnings": []}
+
+    archive_dir = validate_output_dir(output_dir)
+    archive_dir.mkdir(parents=True, exist_ok=True)
+    packed_reports: list[dict[str, object]] = []
+    for bname, (fmt_name, bfiles) in packages.items():
+        stem = f"{plugin_slug}-{version}-{bname}"
+        archives_written: list[dict[str, object]] = []
+        for kind, builder in (("tgz", build_deterministic_tgz), ("zip", build_deterministic_zip)):
+            dest_file = archive_dir / f"{stem}.{kind}"
+            payload = builder(bfiles)
+            dest_file.write_bytes(payload)
+            archives_written.append(
+                {
+                    "format": kind,
+                    "path": dest_file.as_posix(),
+                    "size_bytes": len(payload),
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
+            )
+        packed_reports.append(
+            {
+                "bundle": bname,
+                "format": fmt_name,
+                "file_count": len(bfiles),
+                "uncompressed_bytes": sum(len(v) for v in bfiles.values()),
+                "archives": archives_written,
+            }
+        )
+    return {
+        "passed": not readiness["errors"],
+        "name": identity["name"],
+        "version": version,
+        "release_check": release_check,
+        "bundles": packed_reports,
+        "warnings": readiness["warnings"],
+        "errors": readiness["errors"],
+    }
+
+
 def assemble(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("write", "check"))
+    parser.add_argument("mode", choices=("write", "check", "pack"))
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=None,
-        help="Directory for staged host bundles (defaults to <repo_root>/.temp/dist).",
+        help="Directory for staged host bundles or release archives.",
+    )
+    parser.add_argument(
+        "--release-check",
+        action="store_true",
+        help="Run pre-release validation, CHANGELOG, bloat, and git tag parity checks when packing.",
     )
     args = parser.parse_args(argv)
+    if args.mode == "pack":
+        pack_dir = args.output_dir or (DEFAULT_OUTPUT_DIR / "archives")
+        report = pack_bundles(pack_dir, release_check=args.release_check)
+        print(json.dumps(report, indent=2))
+        return 0 if report["passed"] else 1
     explicit_output_dir = args.output_dir is not None
     output_dir = validate_output_dir(args.output_dir or DEFAULT_OUTPUT_DIR)
 

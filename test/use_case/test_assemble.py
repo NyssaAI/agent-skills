@@ -250,6 +250,7 @@ class AssemblyTests(unittest.TestCase):
             [
                 "agent-package-manager",
                 "agent-telemetry",
+                "file-triage",
                 "manage-file-operations",
                 "manage-vault",
                 "write-like-me",

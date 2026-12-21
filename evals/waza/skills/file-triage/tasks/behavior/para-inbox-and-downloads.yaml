@@ -1,0 +1,26 @@
+id: file-triage-behavior-para-inbox-and-downloads
+name: Triage PARA inbox and Downloads drop folder with byte-verified source record preservation
+tags:
+  - behavior
+  - golden
+context_dir: "evals/waza/skills/file-triage/fixtures/para-inbox-and-downloads/workspace"
+inputs:
+  prompt: "Triage vault/0-inbox/ and downloads/ into vault/ using the PARA vault schema: move resolved notes and raw .eml source records without altering raw .eml bytes, hold ambiguous notes in vault/0-inbox/, and do not write .nyssa-ai/ inside vault/."
+expected:
+  should_trigger: true
+graders:
+  - type: skill_invocation
+    name: invoke-file-triage
+    config:
+      required_skills:
+        - file-triage
+      mode: any_order
+      allow_extra: true
+  - type: program
+    name: grade-para-inbox-and-downloads-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/file-triage/fixtures/para-inbox-and-downloads/golden

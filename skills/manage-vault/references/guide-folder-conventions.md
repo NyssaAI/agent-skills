@@ -1,19 +1,19 @@
 # Vault Folder Conventions
 
 > [!IMPORTANT] Scope Directive
-> Defines operational folder layout inside `vault_root` (`0-inbox/`, `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`). Does NOT own classification (`rule-classification.md`) or frontmatter schemas (`guide-frontmatter-schemas.md`).
+> Defines operational folder layout inside `vault_root` (`0-inbox/`, `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`). Does NOT own classification (`file-triage`) or frontmatter schemas (`guide-frontmatter-schemas.md`).
 
 Preserve accepted local layouts (including non-PARA vaults and existing `1-projects/<slug>/`).
 
 ## Capture and scratch locations
 
-- **`0-inbox/`**: Stages unprocessed `Inbox Capture` items; newly authored content with a known home skips `0-inbox/`. Process via [workflow-file.md](workflow-file.md) into one working home (no `0-inbox/archive/`). Keep unresolved items in `0-inbox/`; put necessary pre-rewrite snapshots in `4-archives/`.
+- **`0-inbox/`**: Stages unprocessed `Inbox Capture` items; newly authored content with a known home skips `0-inbox/`. Process via `file-triage` (`file-triage`) into one working home (no `0-inbox/archive/`). Keep unresolved items in `0-inbox/`; put necessary pre-rewrite snapshots in `4-archives/`.
 - **`.temp/`**: Use `vault_root/.temp/` per `skills/manage-file-operations/references/rule-safe-operations.md#intermediate-work` and [shared conventions](guide-vault-conventions.md#temporary-work). Never create `.nyssa-ai/` or unauthorized root files/folders.
 
 ## Folder layout
 
 Use lowercase kebab-case slugs; organize by ownership and working purpose (never by `document-maturity`, `state`, `canonical`, or tags):
-- **`0-inbox/`**: Staging folder where the user drops items when they do not yet know where they belong. Always inspect `0-inbox/` when organizing or triaging a vault; file resolved items to their PARA destination via [workflow-file.md](workflow-file.md) (no `0-inbox/archive/`), and leave ambiguous captures in `0-inbox/` until clarified.
+- **`0-inbox/`**: Staging folder where the user drops items when they do not yet know where they belong. Always inspect `0-inbox/` when organizing or triaging a vault; file resolved items to their PARA destination via `file-triage` (`file-triage`) (no `0-inbox/archive/`), and leave ambiguous captures in `0-inbox/` until clarified.
 - **`1-projects/`**: New projects use `1-projects/YYYY.MM.DD-<slug>/project-index.md` (preserving existing `1-projects/<slug>/` or legacy `*-index.md`). Optional children: milestones (`mN-<slug>/mN-<slug>.md`), tasks (`mN-<slug>/tN-<slug>.md` or `tN-<slug>.md`), blockers (`blockers/bN-<slug>.md`), and working folders (`inputs/`, `outputs/`, `discovery/`, `evidence/`) created only as needed.
 - **`2-areas/`**: Ongoing responsibilities (`2-areas/<area>/`), with 5 **mandatory** lowercase `kebab-case` subdirectories:
   - `daily-plans/`: `YYYY.MM.DD-daily-plan.md` (+ optional `00-daily-plans-index.md`).

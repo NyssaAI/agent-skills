@@ -1,7 +1,7 @@
 # Frontmatter Schemas
 
 > [!IMPORTANT] Scope Directive
-> Defines YAML frontmatter schemas, frontmatter roles (`RecordKind` work records vs. knowledge notes), `document-maturity`, `state`, canonical authority precedence, and date rules in `vault_root`. Does NOT own classification (`rule-classification.md`) or folder layout (`guide-folder-conventions.md`).
+> Defines YAML frontmatter schemas, frontmatter roles (`RecordKind` work records vs. knowledge notes), `document-maturity`, `state`, canonical authority precedence, and date rules in `vault_root`. Does NOT own classification (`file-triage`) or folder layout (`guide-folder-conventions.md`).
 
 Two distinct frontmatter roles govern `vault_root` (scratch in `.temp/` and immutable originals/native `.eml`/`.ics` payloads are exempt):
 1. **Knowledge & Resource Notes** (`2-areas/` non-plan notes, `3-resources/`, MOCs): `type` (`note` | `moc`), `created` (`YYYY-MM-DD`), `document-maturity` (`raw` | `draft` | `reviewed` | `established`).

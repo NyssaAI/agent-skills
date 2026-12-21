@@ -1,0 +1,17 @@
+id: reject-daily-tasks
+name: Reject daily planning and task capture
+description: Live day planning and task capture belong to daily-tasks, not file-triage.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Plan my day today and add three tasks to my active sprint milestone."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: file-triage-negative-trigger
+    config:
+      skill_path: skills/file-triage/SKILL.md
+      mode: negative
+      threshold: 0.50

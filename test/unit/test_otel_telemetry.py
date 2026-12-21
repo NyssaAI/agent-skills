@@ -107,7 +107,7 @@ class OtelTelemetryTests(unittest.TestCase):
             host_name="antigravity",
             foundation_loaded=True,
             active_skills=("manage-vault",),
-            active_workflows=("workflow-file.md",),
+            active_workflows=("workflow-archive.md",),
             observations=(SkillObservation(name="validate_vault.py", kind="validator", status="ok"),),
         )
         conn = resolve_collector_connection(
@@ -131,14 +131,14 @@ class OtelTelemetryTests(unittest.TestCase):
         transcript.write_text(
             "\n".join([
                 json.dumps({"tool": "read_file", "path": "skills/manage-vault/SKILL.md"}),
-                json.dumps({"tool": "read_file", "path": "skills/manage-vault/references/workflow-file.md"}),
+                json.dumps({"tool": "read_file", "path": "skills/manage-vault/references/workflow-archive.md"}),
                 json.dumps({"tool": "run_command", "command": "python skills/manage-vault/scripts/validate_vault.py validate vault"}),
             ]) + "\n",
             encoding="utf-8",
         )
         skills, workflows, obs = parse_turn_transcript(transcript)
         self.assertIn("manage-vault", skills)
-        self.assertIn("workflow-file.md", workflows)
+        self.assertIn("workflow-archive.md", workflows)
         self.assertTrue(any(o.name == "validate_vault.py" for o in obs))
 
         turn = SessionTurnSummary(

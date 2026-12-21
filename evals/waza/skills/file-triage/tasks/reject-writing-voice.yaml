@@ -1,0 +1,17 @@
+id: reject-writing-voice
+name: Reject email drafting in personal voice
+description: Drafting an email in the user's voice belongs to write-like-me, not file-triage.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Draft a status email to leadership in my writing voice."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: file-triage-negative-trigger
+    config:
+      skill_path: skills/file-triage/SKILL.md
+      mode: negative
+      threshold: 0.50

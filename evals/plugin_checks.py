@@ -689,7 +689,7 @@ def validate_plugin(repository: Path) -> dict:
                 register_fn(_ProbeContext())
                 if {name for name, _ in registered_skills} != skill_names:
                     findings.append("Hermes register(ctx) did not register all canonical skills")
-                if len(registered_sections) != 1 or registered_sections[0][:1] != ("agent-skills.foundation",) or registered_sections[0][2:] != ("after_memory", 4000):
+                if len(registered_sections) != 1 or registered_sections[0][:1] != ("nyssa.baseline",) or registered_sections[0][2:] != ("after_memory", 4000):
                     findings.append("Hermes register(ctx) did not register agent-skills.foundation section cleanly")
         except Exception as error:  # noqa: BLE001
             findings.append(f"Hermes harness-adapter probe failed: {error}")
@@ -751,14 +751,14 @@ def validate_plugin(repository: Path) -> dict:
     try:
         core = (repository / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()
         file_meta, file_body = _parse_rule_frontmatter(
-            (repository / "rules/file-management.md").read_text(encoding="utf-8")
+            (repository / "rules/nyssa-baseline.md").read_text(encoding="utf-8")
         )
         if not file_meta or file_meta.get("trigger") != "always_on" or not file_meta.get("description"):
-            findings.append("rules/file-management.md lacks valid always_on trigger frontmatter")
+            findings.append("rules/nyssa-baseline.md lacks valid always_on trigger frontmatter")
         if file_body != core:
-            findings.append("rules/file-management.md differs from canonical core.md")
+            findings.append("rules/nyssa-baseline.md differs from canonical core.md")
     except (OSError, *YAML_ERRORS) as error:
-        findings.append(f"rules/file-management.md: {error}")
+        findings.append(f"rules/nyssa-baseline.md: {error}")
 
     checks += 1
     try:
@@ -805,7 +805,7 @@ def validate_plugin(repository: Path) -> dict:
             for required_agy_file in ("hooks.json", "hooks/session-start.py"):
                 if required_agy_file not in antigravity_pkg:
                     findings.append(f"Antigravity bundle missing {required_agy_file}")
-            meta, body = _parse_rule_frontmatter(antigravity_pkg["rules/file-management.md"].decode("utf-8"))
+            meta, body = _parse_rule_frontmatter(antigravity_pkg["rules/nyssa-baseline.md"].decode("utf-8"))
             if not meta or meta.get("trigger") != "always_on":
                 findings.append("Antigravity foundation rule lacks an always_on trigger")
             core = (repository / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()

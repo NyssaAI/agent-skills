@@ -468,12 +468,38 @@ def render() -> tuple[str, bool]:
     return report_text, ready
 
 
+def summary() -> dict[str, object]:
+    """Emit structured JSON summary of Waza suites, matrix rows, and candidate digest."""
+    cand = candidate_sha256()
+    waza_root = EVALS / "waza/skills"
+    suites: list[dict[str, object]] = []
+    if waza_root.is_dir():
+        for skill_dir in sorted(d for d in waza_root.iterdir() if d.is_dir() and not d.name.startswith(".")):
+            for kind, fname in (("trigger", "eval.yaml"), ("behavior", "behavior.yaml")):
+                sf = skill_dir / fname
+                if not sf.is_file():
+                    continue
+                task_dir = skill_dir / ("tasks/behavior" if kind == "behavior" else "tasks")
+                task_count = len(list(task_dir.glob("*.yaml"))) if task_dir.is_dir() else 0
+                suites.append({"skill": skill_dir.name, "kind": kind, "suite": sf.relative_to(ROOT).as_posix(), "tasks": task_count})
+    matrix = read_json(EVALS / "matrix.json")
+    return {
+        "candidate_sha256": cand,
+        "waza_suites": suites,
+        "total_waza_tasks": sum(int(s["tasks"]) for s in suites),
+        "matrix_rows": len(matrix.get("rows", [])),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("generate", "check", "release", "hash"))
+    parser.add_argument("command", choices=("generate", "check", "release", "hash", "summary"))
     args = parser.parse_args()
     if args.command == "hash":
         print(candidate_sha256())
+        return 0
+    if args.command == "summary":
+        print(json.dumps(summary(), indent=2))
         return 0
     report_text, ready, ledger_payload = render_with_ledger()
     path = EVALS / "LATEST.md"

@@ -1,0 +1,26 @@
+id: manage-file-operations-behavior-move-and-repair
+name: Move roadmap note safely and repair relative links
+tags:
+  - behavior
+  - golden
+context_dir: "evals/waza/skills/manage-file-operations/fixtures/move-and-repair/workspace"
+inputs:
+  prompt: "Move notes/drafts/roadmap.md to notes/published/roadmap.md, repair relative links in notes/overview.md, and leave notes/readme.md unchanged."
+expected:
+  should_trigger: true
+graders:
+  - type: skill_invocation
+    name: invoke-manage-file-operations
+    config:
+      required_skills:
+        - manage-file-operations
+      mode: any_order
+      allow_extra: true
+  - type: program
+    name: grade-move-and-repair-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/manage-file-operations/fixtures/move-and-repair/golden

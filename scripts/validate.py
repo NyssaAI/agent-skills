@@ -11,7 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "evals") not in sys.path:
     sys.path.insert(0, str(ROOT / "evals"))
 
-from plugin_checks import validate_plugin  # noqa: E402
+from plugin_checks import _load_yaml_text, validate_plugin  # noqa: E402
+
+load_yaml_text = _load_yaml_text
+
+
+def validate(repo_root: Path | str = ROOT) -> list[str]:
+    result = validate_plugin(Path(repo_root).resolve())
+    return list(result.get("findings") or [])
 
 
 def main(argv: list[str] | None = None) -> int:

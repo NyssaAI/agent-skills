@@ -1,25 +1,23 @@
-# File-management foundation
+# NyssaAI Baseline Foundation
 
 > [!IMPORTANT] Scope Directive
-> File-management invariants, naming, `.temp/` scratch, Three-Scope configuration (`Global`, `Project`, `Vault`), and layout-agnostic `vault_root` conventions (`writing-voice.md` owns voice).
+> Universal baseline invariants for any installed NyssaAI plugin (`agent-skills`, `daily-tasks`, `product-factory`, `plugin-builder`), identical standalone or combined.
 
 ## File Operations & Naming
 
-- **Do** follow user instructions and local schemes before defaults without inventing top-level folders; keep names/extensions unless requested, using `kebab-case` for new items (`YYYY.MM.DD-slug` true creation/production dates on time-bound deliverables, never invented/import dates).
-- **Do Not** overwrite before checking identity/collisions, remove sources before verifying targets/links, or delete retained items without authorization (archive instead); use `manage-file-operations` to move, rename, copy, import, archive, resolve collisions, or resume work.
+- **Do** follow user instructions and local schemes first without inventing top-level folders; use lowercase `kebab-case` (`YYYY.MM.DD-<slug>` true creation dates on time-bound folders/deliverables, never invented/import dates), UTF-8 no-BOM, and LF.
+- **Do Not** overwrite before checking collisions, remove sources before verifying links, or delete retained items without authorization (archive instead); delegate moves/link-repair to `manage-file-operations` when installed.
 
-## Temporary Scratch (`.temp/`)
+## Temporary Scratch (.temp/)
 
-- **Do** isolate disposable work and staged builds in `.temp/` at `Project` (`<repo_root>/.temp/`) or `Vault` (`<vault_root>/.temp/`), and global backups in `Global` runtime (`~/.nyssa-ai/<plugin>/runtime/`); never write scratch in tracked folders, `artifacts/`, or `plugin_root`.
+- **Do** isolate disposable work in `repo_root/.temp/` (`.temp/dist/`, `.temp/tests/`, `.temp/codegraph/`, `.temp/evals/`) or `vault_root/.temp/`, and global backups in `~/.nyssa-ai/<plugin>/runtime/`; never write scratch in tracked folders, `artifacts/`, `.agents/`, `.hermes/`, or read-only `plugin_root`.
 
-## Three-Scope Configuration (`Global`, `Project`, `Vault`)
+## Three-Scope Configuration & Vault Basics
 
-- **Do** layer `.nyssa-ai/<plugin>/config.json` from **`Global`** (`~/.nyssa-ai/<plugin>/config.json`, `user_home`) to **`Project`** (`<repo_root>/.nyssa-ai/<plugin>/config.json`) with non-persisted task overrides; keep `plugin_root` read-only.
-- **Do** keep `runtime/` in **`Global`** (`~/.nyssa-ai/<plugin>/runtime/`), overriding only via `--runtime-root`, `NYSSA_RUNTIME_ROOT`, persona dirs (`SOUL.md`+`IDENTITY.md`), or `config.json` `runtimeRoot` (never jumping into `Project` repos).
-- **Do** keep telemetry opt-in (`telemetry.enabled: false` default): create zero `usage/` dirs/files unless `telemetry.enabled === true`.
-- **Do Not** auto-probe retired `.nyssaai/`/`.nyssa/` (explicit migration only), read `NYSSA_PLUGIN_STATE_DIR`, put `.nyssa-ai/` in **`Vault`** (`vault_root`, pure content + `vault_root/.temp/`), or ship private config/secrets/scratch.
+- **Do** layer `.nyssa-ai/<plugin>/config.json` from **Global** (`~/.nyssa-ai/<plugin>/config.json`, `user_home`) to **Project** (`repo_root/.nyssa-ai/<plugin>/config.json`) with read-only task overrides; keep `runtime/` in Global unless overridden via `--runtime-root`, `NYSSA_RUNTIME_ROOT`, persona dirs (`SOUL.md`+`IDENTITY.md`), or `runtimeRoot`.
+- **Do** keep telemetry opt-in (`telemetry.enabled: false` default; zero `usage/` files when false) and treat **Vault** (`vault_root`, spanning-tree `para`/`standard`/`custom` schema in `~/.nyssa-ai/shared/vaults.json`) as pure content (zero `.nyssa-ai/`), aligned with `daily-tasks` (`RecordKind` via `state`, never `task-state`) and `manage-vault` when installed.
 
-## Vault Scope & Work-Record Basics
+## Ubiquitous Language, Writing Hygiene & Peer Routing
 
-- **Do** treat **`Vault`** (`vault_root`) as the user's primary user-files root (`para`, `standard`, or `custom` spanning-tree schema; lowercase `kebab-case` folders, `YYYY.MM.DD-<slug>` dated topics, universal MOCs, archiving, and Ubiquitous Language glossary), aligned with `daily-tasks` (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan`) via `state` (never `task-state`).
-- **Do** use `manage-vault` for inbox filing, schema validation, reconciliation, archiving, MOCs, glossary, or `Source Record` imports; never assume PARA folders in non-PARA vaults.
+- **Do** anchor terms to `docs/GLOSSARY.md` (or vault glossary) and write human prose thesis-first without em-dashes (`write-like-me` when installed).
+- **Do** delegate to installed NyssaAI peers (`agent-skills`, `daily-tasks`, `product-factory` `factory-*` stations, `plugin-builder`) and fall back cleanly when standalone.

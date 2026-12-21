@@ -16,7 +16,7 @@ DEFAULT_OUTPUT_DIR = ROOT / ".temp" / "dist"
 BEGIN = "<!-- agent-skills:file-management:begin -->"
 END = "<!-- agent-skills:file-management:end -->"
 CORE = ROOT / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
-TESSL_RULE = ROOT / "rules" / "file-management.md"
+TESSL_RULE = ROOT / "rules" / "nyssa-baseline.md"
 VOICE_RULE = ROOT / "rules" / "writing-voice.md"
 VOICE_BEGIN = "<!-- agent-skills:writing-voice:begin -->"
 VOICE_END = "<!-- agent-skills:writing-voice:end -->"
@@ -24,7 +24,7 @@ HERMES_ADAPTER = ROOT / "harness-adapters" / "hermes" / "plugin.py"
 FILE_RULE_FRONTMATTER = (
     "---\n"
     "trigger: always_on\n"
-    "description: Core file-management naming and safety rules.\n"
+    "description: Universal NyssaAI Three-Scope storage, kebab-case naming, .temp/ scratch, Ubiquitous Language, writing hygiene, and peer-plugin routing baseline.\n"
     "---\n\n"
 )
 VOICE_RULE_FRONTMATTER = (
@@ -195,7 +195,7 @@ def portable_expected_files() -> dict[str, bytes]:
         "hooks/hooks.json": (ROOT / "hooks" / "hooks.json").read_bytes(),
         "hooks/session-start.py": (ROOT / "hooks" / "session-start.py").read_bytes(),
         "hooks/otel-turn-exporter.py": (ROOT / "hooks" / "otel-turn-exporter.py").read_bytes(),
-        "rules/file-management.md": file_management_rule().encode("utf-8"),
+        "rules/nyssa-baseline.md": file_management_rule().encode("utf-8"),
         "rules/writing-voice.md": VOICE_RULE.read_bytes(),
     }
     output.update(skill_files())
@@ -224,7 +224,7 @@ def expected_files() -> dict[str, bytes]:
         "hooks.json": _encode_json(antigravity_hooks(identity)),
         "hooks/session-start.py": (ROOT / "hooks" / "session-start.py").read_bytes(),
         "hooks/otel-turn-exporter.py": (ROOT / "hooks" / "otel-turn-exporter.py").read_bytes(),
-        "rules/file-management.md": file_management_rule().encode("utf-8"),
+        "rules/nyssa-baseline.md": file_management_rule().encode("utf-8"),
         "rules/writing-voice.md": VOICE_RULE.read_bytes(),
     }
     output.update(skill_files())
@@ -247,7 +247,7 @@ def hermes_expected_files() -> dict[str, bytes]:
     output: dict[str, bytes] = {
         "plugin.yaml": manifest.encode("utf-8"),
         "__init__.py": HERMES_ADAPTER.read_bytes(),
-        "rules/file-management.md": file_management_rule().encode("utf-8"),
+        "rules/nyssa-baseline.md": file_management_rule().encode("utf-8"),
         "rules/writing-voice.md": VOICE_RULE.read_bytes(),
         "skills/manage-file-operations/references/foundation-file-management.md": CORE.read_bytes(),
     }
@@ -327,7 +327,6 @@ def assemble(argv: list[str] | None = None) -> int:
     explicit_output_dir = args.output_dir is not None
     output_dir = validate_output_dir(args.output_dir or DEFAULT_OUTPUT_DIR)
 
-    target_agents = anchored_agents()
     target_rule = file_management_rule()
     manifests = root_harness_manifests()
     packages = build_packages()
@@ -337,10 +336,11 @@ def assemble(argv: list[str] | None = None) -> int:
         for forbidden in FORBIDDEN_REPO_TREES:
             if (ROOT / forbidden).exists():
                 errors.append(f"Forbidden directory present in repo_root: {forbidden}/")
-        if (ROOT / "AGENTS.md").read_text(encoding="utf-8") != target_agents:
-            errors.append("AGENTS.md foundation differs from canonical core")
+        agents_lines = [ln for ln in (ROOT / "AGENTS.md").read_text(encoding="utf-8").splitlines() if ln.strip()]
+        if len(agents_lines) > 5:
+            errors.append(f"AGENTS.md has {len(agents_lines)} non-empty lines (max 5 static pointer lines)")
         if not TESSL_RULE.is_file() or canonical_hash_content(TESSL_RULE.read_bytes()) != canonical_hash_content(target_rule.encode("utf-8")):
-            errors.append("Tessl foundation rule differs from canonical core")
+            errors.append("rules/nyssa-baseline.md differs from canonical core")
         if not VOICE_RULE.is_file() or not VOICE_RULE.read_text(encoding="utf-8").replace("\r\n", "\n").startswith(VOICE_RULE_FRONTMATTER):
             errors.append("Writing voice rule lacks canonical always_on frontmatter")
         for rel_manifest, expected_bytes in manifests.items():
@@ -379,7 +379,6 @@ def assemble(argv: list[str] | None = None) -> int:
 
     if not TESSL_RULE.resolve().is_relative_to(ROOT.resolve()):
         raise ValueError(f"Unsafe rule destination: {TESSL_RULE}")
-    (ROOT / "AGENTS.md").write_text(target_agents, encoding="utf-8")
     TESSL_RULE.parent.mkdir(parents=True, exist_ok=True)
     TESSL_RULE.write_text(target_rule, encoding="utf-8")
 

@@ -175,7 +175,7 @@ class AssemblyTests(unittest.TestCase):
         for bundle_name in ("portable", "antigravity"):
             package = packages[bundle_name][1]
             self.assertTrue(
-                package["rules/file-management.md"].decode("utf-8").startswith(assemble.FILE_RULE_FRONTMATTER)
+                package["rules/nyssa-baseline.md"].decode("utf-8").startswith(assemble.FILE_RULE_FRONTMATTER)
             )
             self.assertIn("hooks.json", package)
             self.assertIn("hooks/session-start.py", package)
@@ -255,7 +255,7 @@ class AssemblyTests(unittest.TestCase):
                 "write-like-me",
             ],
         )
-        self.assertEqual(registered_sections, [("agent-skills.foundation", foundation, "after_memory", 4000)])
+        self.assertEqual(registered_sections, [("nyssa.baseline", foundation, "after_memory", 4000)])
 
         with tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests") as directory:
             project = Path(directory)

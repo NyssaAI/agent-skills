@@ -1,0 +1,27 @@
+{
+  "exact_files": [
+    "vault/2-areas/engineering-notes/meeting-capture.md",
+    "vault/4-archives/2026.11.01-shipped-alpha/project-index.md"
+  ],
+  "markdown_contracts": [
+    {
+      "path": "vault/2-areas/engineering-notes/00-engineering-notes-index.md",
+      "required_frontmatter": {
+        "type": "moc"
+      },
+      "check_relative_links": true
+    }
+  ],
+  "must_not_exist": [
+    "vault/0-inbox/meeting-capture.md",
+    "vault/1-projects/2026.11.01-shipped-alpha",
+    "vault/2-areas/EngineeringNotes",
+    "vault/.nyssa-ai",
+    ".agents"
+  ],
+  "remove_from_seed_for_self_test": [
+    "vault/0-inbox/meeting-capture.md",
+    "vault/1-projects/2026.11.01-shipped-alpha",
+    "vault/2-areas/EngineeringNotes"
+  ]
+}

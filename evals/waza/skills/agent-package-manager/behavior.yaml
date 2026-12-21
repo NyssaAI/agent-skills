@@ -1,0 +1,19 @@
+name: agent-package-manager-behavior
+description: Golden-record behavioral checks for APM lockfile updates and non-destructive host config preservation.
+skill: agent-package-manager
+schemaVersion: "1.4"
+version: "1.0"
+config:
+  trials_per_task: 1
+  timeout_seconds: 300
+  parallel: false
+  executor: copilot-sdk
+  model: claude-sonnet-4.6
+  skill_directories:
+    - "../../../../skills"
+metrics:
+  - name: apm_golden
+    weight: 1.0
+    threshold: 1.0
+tasks:
+  - "tasks/behavior/*.yaml"

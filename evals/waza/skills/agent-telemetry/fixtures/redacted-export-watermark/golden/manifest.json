@@ -1,0 +1,16 @@
+{
+  "json_canonical": [
+    {
+      "path": "exports/redacted-span.json",
+      "golden_path": "files/exports/redacted-span.json"
+    }
+  ],
+  "unchanged_files": [
+    "synthetic-home/.nyssa-ai/agent-skills/config.json"
+  ],
+  "must_not_exist": [
+    "synthetic-home/.nyssa-ai/agent-skills/runtime/usage/events.jsonl",
+    ".agents",
+    ".hermes"
+  ]
+}

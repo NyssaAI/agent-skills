@@ -16,7 +16,7 @@ As a PARA vault grows to hundreds of notes and `daily-tasks` records, users and 
 
 ## Conceptual Context
 
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Validates `RecordKind` `state` versus `Document Maturity` frontmatter fields, retired `task-state` migrations, and internal link targets.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Validates `RecordKind` `state` versus `Document Maturity` frontmatter fields, retired `task-state` migrations, and internal link targets.
 
 ## Use Cases
 
@@ -24,7 +24,7 @@ None yet.
 
 ## Scope
 
-- Extend `src/para_vault/` and `validate_vault.py` with deterministic frontmatter parsing for every `.md` document outside `.temp/` and external dot-folders.
+- Extend `src/manage_vault/` and `validate_vault.py` with deterministic frontmatter parsing for every `.md` document outside `.temp/` and external dot-folders.
 - Verify that `RecordKind` work records (`project`, `milestone`, `task`, `blocker`, `daily-plan`) carry valid `state` values (`not-started`, `in-progress`, `completed`, `cancelled`, or `open` / `resolved` for blockers) and embedded `## Definition of Done` sections where required, while prose notes in `2-areas/` and `3-resources/` use valid `document-maturity` values (`raw`, `draft`, `reviewed`, `established`).
 - Flag retired frontmatter keys (`task-state`, `project-state`, `milestone-state`, `blocker-state`, `template-maturity`, `developing`, `refining`) and generate non-destructive dry-run migration previews (`--migrate-dry-run`).
 - Audit relative Markdown links (`[label](path#heading)`) and `[[wikilinks]]` across `vault_root` (ignoring fenced code blocks) to report broken file targets, missing heading anchors, and unlinked orphan notes outside `0-inbox/`.

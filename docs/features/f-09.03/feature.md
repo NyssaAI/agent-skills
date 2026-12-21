@@ -16,7 +16,7 @@ Developers and agents need fast, transparent control over lifecycle hooks from t
 
 ## Conceptual Context
 
-- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-five-root-isolation-and-layered-configuration.md): Extends the CSRF-guarded loopback Web Console, Chat UI, and `--json` CLI with a top-level per-plugin Hooks surface.
+- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Extends the CSRF-guarded loopback Web Console, Chat UI, and `--json` CLI with a top-level per-plugin Hooks surface.
 - [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md): Operates per-plugin hook projections, diff modals, and rollbacks interactively and headlessly.
 
 ## Scope

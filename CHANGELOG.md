@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Renamed `para-vault` (`src/para_vault/`) to **`manage-vault`** (`src/manage_vault/`), democratizing `Vault Scope` (`vault_root`) as the user's primary user-files location backed by a declarative spanning-tree **Vault Folder Schema** (`vault-schema.schema.json`, `preset-para.json`, `preset-standard.json`) with universal lowercase `kebab-case` folders (`VAULT-FOLDER-CASE` warning + link-safe `fix-case`), `YYYY.MM.DD-<slug>` time-bound topic preference, universal MOCs (`moc` default `true`), universal archiving (`roles.archives`), and universal Ubiquitous Language glossary (`roles.glossary`, retiring "SKOS" terminology).
+- Registered shared `vaults` namespace (`~/.nyssa-ai/shared/vaults.json` envelope with 4-layer precedence `CLI` > `Project` > `Global` > `shipped preset`) in `config-manifest.json` while preserving `configurationDirectory` and `lockTimeoutMs`, upgraded `chat_renderer.py` to organized GFM Markdown tables, pruned zombie `skills/para-vault/` host projections, and renamed `FiveRootFinding` to `ScopeFinding`.
+
 ## 0.8.3 - Per-plugin lifecycle hook toggles (`/#hooks` + `apm.py hooks`) and Antigravity multi-turn ROI spans
 
 - Added per-plugin and per-hook lifecycle hook discovery, conflict detection, non-destructive cross-host projection, and top-level **Hooks** Web/Chat/CLI management (`src/package_manager/hook_discovery.py`, `hook_toggles.py`, `hook_projector.py`, `src/setup_doctor/web_hooks_api.py`, `web_hooks_js.py`, `apm.py hooks`, and `/#hooks` across Antigravity, Claude Code, Codex, Cursor, and Hermes with `lock.json` SHA-256 parity; `Group 09`: `F-09.01` to `F-09.03`).

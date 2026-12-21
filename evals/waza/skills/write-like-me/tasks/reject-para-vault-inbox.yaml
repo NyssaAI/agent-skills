@@ -1,6 +1,6 @@
-id: reject-para-vault-inbox
+id: reject-manage-vault-inbox
 name: Do not trigger write-like-me for PARA vault inbox triage
-description: Processing a vault inbox and classifying notes into Areas belongs to para-vault, not write-like-me.
+description: Processing a vault inbox and classifying notes into Areas belongs to manage-vault, not write-like-me.
 tags:
   - trigger
   - negative

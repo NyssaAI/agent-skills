@@ -6,7 +6,7 @@ This repository is the canonical public catalog of foundational skills and conve
 
 - **Authoritative Glossary (`docs/GLOSSARY.md`)**: Tracked `docs/` contains the authoritative Ubiquitous Language in [`docs/GLOSSARY.md`](docs/GLOSSARY.md) (`docs/` is tracked in Git and must NEVER be gitignored).
 - **Three-Scope Model (`Global`, `Project`, `Vault`)**: Keep `Global` (`~/.nyssa-ai/`, `user_home` including `runtime/` logs and backups), `Project` (`repo_root` code repository and optional `.nyssa-ai/` overrides), and `Vault` (`vault_root` pure PARA Markdown vault with zero `.nyssa-ai/` files) distinct, while treating installed plugin bundles (`plugin_root`) as read-only code. Never self-load or assemble `.agents/`, `.hermes/`, or `artifacts/` inside `repo_root`.
-- **Skills Directory & Sibling Facade Skills**: All skills reside under `skills/<skill-name>/`. Multi-workflow domains (`agent-package-manager`, `para-vault`, `write-like-me`, `agent-telemetry`) use **Sibling Facade Skills** (`SKILL.md` routing to flat `references/workflow-*.md` and typed `references/{rule,foundation,guide}-*.md`) alongside peer `manage-file-operations`.
+- **Skills Directory & Sibling Facade Skills**: All skills reside under `skills/<skill-name>/`. Multi-workflow domains (`agent-package-manager`, `manage-vault`, `write-like-me`, `agent-telemetry`) use **Sibling Facade Skills** (`SKILL.md` routing to flat `references/workflow-*.md` and typed `references/{rule,foundation,guide}-*.md`) alongside peer `manage-file-operations`.
 - **Primary Instruction**: Each skill must contain a `SKILL.md` with standard YAML frontmatter (`name:`, `description:`).
 - **Progressive Disclosure**: Detailed workflows, guides, checklists, rules, and schemas belong in flat typed `references/` (`workflow-*`, `rule-*`, `foundation-*`, `guide-*`) within the skill folder and are loaded on-demand.
 - **Relative References**: All internal Markdown links within a skill must use relative paths (e.g. `[Vault Conventions](references/guide-vault-conventions.md)`), never host-specific absolute paths or skill-escaping paths.
@@ -24,7 +24,7 @@ This repository is the canonical public catalog of foundational skills and conve
 
 - **agent-package-manager** (`skills/agent-package-manager/`): **Sibling Facade Skill** (`APM`) + Local Loopback Web Console and `--json` CLI to install, update, pin, remove, scaffold, and publish multi-host agent packages across supported coding platforms with SHA-256 `lock.json` verification and rollback backups.
 - **manage-file-operations** (`skills/manage-file-operations/`): Safely move, rename, copy, import, or archive existing content, resolve collisions, repair links, and resume interrupted operations across `Project` (`repo_root`) and `Vault` (`vault_root`). Its `references/foundation-file-management.md` owns the shared startup foundation.
-- **para-vault** (`skills/para-vault/`): **Sibling Facade Skill** for a PARA vault (`Vault`, `vault_root`) aligned with `daily-tasks` work records (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan` governed by `state` + `## Definition of Done`, deterministic `0-inbox/` filing, canonical `4-archives/` placement, automatic L0/L1 MOC indexing, and zero `.nyssa-ai/` files inside `vault_root`).
+- **manage-vault** (`skills/manage-vault/`): **Sibling Facade Skill** for a PARA vault (`Vault`, `vault_root`) aligned with `daily-tasks` work records (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan` governed by `state` + `## Definition of Done`, deterministic `0-inbox/` filing, canonical `4-archives/` placement, automatic L0/L1 MOC indexing, and zero `.nyssa-ai/` files inside `vault_root`).
 - **write-like-me** (`skills/write-like-me/`): **Sibling Facade Skill** to draft or rewrite material in the user's authentic writing voice and maintain scoped `Writing Voice Profile` bundles across `Global` (`~/.nyssa-ai/agent-skills/writing-voice/`) and `Project` (`<repo_root>/.nyssa-ai/agent-skills/writing-voice/`).
 - **agent-telemetry** (`skills/agent-telemetry/`): **Sibling Facade Skill** + Local Loopback Web Console and `--json` CLI to configure multi-store telemetry sinks (`Langfuse` for eval traces, `PostHog` for app observability and feature user paths, plus custom `OTLP`), wire host hooks across AGY/Claude/Codex/Cursor/Hermes, verify live store delivery, and backfill historical transcripts.
 
@@ -32,7 +32,7 @@ This repository is the canonical public catalog of foundational skills and conve
 # File-management foundation
 
 > [!IMPORTANT] Scope Directive
-> File-management invariants, naming, `.temp/` scratch, Three-Scope configuration (`Global`, `Project`, `Vault`), and PARA basics (`writing-voice.md` owns voice).
+> File-management invariants, naming, `.temp/` scratch, Three-Scope configuration (`Global`, `Project`, `Vault`), and layout-agnostic `vault_root` conventions (`writing-voice.md` owns voice).
 
 ## File Operations & Naming
 
@@ -50,17 +50,17 @@ This repository is the canonical public catalog of foundational skills and conve
 - **Do** keep telemetry opt-in (`telemetry.enabled: false` default): create zero `usage/` dirs/files unless `telemetry.enabled === true`.
 - **Do Not** auto-probe retired `.nyssaai/`/`.nyssa/` (explicit migration only), read `NYSSA_PLUGIN_STATE_DIR`, put `.nyssa-ai/` in **`Vault`** (`vault_root`, pure content + `vault_root/.temp/`), or ship private config/secrets/scratch.
 
-## PARA Vault & Work-Record Basics
+## Vault Scope & Work-Record Basics
 
-- **Do** apply PARA only in **`Vault`** (`vault_root`, local schemes first), giving each item one active home (`PARA Category`: `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`) by operational use, aligned with `daily-tasks` (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan`) via `state` (never `task-state`).
-- **Do** use `para-vault` for `Inbox Capture` filing, vault organization, reconciliation, archiving, `Map of Content (MOC)` indexing, or `Source Record` imports; never classify by age, format, `document-maturity`, or `canonical`.
+- **Do** treat **`Vault`** (`vault_root`) as the user's primary user-files root (`para`, `standard`, or `custom` spanning-tree schema; lowercase `kebab-case` folders, `YYYY.MM.DD-<slug>` dated topics, universal MOCs, archiving, and Ubiquitous Language glossary), aligned with `daily-tasks` (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan`) via `state` (never `task-state`).
+- **Do** use `manage-vault` for inbox filing, schema validation, reconciliation, archiving, MOCs, glossary, or `Source Record` imports; never assume PARA folders in non-PARA vaults.
 <!-- agent-skills:file-management:end -->
 
 <!-- agent-skills:writing-voice:begin -->
 # Writing voice convention
 
 > [!IMPORTANT] Scope Directive
-> Personal writing-voice drafting and `Writing Voice Profile` resolution across `Project` (`repo_root`) and `Global` (`user_home`) (`file-management.md` owns file rules; `para-vault` owns `Vault`).
+> Personal writing-voice drafting and `Writing Voice Profile` resolution across `Project` (`repo_root`) and `Global` (`user_home`) (`file-management.md` owns file rules; `manage-vault` owns `Vault`).
 
 ## Core Directives
 

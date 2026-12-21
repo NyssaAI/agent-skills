@@ -4,11 +4,11 @@ Record high-level technology context for planning. Keep this file descriptive.
 
 ## Stack Summary
 
-`agent-skills` is a cross-host Hybrid Plugin implementing the `Sibling Facade Skills` architecture (`agent-package-manager`, `para-vault`, `write-like-me`, and `agent-telemetry` alongside peer skill `manage-file-operations`). It pairs a `Scale A` stdlib-first Python capability suite (`src/<capability>/`) with a **Local Loopback Web Console (`http://127.0.0.1:<port>`)** for human operators and deterministic `--json` CLI subcommands for AI coding agents.
+`agent-skills` is a cross-host Hybrid Plugin implementing the `Sibling Facade Skills` architecture (`agent-package-manager`, `manage-vault`, `write-like-me`, and `agent-telemetry` alongside peer skill `manage-file-operations`). It pairs a `Scale A` stdlib-first Python capability suite (`src/<capability>/`) with a **Local Loopback Web Console (`http://127.0.0.1:<port>`)** for human operators and deterministic `--json` CLI subcommands for AI coding agents.
 
 ## Languages and Runtimes
 
-- **Python (`3.12+`, stdlib-first)**: Powers `src/setup_doctor/`, `src/package_manager/`, `src/file_operations/`, `src/para_vault/`, `src/writing_voice/`, `src/telemetry/`, `src/host_doctor/`, lifecycle `hooks/`, `scripts/assemble.py`, `scripts/validate.py`, and the local loopback `http.server` API across Windows, macOS, and Linux.
+- **Python (`3.12+`, stdlib-first)**: Powers `src/setup_doctor/`, `src/package_manager/`, `src/file_operations/`, `src/manage_vault/`, `src/writing_voice/`, `src/telemetry/`, `src/host_doctor/`, lifecycle `hooks/`, `scripts/assemble.py`, `scripts/validate.py`, and the local loopback `http.server` API across Windows, macOS, and Linux.
 - **Local Web Console Layer (`HTML5 + CSS Tokens + Vanilla ES2022 JS`)**: Zero-dependency browser application served from `127.0.0.1:<ephemeral-port>` via `http.server.ThreadingHTTPServer` and opened with `webbrowser.open`, protected by an ephemeral per-launch `X-Nyssa-Token` CSRF header and backed by the exact same typed JSON view-models serialized by `--json` headless mode.
 - **Markdown, YAML & TOML**: Defines progressive `SKILL.md` entrypoints, flat typed `references/*.md` modules, always-on `rules/*.md`, Waza trigger specs, and non-destructive JSON/TOML/YAML host configuration mergers (`~/.claude/settings.json`, `~/.codex/config.toml`, Antigravity `hooks.json`, `.cursor/hooks.json`, Hermes `plugin.yaml`).
 

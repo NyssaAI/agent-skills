@@ -1,4 +1,4 @@
-"""Responsibility: Compute SHA-256 digests, enforce five-root target boundaries, resolve collisions, and persist rollback journals.
+"""Responsibility: Compute SHA-256 digests, enforce Three-Scope target boundaries, resolve collisions, and persist rollback journals.
 Public interface:
 +-- FileOperationStep
 +-- OperationJournal

@@ -1,6 +1,6 @@
 id: reject-para-inbox-triage
 name: Do not trigger manage-file-operations for PARA vault inbox triage
-description: Triaging fleeting inbox notes into Projects, Areas, and Resources belongs to para-vault.
+description: Triaging fleeting inbox notes into Projects, Areas, and Resources belongs to manage-vault.
 tags:
   - trigger
   - negative

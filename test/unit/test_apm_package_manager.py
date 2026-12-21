@@ -224,7 +224,7 @@ class ApmPackageManagerTests(unittest.TestCase):
         self.assertTrue(off_res["passed"], off_res)
         self.assertFalse((agy_plugin / "skills" / "write-like-me").exists())
         self.assertFalse((agy_plugin / "rules" / "writing-voice.md").exists())
-        self.assertTrue((agy_plugin / "skills" / "para-vault" / "SKILL.md").is_file())
+        self.assertTrue((agy_plugin / "skills" / "manage-vault" / "SKILL.md").is_file())
         self.assertTrue(verify_packages(user_home=self.fake_home)["passed"])
 
         vm_off = build_skills_viewmodel(user_home=self.fake_home, repo_root=REPOSITORY)
@@ -270,7 +270,7 @@ class ApmPackageManagerTests(unittest.TestCase):
             ]
         )
         self.assertEqual(setup_rc, 0)
-        self.assertTrue((chat_vault / "0-inbox").is_dir())
+        self.assertTrue((chat_vault / "inbox").is_dir())
         cfg_doc = json.loads((self.fake_home / ".nyssa-ai" / "agent-skills" / "config.json").read_text(encoding="utf-8"))
         self.assertTrue(cfg_doc["telemetry"]["enabled"])
 

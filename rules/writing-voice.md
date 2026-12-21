@@ -6,7 +6,7 @@ description: Apply the user's applicable writing voice.
 # Writing voice convention
 
 > [!IMPORTANT] Scope Directive
-> Personal writing-voice drafting and `Writing Voice Profile` resolution across `Project` (`repo_root`) and `Global` (`user_home`) (`file-management.md` owns file rules; `para-vault` owns `Vault`).
+> Personal writing-voice drafting and `Writing Voice Profile` resolution across `Project` (`repo_root`) and `Global` (`user_home`) (`file-management.md` owns file rules; `manage-vault` owns `Vault`).
 
 ## Core Directives
 

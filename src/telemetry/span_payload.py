@@ -30,7 +30,7 @@ _PLUGIN_SKILL_PATH_RE = re.compile(r"plugins(?:[\\/]+|[\\/]*)[\\/]([a-z0-9][a-z0
 _PLUGIN_SUBAGENT_RE = re.compile(r"plugins[\\/]+([a-z0-9][a-z0-9_-]*)[\\/]+sub-agents[\\/]+([a-z0-9_-]+\.md)")
 _SKILL_PATH_RE = re.compile(r"(?:^|[\\/\"'` ])skills[\\/]+([a-z0-9][a-z0-9_-]*)[\\/]+(?:SKILL\.md|references[\\/]|scripts[\\/]|assets[\\/])")
 _KNOWN_SKILL_TOKEN_RE = re.compile(
-    r"(?:skills[\\/]+|\"(?:skill|tool)\"\s*:\s*\")(agent-package-manager|agent-telemetry|manage-file-operations|para-vault|write-like-me|"
+    r"(?:skills[\\/]+|\"(?:skill|tool)\"\s*:\s*\")(agent-package-manager|agent-telemetry|manage-file-operations|manage-vault|para-vault|write-like-me|"
     r"factory-(?:configure|spec|design|standards|build|qa|docs|learn|ship)|plugin-builder|langfuse|migrate-to-langfuse)(?:[\\/\"'` ]|$)"
 )
 _WORKFLOW_RE = re.compile(r"(workflow-[a-z0-9\-]+\.md)")
@@ -120,7 +120,7 @@ def infer_plugin_for_skill(skill_name: str, skill_to_plugin: Mapping[str, str] |
         return skill_to_plugin[skill_name]
     if skill_name.startswith("factory-"):
         return "product-factory"
-    if skill_name in {"agent-package-manager", "agent-telemetry", "manage-file-operations", "para-vault", "write-like-me"}:
+    if skill_name in {"agent-package-manager", "agent-telemetry", "manage-file-operations", "manage-vault", "para-vault", "write-like-me"}:
         return "agent-skills"
     if skill_name in {"langfuse", "migrate-to-langfuse"}:
         return "langfuse"

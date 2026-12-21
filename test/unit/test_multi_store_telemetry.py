@@ -94,7 +94,7 @@ class MultiStoreTelemetryTests(unittest.TestCase):
             "session_id": "sess-42",
             "turn_id": "turn-01",
             "host": "claude-code",
-            "skill": "para-vault",
+            "skill": "manage-vault",
             "workflow": "workflow-archive",
             "note": "Bearer sk-lf-unit-secret-xyz should never leak",
             "duration_ms": 84,
@@ -114,7 +114,7 @@ class MultiStoreTelemetryTests(unittest.TestCase):
         ph_batch = ph_call[2]
         self.assertEqual(ph_batch.get("api_key"), "phc_unit_secret_token_999")
         batch_str = json.dumps(ph_batch.get("batch"))
-        self.assertIn("nyssa://claude-code/para-vault/workflow-archive", batch_str)
+        self.assertIn("nyssa://claude-code/manage-vault/workflow-archive", batch_str)
         self.assertIn("$session_id", batch_str)
         self.assertNotIn("sk-lf-unit-secret-xyz", batch_str)
 
@@ -184,7 +184,7 @@ class MultiStoreTelemetryTests(unittest.TestCase):
         claude_log = self.fake_home / ".claude" / "projects" / "demo" / "sess-200.jsonl"
         claude_log.parent.mkdir(parents=True)
         claude_log.write_text(
-            json.dumps({"sessionId": "sess-200", "tool": "para-vault", "event": "turn_complete"}) + "\n",
+            json.dumps({"sessionId": "sess-200", "tool": "manage-vault", "event": "turn_complete"}) + "\n",
             encoding="utf-8",
         )
 
@@ -284,7 +284,7 @@ class MultiStoreTelemetryTests(unittest.TestCase):
         self.assertIn("product-factory", names)
         self.assertIn("plugin-builder", names)
 
-        # Seed 3 transcripts: (1) plain coding chat, (2) product-factory with CLI error, (3) para-vault clean
+        # Seed 3 transcripts: (1) plain coding chat, (2) product-factory with CLI error, (3) manage-vault clean
         plain_log = self.fake_home / ".claude" / "projects" / "app" / "plain-chat.jsonl"
         plain_log.parent.mkdir(parents=True)
         plain_log.write_text(json.dumps({"sessionId": "plain-1", "text": "Fix button CSS"}) + "\n", encoding="utf-8")
@@ -299,7 +299,7 @@ class MultiStoreTelemetryTests(unittest.TestCase):
         )
 
         pv_log = self.fake_home / ".claude" / "projects" / "app" / "pv-run.jsonl"
-        pv_log.write_text(json.dumps({"sessionId": "pv-1", "path": "skills/para-vault/SKILL.md"}) + "\n", encoding="utf-8")
+        pv_log.write_text(json.dumps({"sessionId": "pv-1", "path": "skills/manage-vault/SKILL.md"}) + "\n", encoding="utf-8")
 
         pf_analysis = analyze_turn_transcript(pf_log)
         self.assertIn("product-factory", pf_analysis.plugins)
@@ -344,8 +344,8 @@ class MultiStoreTelemetryTests(unittest.TestCase):
 
         # 1. Plain turn -> skipped
         self.assertFalse(should_export_turn(rules=rules, active_plugins=(), active_skills=(), has_error=False)[0])
-        # 2. Unwatched plugin (agent-skills / para-vault) -> skipped
-        self.assertFalse(should_export_turn(rules=rules, active_plugins=("agent-skills",), active_skills=("para-vault",), has_error=False)[0])
+        # 2. Unwatched plugin (agent-skills / manage-vault) -> skipped
+        self.assertFalse(should_export_turn(rules=rules, active_plugins=("agent-skills",), active_skills=("manage-vault",), has_error=False)[0])
         # 3. Watched plugin (product-factory) in normal repo -> exported!
         self.assertTrue(should_export_turn(rules=rules, active_plugins=("product-factory",), active_skills=("factory-build",), has_error=False, cwd=self.sandbox)[0])
         # 4. Watched plugin inside excluded vault path -> skipped!

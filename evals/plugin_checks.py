@@ -88,7 +88,9 @@ PERMITTED_ROOT_FILES = frozenset({
 PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "__pycache__"})
 
 ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
-ALLOWED_DOCS_DIRECTORIES = frozenset({"concepts", "design", "features", "plans", "learnings", "specs", "code-map"})
+ALLOWED_DOCS_DIRECTORIES = frozenset(
+    {"brainstorms", "concepts", "design", "diagrams", "features", "guides", "plans", "learnings", "specs"}
+)
 
 PERMITTED_EVALS_DIRECTORIES = frozenset({"waza", "scenarios", "verifiers", "reports", "__pycache__"})
 
@@ -574,7 +576,7 @@ def validate_plugin(repository: Path) -> dict:
     skills = sorted((repository / "skills").glob("*/SKILL.md"))
     skill_names = {path.parent.name for path in skills}
     checks += 1
-    expected_skills = {"manage-file-operations", "para-vault", "write-like-me"}
+    expected_skills = {"manage-file-operations", "manage-vault", "write-like-me"}
     if not expected_skills.issubset(skill_names):
         missing = sorted(expected_skills - skill_names)
         findings.append(f"Missing canonical skills: {missing}")

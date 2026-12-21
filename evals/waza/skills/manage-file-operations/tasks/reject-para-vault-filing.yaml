@@ -1,6 +1,6 @@
-id: reject-para-vault-filing
+id: reject-manage-vault-filing
 name: Do not trigger manage-file-operations for PARA vault note classification
-description: Filing a capture note into PARA categories is owned by para-vault, not manage-file-operations.
+description: Filing a capture note into PARA categories is owned by manage-vault, not manage-file-operations.
 tags:
   - trigger
   - negative

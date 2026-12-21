@@ -63,9 +63,33 @@ def register_otel_namespace(
         if isinstance(loaded, dict):
             manifest = {str(k): v for k, v in loaded.items()}
 
+    manifest.setdefault("version", 1)
+    raw_reg = manifest.get("namespaceRegistry")
+    reg_map: dict[str, str] = (
+        {str(k): str(v) for k, v in raw_reg.items() if isinstance(v, str)}
+        if isinstance(raw_reg, dict)
+        else {}
+    )
+    for ns_name, ns_rel in (
+        ("otel", "./shared/otel.json"),
+        ("models", "./shared/models.json"),
+        ("vaults", "./shared/vaults.json"),
+    ):
+        reg_map.setdefault(ns_name, ns_rel)
+    manifest["namespaceRegistry"] = reg_map
+
     raw_apps = manifest.get("applications")
     apps_map: dict[str, object] = {str(k): v for k, v in raw_apps.items()} if isinstance(raw_apps, dict) else {}
-    apps_map[APPLICATION_NAME] = {"sharedNamespaces": list(namespaces), "formatVersion": _FORMAT_VERSION}
+    prev_app = apps_map.get(APPLICATION_NAME)
+    app_entry: dict[str, object] = {str(k): v for k, v in prev_app.items()} if isinstance(prev_app, dict) else {}
+    app_entry.setdefault("configurationDirectory", str(nyssa_dir / APPLICATION_NAME))
+    app_entry.setdefault("lockTimeoutMs", 10000)
+    prev_shared = app_entry.get("sharedNamespaces")
+    prev_list = prev_shared if isinstance(prev_shared, list) else []
+    merged_shared = list(dict.fromkeys([*(str(x) for x in prev_list), *namespaces, "vaults"]))
+    app_entry["sharedNamespaces"] = merged_shared
+    app_entry["formatVersion"] = _FORMAT_VERSION
+    apps_map[APPLICATION_NAME] = app_entry
     manifest["applications"] = apps_map
     manifest_path.write_bytes((json.dumps(manifest, indent=2) + "\n").encode("utf-8"))
 

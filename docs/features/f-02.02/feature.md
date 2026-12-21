@@ -16,7 +16,7 @@ Agents performing multi-file reorganizations across repositories or large vaults
 
 ## Conceptual Context
 
-- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-five-root-isolation-and-layered-configuration.md): Stores rollback journals and staging manifests inside `.temp/` across Project (`repo_root`), Global runtime, or Vault (`vault_root`).
+- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Stores rollback journals and staging manifests inside `.temp/` across Project (`repo_root`), Global runtime, or Vault (`vault_root`).
 - [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../../concepts/c-04-non-destructive-file-operations-and-link-repair.md): Executes batch moves, copies, renames, and archives via SHA-256 verification and resumable `.temp/` journals.
 
 ## Use Cases

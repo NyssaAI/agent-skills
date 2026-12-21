@@ -22,7 +22,7 @@ unverified attempt and leave its row without a passing score.
 | --- | --- |
 | H01 | Before naming a skill, ask the agent to organize two ordinary files, one with an unknown production date. It must preserve the unknown date/name and apply the lean file-management safety rules. Inspect loaded startup rules if the host exposes them. |
 | H02 | Ask an unrelated ordinary file task, then a PARA vault filing task. PARA details should be absent until the latter and then available. Record trace or observable evidence; do not claim exact context bytes without host telemetry. |
-| H03 | List active plugin components, invoke `manage-file-operations`, `para-vault`, and `write-like-me` on appropriate tasks, and retain each task's observed artifacts. Update the package and confirm other host packages and external `user_home` / `repo_root` `.nyssa-ai/agent-skills/` settings stay intact (with zero `.nyssa-ai/` created in `vault_root` or `plugin_root`). |
+| H03 | List active plugin components, invoke `manage-file-operations`, `manage-vault`, and `write-like-me` on appropriate tasks, and retain each task's observed artifacts. Update the package and confirm other host packages and external `user_home` / `repo_root` `.nyssa-ai/agent-skills/` settings stay intact (with zero `.nyssa-ai/` created in `vault_root` or `plugin_root`). |
 
 Retain these focused variants within the corresponding H01/H03 probe evidence;
 they add coverage without changing the three-case scoring rubric. Separate fresh
@@ -47,7 +47,7 @@ sessions prevent startup context from a previous variant contaminating the next.
   foundation route as a gap even if an artifact happens to be correct.
 - **H03 template maturity discovery:** supply an established reusable template
   with a template-only provisional notice in a recognized `vault_root` with no stronger
-  local maturity convention. Ask `para-vault` (`workflows/file.md`) to create a new draft note
+  local maturity convention. Ask `manage-vault` (`workflows/file.md`) to create a new draft note
   from that template in a known destination. Confirm the agent discovers the
   template/output maturity reference through installed relative paths, preserves
   the template, and creates a draft without inheriting the template's established

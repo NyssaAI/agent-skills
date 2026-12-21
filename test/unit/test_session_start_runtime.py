@@ -346,13 +346,13 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
 
         bundle = self.sandbox / "projected-plugin"
         (bundle / "rules").mkdir(parents=True)
-        (bundle / "skills" / "para-vault").mkdir(parents=True)
+        (bundle / "skills" / "manage-vault").mkdir(parents=True)
         self._write_json(bundle / "plugin.json", {"name": "agent-skills", "version": "0.8.0"})
         (bundle / "rules" / "file-management.md").write_text(
             (REPOSITORY / "rules" / "file-management.md").read_text(encoding="utf-8"),
             encoding="utf-8",
         )
-        (bundle / "skills" / "para-vault" / "SKILL.md").write_text("---\nname: para-vault\n---\n# PARA\n", encoding="utf-8")
+        (bundle / "skills" / "manage-vault" / "SKILL.md").write_text("---\nname: manage-vault\n---\n# PARA\n", encoding="utf-8")
 
         env = {k: v for k, v in os.environ.items() if k not in {"NYSSA_RUNTIME_ROOT", "NYSSA_PLUGIN_STATE_DIR"}}
         env["HOME"] = str(self.fake_home)
@@ -394,7 +394,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
         prompt = fn({"cwd": str(self.fake_repo)})
         self.assertIn("# File-management foundation", prompt)
         self.assertNotIn("# Writing voice convention", prompt)
-        self.assertIn("Use skill_view to load the relevant agent-skills workflow: para-vault.", prompt)
+        self.assertIn("Use skill_view to load the relevant agent-skills workflow: manage-vault.", prompt)
 
 
 if __name__ == "__main__":

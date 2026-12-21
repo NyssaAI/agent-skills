@@ -43,7 +43,7 @@ None yet.
 ## Acceptance
 
 - `python scripts/validate.py`, `python scripts/assemble.py check`, and `python evals/run.py validate` exit `0` on both Windows and Linux CI runners.
-- Introducing a skill-escaping link (`../para-vault/...`), a disallowed `docs/` file, a missing `Scope Directive`, or a duplicate Waza task ID causes `scripts/validate.py` to exit non-zero.
+- Introducing a skill-escaping link (`../manage-vault/...`), a disallowed `docs/` file, a missing `Scope Directive`, or a duplicate Waza task ID causes `scripts/validate.py` to exit non-zero.
 
 ## Dependencies
 

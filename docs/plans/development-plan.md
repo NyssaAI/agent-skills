@@ -19,7 +19,7 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 - [x] DP-00.01: Establish three-scope path resolution (`Global` `user_home`, optional `Project` `repo_root`, and optional `Vault` `vault_root`), layered `.nyssa-ai/agent-skills/config.json` loading, and default Global `runtime/` precedence in `hooks/session-start.py` ([F-00.01](../features/f-00.01/feature.md))
     - Rationale: Every skill, validator, TUI screen, package installer, and telemetry hook relies on clean three-scope isolation and layered configuration precedence.
-    - Concepts: Enforces [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md).
+    - Concepts: Enforces [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-three-scope-configuration-and-storage-boundaries.md).
     - Gotchas: Never auto-probe retired `.nyssaai/` or `.nyssa/` directories, never read `NYSSA_PLUGIN_STATE_DIR`, and never write `.nyssa-ai/` into `vault_root` or `plugin_root`.
     - Verify: Run `pytest test/unit/test_session_start_runtime.py`.
 
@@ -30,38 +30,38 @@ This document lists delivery steps in build order. [docs/features.md](../feature
     - Verify: Run `python scripts/assemble.py check` and `pytest test/use_case/test_assemble.py`.
 
 - [x] DP-00.03: Codify non-destructive file move, copy, rename, import, and archive conventions with identity checks and `-2`/`-3` collision suffixes in `skills/manage-file-operations/` ([F-02.01](../features/f-02.01/feature.md)) `order -- after: DP-00.01`
-    - Rationale: Establishes behavioral safety rules shared across repository reorganizations and `para-vault` operations.
-    - Concepts: Enforces [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md) and [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md).
+    - Rationale: Establishes behavioral safety rules shared across repository reorganizations and `manage-vault` operations.
+    - Concepts: Enforces [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-three-scope-configuration-and-storage-boundaries.md) and [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md).
     - Gotchas: Never overwrite distinct destination bytes, keep `.temp/` staging isolated, and carry forward prose `Document Maturity`.
     - Verify: Run `python evals/run.py validate`.
 
-- [x] DP-00.04: Deliver operational `0-inbox/` classification rules into single working `PARA Category` destinations in `skills/para-vault/references/workflow-file.md` ([F-03.01](../features/f-03.01/feature.md)) `order -- after: DP-00.01, DP-00.03`
+- [x] DP-00.04: Deliver operational `0-inbox/` classification rules into single working `PARA Category` destinations in `skills/manage-vault/references/workflow-file.md` ([F-03.01](../features/f-03.01/feature.md)) `order -- after: DP-00.01, DP-00.03`
     - Rationale: Defines the decision order (`1-projects/` through `4-archives/`) and ambiguity rules without creating shadow `0-inbox/archive/` duplicates.
-    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md).
+    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md).
     - Gotchas: Never classify by file age, format, or `Document Maturity`; keep ambiguous items in `0-inbox/`.
     - Verify: Run `python evals/run.py validate`.
 
-- [x] DP-00.05: Align `para-vault` note reconciliation and protected revisions with `daily-tasks` structured `RecordKind` work records ([F-04.01](../features/f-04.01/feature.md)) `order -- after: DP-00.01, DP-00.03`
+- [x] DP-00.05: Align `manage-vault` note reconciliation and protected revisions with `daily-tasks` structured `RecordKind` work records ([F-04.01](../features/f-04.01/feature.md)) `order -- after: DP-00.01, DP-00.03`
     - Rationale: Preserves `Project`, `Milestone`, `Task`, `External Blocker`, and `Daily Plan` records and `## Definition of Done` checklists intact during vault maintenance.
-    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md).
+    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md).
     - Gotchas: Never write retired `task-state`, never require `document-maturity` on work records, and propose edits before modifying `canonical: true` notes.
     - Verify: Run `python evals/run.py validate`.
 
 - [x] DP-00.06: Deliver immutable `.eml`, `.ics`, and transcript `Source Record` snapshot placement into canonical `2-areas/` subdirectories ([F-03.04](../features/f-03.04/feature.md)) `order -- after: DP-00.01, DP-00.03`
     - Rationale: Retains verbatim external provenance (`Message-ID`, `UID`, `SEQUENCE`, `DTSTAMP`) alongside linked summary notes.
-    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md).
+    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md).
     - Gotchas: Never apply `write-like-me` rewrites to raw `Source Record` payloads and never create unapproved `Task` files automatically.
     - Verify: Run `python evals/run.py validate`.
 
-- [x] DP-00.07: Build stdlib PARA vault directory scaffolder, `kebab-case` naming checker, and `3-resources/glossary/` SKOS validator in `src/para_vault/` ([F-04.03](../features/f-04.03/feature.md)) `order -- after: DP-00.01`
-    - Rationale: Provides deterministic structural verification via `skills/para-vault/scripts/validate_vault.py`.
-    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md).
+- [x] DP-00.07: Build stdlib PARA vault directory scaffolder, `kebab-case` naming checker, and `3-resources/glossary/` SKOS validator in `src/manage_vault/` ([F-04.03](../features/f-04.03/feature.md)) `order -- after: DP-00.01`
+    - Rationale: Provides deterministic structural verification via `skills/manage-vault/scripts/validate_vault.py`.
+    - Concepts: Implements [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md).
     - Gotchas: Flag any `.nyssa-ai/` presence inside `vault_root` as an immediate error while allowing `vault_root/.temp/`.
-    - Verify: Run `pytest test/unit/test_para_vault_validator.py`.
+    - Verify: Run `pytest test/unit/test_manage_vault_validator.py`.
 
 - [x] DP-00.08: Implement atomic `Writing Voice Profile` bundle resolution (`explicit` -> `repo_root` -> `user_home` -> shipped baseline) in `src/writing_voice/config.py` ([F-05.01](../features/f-05.01/feature.md)) `order -- after: DP-00.01`
     - Rationale: Prevents contradictory tone blending across repository and personal scopes while providing a clean shipped fallback.
-    - Concepts: Implements [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md) and [C-06: Scoped Writing Voice Precedence & Deterministic Style Calibration](../concepts/c-06-scoped-writing-voice-and-style-calibration.md).
+    - Concepts: Implements [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-three-scope-configuration-and-storage-boundaries.md) and [C-06: Scoped Writing Voice Precedence & Deterministic Style Calibration](../concepts/c-06-scoped-writing-voice-and-style-calibration.md).
     - Gotchas: Surface an explicit diagnostic on incomplete custom profile directories missing `VOICE.md` rather than silently blending scopes.
     - Verify: Run `pytest test/unit/test_writing_voice_linter.py`.
 
@@ -101,7 +101,7 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 - [x] DP-02.01: Build SHA-256 hash-verified batch file operations (`plan`, `execute`, `resume`, `rollback`) with `.temp/` rollback journals in `src/file_operations/` and bundled `skills/manage-file-operations/scripts/file_ops.py` ([F-02.02](../features/f-02.02/feature.md)) `order -- after: DP-00.01, DP-00.03`
     - Rationale: Replaces fragile manual shell loops in `manage-file-operations` with transactional byte verification, collision `-2`/`-3` resolution, and idempotent resume support.
-    - Concepts: Implements Stage 2 of [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md) and [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md).
+    - Concepts: Implements Stage 2 of [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md) and [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-three-scope-configuration-and-storage-boundaries.md).
     - Gotchas: Reject any destination inside `plugin_root` or `.nyssa-ai/` inside `vault_root` pre-flight, stage rollback copies under `<active_root>/.temp/file-operations/<op-id>/`, and remove move/archive sources only after SHA-256 hashes match.
     - Verify: Run `pytest test/unit/test_file_operations.py` and `mypy --strict src/file_operations`.
 
@@ -113,17 +113,17 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 ### Phase 03: Deterministic PARA Vault Frontmatter & Link Auditing
 
-- [x] DP-03.01: Extend `src/para_vault/` (`frontmatter_rules.py`, `link_rules.py`, `validator.py`) and `skills/para-vault/scripts/validate_vault.py` with `RecordKind` vs. `Document Maturity` frontmatter audits, `--migrate-dry-run` diffs, and broken link detection ([F-04.04](../features/f-04.04/feature.md)) `order -- after: DP-00.05, DP-00.07`
-    - Rationale: Closes the gap between `para-vault`'s directory/glossary checks and its frontmatter and navigation contracts.
-    - Concepts: Implements Stage 4 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md).
+- [x] DP-03.01: Extend `src/manage_vault/` (`frontmatter_rules.py`, `link_rules.py`, `validator.py`) and `skills/manage-vault/scripts/validate_vault.py` with `RecordKind` vs. `Document Maturity` frontmatter audits, `--migrate-dry-run` diffs, and broken link detection ([F-04.04](../features/f-04.04/feature.md)) `order -- after: DP-00.05, DP-00.07`
+    - Rationale: Closes the gap between `manage-vault`'s directory/glossary checks and its frontmatter and navigation contracts.
+    - Concepts: Implements Stage 4 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md).
     - Gotchas: Never require `document-maturity` on `daily-tasks` `RecordKind` work records, keep `--migrate-dry-run` read-only on disk, and ignore links inside fenced code blocks.
-    - Verify: Run `pytest test/unit/test_para_vault_frontmatter_and_links.py test/unit/test_para_vault_validator.py`.
+    - Verify: Run `pytest test/unit/test_manage_vault_frontmatter_and_links.py test/unit/test_manage_vault_validator.py`.
 
 ### Phase 04: Writing Voice Profile Lifecycle, Edit-Diff Learning & Headless Host Probes
 
 - [x] DP-04.01: Implement scoped `Writing Voice Profile` scaffolding, `.gitignore` repository privacy guards, structural `VOICE.md` checks, and `.temp/` backup snapshots in `src/writing_voice/profile_manager.py` ([F-05.03](../features/f-05.03/feature.md)) `order -- after: DP-00.01, DP-00.08`
     - Rationale: Protects private writing samples from leaking into public Git repositories and guarantees recoverable `.temp/` backups before any profile mutation.
-    - Concepts: Implements Stage 3 of [C-06: Scoped Writing Voice Precedence & Deterministic Style Calibration](../concepts/c-06-scoped-writing-voice-and-style-calibration.md) and [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md).
+    - Concepts: Implements Stage 3 of [C-06: Scoped Writing Voice Precedence & Deterministic Style Calibration](../concepts/c-06-scoped-writing-voice-and-style-calibration.md) and [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-three-scope-configuration-and-storage-boundaries.md).
     - Gotchas: Block `vault_root` and `plugin_root` targets pre-flight, refuse unignored `repo_root` profile writes unless `--shared-repo-profile` is passed, and flag retired `STYLE.md` files.
     - Verify: Run `pytest test/unit/test_writing_voice_profile_and_diff.py` and `mypy --strict src/writing_voice`.
 
@@ -141,21 +141,21 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 ### Phase 05: Automated PARA Inbox Filing, Canonical Archiving & MOC Indexing
 
-- [x] DP-05.01: Build deterministic `0-inbox/` filing runner (`src/para_vault/inbox_filer.py` and `para-vault` CLI `file-inbox`) folding `filing-hint` and `context` into note bodies, holding ambiguous captures in `0-inbox/`, and routing resolved captures via hash-verified moves ([F-03.02](../features/f-03.02/feature.md)) `order -- after: DP-00.04, DP-02.01, DP-02.02`
+- [x] DP-05.01: Build deterministic `0-inbox/` filing runner (`src/manage_vault/inbox_filer.py` and `manage-vault` CLI `file-inbox`) folding `filing-hint` and `context` into note bodies, holding ambiguous captures in `0-inbox/`, and routing resolved captures via hash-verified moves ([F-03.02](../features/f-03.02/feature.md)) `order -- after: DP-00.04, DP-02.01, DP-02.02`
     - Rationale: Automates `workflow-file.md` deterministically without creating `0-inbox/archive/` shadow duplicates or unapproved `Task` records.
-    - Concepts: Implements Stage 1 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md) and [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md).
+    - Concepts: Implements Stage 1 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md) and [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md).
     - Gotchas: Never promote `Document Maturity` or `canonical` authority during inbox filing, never auto-author `Task` records, and keep unresolved captures untouched in `0-inbox/`.
-    - Verify: Run `pytest test/unit/test_para_workflows_cli.py` and `mypy --strict src/para_vault`.
+    - Verify: Run `pytest test/unit/test_para_workflows_cli.py` and `mypy --strict src/manage_vault`.
 
-- [x] DP-05.02: Build deterministic `4-archives/` lifecycle placement and reactivation runner (`src/para_vault/archive_manager.py` and `para-vault` CLI `archive` / `reactivate`) enforcing intact `4-archives/<project-folder>/` bundles, flat archived notes, and `Source Record` companion metadata ([F-03.03](../features/f-03.03/feature.md)) `order -- after: DP-00.05, DP-02.01, DP-02.02`
+- [x] DP-05.02: Build deterministic `4-archives/` lifecycle placement and reactivation runner (`src/manage_vault/archive_manager.py` and `manage-vault` CLI `archive` / `reactivate`) enforcing intact `4-archives/<project-folder>/` bundles, flat archived notes, and `Source Record` companion metadata ([F-03.03](../features/f-03.03/feature.md)) `order -- after: DP-00.05, DP-02.01, DP-02.02`
     - Rationale: Guarantees archived projects, notes, and native `Source Record` snapshots land in exact canonical `4-archives/` locations without flattening projects, inventing `4-archives/projects/` or year subfolders, or mutating raw `.eml`/`.ics` bytes.
-    - Concepts: Implements Stage 2 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md) and [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md).
+    - Concepts: Implements Stage 2 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md) and [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../concepts/c-04-non-destructive-file-operations-and-link-repair.md).
     - Gotchas: Halt on `4-archives/<project-folder>/` directory collisions instead of merging; stamp archive frontmatter on `project-index.md` only for projects; block auto-archiving Area MOCs or `2-areas/daily-plans/`; and record prior archive provenance in dated body history upon reactivation.
-    - Verify: Run `pytest test/unit/test_para_workflows_cli.py` and `mypy --strict src/para_vault`.
+    - Verify: Run `pytest test/unit/test_para_workflows_cli.py` and `mypy --strict src/manage_vault`.
 
-- [x] DP-05.03: Build automatic L0/L1 `Map of Content (MOC)` indexing and pruning runner (`src/para_vault/moc_indexer.py` and `para-vault` CLI `sync-mocs`) generating `00-<area>-index.md`, splitting `01-<subtopic>-index.md` at 15+ notes, linking active `Project` indexes, and pruning dead links ([F-04.02](../features/f-04.02/feature.md)) `order -- after: DP-00.07, DP-03.01, DP-05.02`
+- [x] DP-05.03: Build automatic L0/L1 `Map of Content (MOC)` indexing and pruning runner (`src/manage_vault/moc_indexer.py` and `manage-vault` CLI `sync-mocs`) generating `00-<area>-index.md`, splitting `01-<subtopic>-index.md` at 15+ notes, linking active `Project` indexes, and pruning dead links ([F-04.02](../features/f-04.02/feature.md)) `order -- after: DP-00.07, DP-03.01, DP-05.02`
     - Rationale: Keeps Area and Resource navigation indexes accurate automatically while enforcing zero L2 maps, zero `00-*-index.md` files inside `1-projects/`, zero L0/L1 entry duplication, and non-destructive pruning.
-    - Concepts: Implements Stage 3 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md).
+    - Concepts: Implements Stage 3 of [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md).
     - Gotchas: Never delete or move underlying notes when pruning MOCs, archive retired sparse L1 maps via `DP-05.02` rather than deleting them, and require confirmation before changing policy prose in `canonical: true` MOCs.
     - Verify: Run `pytest test/unit/test_para_workflows_cli.py` and `validate_vault.py validate --check-frontmatter --check-links`.
 
@@ -163,7 +163,7 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 - [x] DP-06.01: Build zero-dependency Python loopback Web Console server (`127.0.0.1` + `X-Nyssa-Token` CSRF protection + `docs/design/DESIGN.md` tokens) serving `Tab 1 (Unified Doctor Dashboard)` and `Tab 2 (Guided Setup Wizard)` with `--json` parity in `src/setup_doctor/` ([F-00.04](../features/f-00.04/feature.md)) `order -- after: DP-00.01, DP-00.07, DP-01.03, DP-04.01`
     - Rationale: Establishes the shared four-tab local browser console, dry-run diff modal, backup workflow, and Tab 1/2 user experience ([UC-00.04.01](../features/f-00.04/uc-00.04.01-inspect-and-repair-via-doctor-dashboard.md), [UC-00.04.02](../features/f-00.04/uc-00.04.02-complete-first-run-setup-wizard.md)) shared by `APM` and `agent-telemetry`.
-    - Concepts: Implements Stage 3 of [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md) and [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../concepts/c-02-multi-host-harness-adapter-packaging.md).
+    - Concepts: Implements Stage 3 of [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-three-scope-configuration-and-storage-boundaries.md) and [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../concepts/c-02-multi-host-harness-adapter-packaging.md).
     - Gotchas: Bind strictly to `127.0.0.1`, require `X-Nyssa-Token` on all `POST /api/*` routes, and never apply repairs or setup writes before diff confirmation and backup snapshotting.
     - Verify: Run `pytest test/unit/test_setup_doctor_web.py` and `mypy --strict src/setup_doctor`.
 
@@ -253,6 +253,6 @@ This document lists delivery steps in build order. [docs/features.md](../feature
 
 - [x] DP-09.03: Deliver top-level `Hooks` Web Console tab (`/#hooks`), Chat UI per-plugin Hooks summary, and `apm.py hooks` CLI subcommands (`src/setup_doctor/web_hooks_js.py`, `src/setup_doctor/web_hooks_api.py`, `src/setup_doctor/chat_renderer.py`, `src/package_manager/apm_tui.py`) ([F-09.03](../features/f-09.03/feature.md)) `order -- after: DP-06.01, DP-09.01, DP-09.02`
     - Rationale: Makes toggling, diffing, applying, and rolling back lifecycle hooks per plugin effortless across browser, chat, and headless CLI workflows.
-    - Concepts: Implements [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-five-root-isolation-and-layered-configuration.md) and [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md).
+    - Concepts: Implements [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../concepts/c-01-three-scope-configuration-and-storage-boundaries.md) and [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md).
     - Gotchas: Enforce `X-Nyssa-Token` CSRF validation on all `/api/hooks/*` POST endpoints and keep every Python module at or under 350 lines (`ARCH-FILE`).
     - Verify: Run `pytest test/unit/test_per_plugin_hooks_and_agy_roi.py` and `mypy --strict src`.

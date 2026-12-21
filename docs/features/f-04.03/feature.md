@@ -16,7 +16,7 @@ Vault owners and agents need an instant, zero-dependency CLI (`validate_vault.py
 
 ## Conceptual Context
 
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Scaffolds and validates lowercase `kebab-case` PARA folders, `people/` and `organization/` links, and SKOS glossary rules.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Scaffolds and validates lowercase `kebab-case` PARA folders, `people/` and `organization/` links, and Ubiquitous Language glossary rules.
 
 ## Use Cases
 
@@ -24,7 +24,7 @@ None yet.
 
 ## Scope
 
-- Provide `skills/para-vault/scripts/validate_vault.py` (`init` and `validate`) backed by `src/para_vault/` using Python stdlib only.
+- Provide `skills/manage-vault/scripts/validate_vault.py` (`init` and `validate`) backed by `src/manage_vault/` using Python stdlib only.
 - Enforce required top-level `PARA Category` folders (`0-inbox/` through `4-archives/`), mandatory `2-areas/` folders (`calendar/`, `daily-plans/`, `decisions/`, `email/`, `meetings/`), and mandatory `3-resources/` folders (`glossary/`, `goals/`, `organization/`, `people/`, `rules/`, `templates/`).
 - Check lowercase `kebab-case` folder and `.md` stem rules, structured area date-folder conventions, `3-resources/people/00-people-index.md` and `organization/` cross-links, and zero `.nyssa-ai/` presence inside `vault_root`.
 - Validate `3-resources/glossary/glossary.md` master tables and optional flat `<term-slug>.md` atomic term notes across synonym classes (`aliases` vs. `avoid-synonyms`), homonym disambiguation, and SKOS relationships.

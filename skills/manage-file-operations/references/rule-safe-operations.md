@@ -1,7 +1,7 @@
 # Safe File Operations
 
 > [!IMPORTANT] Scope Directive
-> Defines identity verification, collision handling, interrupted-operation recovery, naming/date rules, and single-root `.temp/` scratch isolation across `repo_root`, `runtime_root`, and `vault_root`. Does NOT define PARA vault folder hierarchies (owned by `para-vault/references/guide-folder-conventions.md`).
+> Defines identity verification, collision handling, interrupted-operation recovery, naming/date rules, and single-root `.temp/` scratch isolation across `repo_root`, `runtime_root`, and `vault_root`. Does NOT define PARA vault folder hierarchies (owned by `manage-vault/references/guide-folder-conventions.md`).
 
 ## Identity and collisions
 

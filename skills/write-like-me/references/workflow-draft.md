@@ -1,7 +1,7 @@
 # Workflow: Draft in User Voice
 
 > [!IMPORTANT] Scope Directive
-> This workflow handles writing, drafting, rewriting, and replying for any human-readable artifact meant for a person to read (emails, messages, memos, reports, briefs, posts, summaries, or prose) using resolved `Writing Voice Profile` bundles. It does NOT own modifying, calibrating, or creating `Writing Voice Profile` bundles (owned by `workflow-maintain.md`), filing drafted notes into `vault_root` (owned by `para-vault`), or capturing/checking in on structured tasks and daily plans (owned by `daily-tasks`).
+> This workflow handles writing, drafting, rewriting, and replying for any human-readable artifact meant for a person to read (emails, messages, memos, reports, briefs, posts, summaries, or prose) using resolved `Writing Voice Profile` bundles. It does NOT own modifying, calibrating, or creating `Writing Voice Profile` bundles (owned by `workflow-maintain.md`), filing drafted notes into `vault_root` (owned by `manage-vault`), or capturing/checking in on structured tasks and daily plans (owned by `daily-tasks`).
 
 Produce the requested human-readable artifact using applicable, supported voice and structure guidance.
 

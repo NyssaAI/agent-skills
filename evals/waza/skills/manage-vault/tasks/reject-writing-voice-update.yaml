@@ -1,0 +1,16 @@
+id: reject-writing-voice-update
+name: Do not trigger manage-vault for writing voice profile maintenance
+description: Updating a personal writing voice profile from sent messages belongs to write-like-me.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Update my writing voice profile based on these recent sent messages."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: manage-vault-negative-trigger
+    config:
+      skill_path: skills/manage-vault/SKILL.md
+      mode: negative

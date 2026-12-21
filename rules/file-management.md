@@ -6,7 +6,7 @@ description: Core file-management naming and safety rules.
 # File-management foundation
 
 > [!IMPORTANT] Scope Directive
-> File-management invariants, naming, `.temp/` scratch, Three-Scope configuration (`Global`, `Project`, `Vault`), and PARA basics (`writing-voice.md` owns voice).
+> File-management invariants, naming, `.temp/` scratch, Three-Scope configuration (`Global`, `Project`, `Vault`), and layout-agnostic `vault_root` conventions (`writing-voice.md` owns voice).
 
 ## File Operations & Naming
 
@@ -24,7 +24,7 @@ description: Core file-management naming and safety rules.
 - **Do** keep telemetry opt-in (`telemetry.enabled: false` default): create zero `usage/` dirs/files unless `telemetry.enabled === true`.
 - **Do Not** auto-probe retired `.nyssaai/`/`.nyssa/` (explicit migration only), read `NYSSA_PLUGIN_STATE_DIR`, put `.nyssa-ai/` in **`Vault`** (`vault_root`, pure content + `vault_root/.temp/`), or ship private config/secrets/scratch.
 
-## PARA Vault & Work-Record Basics
+## Vault Scope & Work-Record Basics
 
-- **Do** apply PARA only in **`Vault`** (`vault_root`, local schemes first), giving each item one active home (`PARA Category`: `1-projects/`, `2-areas/`, `3-resources/`, `4-archives/`) by operational use, aligned with `daily-tasks` (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan`) via `state` (never `task-state`).
-- **Do** use `para-vault` for `Inbox Capture` filing, vault organization, reconciliation, archiving, `Map of Content (MOC)` indexing, or `Source Record` imports; never classify by age, format, `document-maturity`, or `canonical`.
+- **Do** treat **`Vault`** (`vault_root`) as the user's primary user-files root (`para`, `standard`, or `custom` spanning-tree schema; lowercase `kebab-case` folders, `YYYY.MM.DD-<slug>` dated topics, universal MOCs, archiving, and Ubiquitous Language glossary), aligned with `daily-tasks` (`RecordKind`: `project`, `milestone`, `task`, `blocker`, `daily-plan`) via `state` (never `task-state`).
+- **Do** use `manage-vault` for inbox filing, schema validation, reconciliation, archiving, MOCs, glossary, or `Source Record` imports; never assume PARA folders in non-PARA vaults.

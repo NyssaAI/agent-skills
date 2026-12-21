@@ -14,11 +14,11 @@ SRC_DIR = REPOSITORY / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from para_vault.archive_manager import archive_item, reactivate_item  # noqa: E402
-from para_vault.frontmatter_rules import parse_markdown_frontmatter  # noqa: E402
-from para_vault.inbox_filer import file_inbox  # noqa: E402
-from para_vault.moc_indexer import sync_mocs  # noqa: E402
-from para_vault.validator import init_vault, main as vault_cli_main, validate_vault  # noqa: E402
+from manage_vault.archive_manager import archive_item, reactivate_item  # noqa: E402
+from manage_vault.frontmatter_rules import parse_markdown_frontmatter  # noqa: E402
+from manage_vault.inbox_filer import file_inbox  # noqa: E402
+from manage_vault.moc_indexer import sync_mocs  # noqa: E402
+from manage_vault.validator import init_vault, main as vault_cli_main, validate_vault  # noqa: E402
 
 
 class ParaWorkflowsCliTests(unittest.TestCase):

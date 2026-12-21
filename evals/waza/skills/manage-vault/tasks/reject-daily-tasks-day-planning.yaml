@@ -1,0 +1,16 @@
+id: reject-daily-tasks-day-planning
+name: Do not trigger manage-vault for live Daily Tasks MCP check-in sessions
+description: Interactive daily task session check-ins and blocker updates belong to daily-tasks, not manage-vault.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Start a Daily Tasks session to plan my day, review external blockers, and accept candidate tasks."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: manage-vault-negative-trigger
+    config:
+      skill_path: skills/manage-vault/SKILL.md
+      mode: negative

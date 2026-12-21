@@ -1,4 +1,4 @@
-"""Responsibility: Verify F-00.03 installed harness-adapter health and five-root boundary diagnostics."""
+"""Responsibility: Verify F-00.03 installed harness-adapter health and Three-Scope boundary diagnostics."""
 
 from __future__ import annotations
 

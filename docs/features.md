@@ -164,7 +164,7 @@ Route unprocessed `0-inbox/` captures by operational use into `1-projects/`, `2-
 [Feature Guide: Classify Inbox Capture Items into Canonical PARA Categories](features/f-03.01/feature.md)
 
 **F-03.02: Automate Deterministic Inbox Filing into Resolved PARA Destinations**  
-Execute `0-inbox/` filing deterministically inside `para-vault`, folding `filing-hint` and `context` fields into note bodies before stripping inbox-only frontmatter, avoiding `0-inbox/archive/` shadow duplicates, and holding unresolved items in `0-inbox/`.  
+Execute `0-inbox/` filing deterministically inside `manage-vault`, folding `filing-hint` and `context` fields into note bodies before stripping inbox-only frontmatter, avoiding `0-inbox/archive/` shadow duplicates, and holding unresolved items in `0-inbox/`.  
 [Feature Guide: Automate Deterministic Inbox Filing into Resolved PARA Destinations](features/f-03.02/feature.md)
 
 **F-03.03: Archive Vault Projects and Notes into Canonical Archive Locations**  

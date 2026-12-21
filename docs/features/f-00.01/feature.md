@@ -16,7 +16,7 @@ Developers and autonomous agents working across repositories and personal knowle
 
 ## Conceptual Context
 
-- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-five-root-isolation-and-layered-configuration.md): Resolves Global, Project, and Vault scope boundaries, layered `config.json` merging, and default Global `runtime/` custody on startup.
+- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Resolves Global, Project, and Vault scope boundaries, layered `config.json` merging, and default Global `runtime/` custody on startup.
 
 ## Use Cases
 

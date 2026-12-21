@@ -1,0 +1,16 @@
+id: reject-filesystem-move-outside-vault
+name: Do not trigger manage-vault for raw filesystem moves outside a vault
+description: Safely moving files between downloads and temp folders outside a vault belongs to manage-file-operations.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Safely move files from downloads to temp folder and resolve any naming collisions."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: manage-vault-negative-trigger
+    config:
+      skill_path: skills/manage-vault/SKILL.md
+      mode: negative

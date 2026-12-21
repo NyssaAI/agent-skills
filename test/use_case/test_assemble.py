@@ -53,7 +53,7 @@ class AssemblyTests(unittest.TestCase):
                 "nyssa",
                 "agent-skills",
                 "skills",
-                "para-vault",
+                "manage-vault",
                 "write-like-me",
                 "manage-file-operations",
                 "workflows",
@@ -251,7 +251,7 @@ class AssemblyTests(unittest.TestCase):
                 "agent-package-manager",
                 "agent-telemetry",
                 "manage-file-operations",
-                "para-vault",
+                "manage-vault",
                 "write-like-me",
             ],
         )

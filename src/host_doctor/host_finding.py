@@ -1,8 +1,8 @@
-"""Responsibility: Define immutable host installation health entries and five-root diagnostic reports.
+"""Responsibility: Define immutable host installation health entries and Three-Scope diagnostic reports.
 Public interface:
-+-- FiveRootFinding
 +-- HostDoctorReport
-`-- HostHealthEntry
++-- HostHealthEntry
+`-- ScopeFinding
 """
 
 from __future__ import annotations
@@ -24,8 +24,8 @@ class HostHealthEntry:
 
 
 @dataclass(frozen=True)
-class FiveRootFinding:
-    """Storage boundary or root isolation diagnostic finding."""
+class ScopeFinding:
+    """Storage boundary or Three-Scope isolation diagnostic finding."""
 
     rule_id: str
     severity: str
@@ -36,9 +36,9 @@ class FiveRootFinding:
 
 @dataclass(frozen=True)
 class HostDoctorReport:
-    """Aggregated host installation and five-root hygiene diagnostic report."""
+    """Aggregated host installation and Three-Scope hygiene diagnostic report."""
 
     passed: bool
     expected_version: str
     hosts: tuple[HostHealthEntry, ...]
-    root_findings: tuple[FiveRootFinding, ...]
+    root_findings: tuple[ScopeFinding, ...]

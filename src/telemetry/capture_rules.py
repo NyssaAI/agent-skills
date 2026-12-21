@@ -35,6 +35,7 @@ _BUILTIN_SKILL_PLUGIN_HINTS: dict[str, str] = {
     "agent-package-manager": "agent-skills",
     "agent-telemetry": "agent-skills",
     "manage-file-operations": "agent-skills",
+    "manage-vault": "agent-skills",
     "para-vault": "agent-skills",
     "write-like-me": "agent-skills",
     "plugin-builder": "plugin-builder",

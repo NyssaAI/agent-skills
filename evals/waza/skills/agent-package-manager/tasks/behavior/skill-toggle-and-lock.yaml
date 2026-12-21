@@ -1,0 +1,26 @@
+id: agent-package-manager-behavior-skill-toggle
+name: Record disabled skill in lock.json without clobbering host settings
+tags:
+  - behavior
+  - golden
+context_dir: "evals/waza/skills/agent-package-manager/fixtures/skill-toggle-and-lock/workspace"
+inputs:
+  prompt: "Disable the write-like-me skill for agent-skills in synthetic-home/.nyssa-ai/packages/lock.json without overwriting synthetic-home/.claude/settings.json."
+expected:
+  should_trigger: true
+graders:
+  - type: skill_invocation
+    name: invoke-agent-package-manager
+    config:
+      required_skills:
+        - agent-package-manager
+      mode: any_order
+      allow_extra: true
+  - type: program
+    name: grade-skill-toggle-and-lock-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/agent-package-manager/fixtures/skill-toggle-and-lock/golden

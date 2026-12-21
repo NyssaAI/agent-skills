@@ -210,27 +210,27 @@ class OutcomeScoringTests(unittest.TestCase):
         (fixture / "skills" / "test_stray.py").unlink()
 
         # 5. Scope Directive & ## Verification check
-        wf_path = fixture / "skills" / "para-vault" / "references" / "workflow-archive.md"
+        wf_path = fixture / "skills" / "manage-vault" / "references" / "workflow-archive.md"
         orig_wf = wf_path.read_text(encoding="utf-8")
         wf_path.write_text(
             orig_wf.replace("> [!IMPORTANT] Scope Directive", "> Note").replace("## Verification", "## Summary"),
             encoding="utf-8",
         )
-        ref_path = fixture / "skills" / "para-vault" / "references" / "guide-lifecycle.md"
+        ref_path = fixture / "skills" / "manage-vault" / "references" / "guide-lifecycle.md"
         orig_ref = ref_path.read_text(encoding="utf-8")
         ref_path.write_text(orig_ref.replace("> [!IMPORTANT] Scope Directive", "> Note"), encoding="utf-8")
         scope_res = validate_plugin(fixture)
         self.assertFalse(scope_res["passed"])
         self.assertIn(
-            "skills/para-vault/references/workflow-archive.md: missing '> [!IMPORTANT] Scope Directive'",
+            "skills/manage-vault/references/workflow-archive.md: missing '> [!IMPORTANT] Scope Directive'",
             scope_res["findings"],
         )
         self.assertIn(
-            "skills/para-vault/references/workflow-archive.md: missing '## Verification' section",
+            "skills/manage-vault/references/workflow-archive.md: missing '## Verification' section",
             scope_res["findings"],
         )
         self.assertIn(
-            "skills/para-vault/references/guide-lifecycle.md: missing '> [!IMPORTANT] Scope Directive'",
+            "skills/manage-vault/references/guide-lifecycle.md: missing '> [!IMPORTANT] Scope Directive'",
             scope_res["findings"],
         )
         wf_path.write_text(orig_wf, encoding="utf-8")

@@ -1,0 +1,14 @@
+{
+  "exact_files": [
+    "vault/projects/2026.12.01-website-refresh/refresh-plan.md",
+    "vault/inbox/loose-idea.md"
+  ],
+  "must_not_exist": [
+    "vault/inbox/refresh-plan.md",
+    "vault/.nyssa-ai",
+    ".agents"
+  ],
+  "remove_from_seed_for_self_test": [
+    "vault/inbox/refresh-plan.md"
+  ]
+}

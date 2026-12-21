@@ -13,13 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 
-from para_vault.validator import init_vault, validate_vault  # noqa: E402
+from manage_vault.validator import init_vault, validate_vault  # noqa: E402
 
 
 class ParaVaultFrontmatterAndLinkTests(unittest.TestCase):
     def setUp(self) -> None:
-        (ROOT / ".temp").mkdir(exist_ok=True)
-        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp")
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests")
         self.vault = Path(self._tmp.name) / "vault"
         init_vault(self.vault, seed_indexes=True, today="2026.12.19")
 
@@ -77,7 +77,7 @@ class ParaVaultFrontmatterAndLinkTests(unittest.TestCase):
         broken = [f for f in report.findings if f.rule_id == "PARA-LINK-BROKEN"]
         self.assertEqual(len(broken), 2)
 
-        cli = ROOT / "skills" / "para-vault" / "scripts" / "validate_vault.py"
+        cli = ROOT / "skills" / "manage-vault" / "scripts" / "validate_vault.py"
         proc = subprocess.run(
             [sys.executable, str(cli), "validate", str(self.vault), "--check-frontmatter", "--check-links", "--json"],
             text=True,

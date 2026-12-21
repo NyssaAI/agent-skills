@@ -16,7 +16,7 @@ Maintainers preparing a plugin release need an automated smoke-probe runner that
 
 ## Conceptual Context
 
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Automates isolated sandbox installs and headless CLI startup probes tied to the active candidate digest.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Automates isolated sandbox installs and headless CLI startup probes tied to the active candidate digest.
 
 ## Use Cases
 

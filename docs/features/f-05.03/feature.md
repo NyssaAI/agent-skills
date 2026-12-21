@@ -16,7 +16,7 @@ Users creating or updating a personal (`user_home`) or repository (`repo_root`) 
 
 ## Conceptual Context
 
-- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-five-root-isolation-and-layered-configuration.md): Verifies `.gitignore` privacy exclusions in Project (`repo_root`) and backs up prior profiles under `.temp/`.
+- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Verifies `.gitignore` privacy exclusions in Project (`repo_root`) and backs up prior profiles under `.temp/`.
 - [C-06: Scoped Writing Voice Precedence & Deterministic Style Calibration](../../concepts/c-06-scoped-writing-voice-and-style-calibration.md): Initializes and inspects scoped `VOICE.md` profiles with `.gitignore` privacy checks and `.temp/` backups.
 
 ## Use Cases

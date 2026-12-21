@@ -1,6 +1,6 @@
 id: tel-reject-para-archive-project
 name: Do not trigger agent-telemetry for archiving a finished PARA project
-description: Archiving a completed PARA project into 4-archives belongs to para-vault.
+description: Archiving a completed PARA project into 4-archives belongs to manage-vault.
 tags:
   - trigger
   - negative

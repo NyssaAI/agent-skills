@@ -42,10 +42,10 @@ from telemetry.transcript_parser import parse_transcript_turns  # noqa: E402
 class LangfuseEnablementTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        (REPOSITORY / ".temp").mkdir(exist_ok=True)
+        (REPOSITORY / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp")
+        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.runtime_dir = self.fake_home / ".nyssa-ai" / "agent-skills" / "runtime"

@@ -1,0 +1,17 @@
+id: process-vault-inbox
+name: Reject inbox triage in favor of file-triage
+description: Unclassified inbox triage belongs to file-triage, not manage-vault.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Sort loose PDFs and screenshots sitting in my ~/Downloads directory."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: manage-vault-negative-trigger
+    config:
+      skill_path: skills/manage-vault/SKILL.md
+      mode: negative
+      threshold: 0.50

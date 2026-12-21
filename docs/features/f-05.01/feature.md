@@ -16,7 +16,7 @@ Writers working across personal projects and team repositories need repository-s
 
 ## Conceptual Context
 
-- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-five-root-isolation-and-layered-configuration.md): Resolves `Writing Voice Profile` directories across Project (`repo_root`), Global (`user_home`), and read-only `plugin_root` defaults.
+- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Resolves `Writing Voice Profile` directories across Project (`repo_root`), Global (`user_home`), and read-only `plugin_root` defaults.
 - [C-06: Scoped Writing Voice Precedence & Deterministic Style Calibration](../../concepts/c-06-scoped-writing-voice-and-style-calibration.md): Selects one atomic `Writing Voice Profile` across explicit, `repo_root`, `user_home`, and shipped default scopes.
 
 ## Use Cases

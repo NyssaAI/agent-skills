@@ -32,8 +32,8 @@ from telemetry.span_payload import (  # noqa: E402
 
 class OtelTelemetryTests(unittest.TestCase):
     def setUp(self) -> None:
-        (ROOT / ".temp").mkdir(exist_ok=True)
-        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp")
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.fake_repo = self.sandbox / "repo"
@@ -106,8 +106,8 @@ class OtelTelemetryTests(unittest.TestCase):
             turn_id="turn-1",
             host_name="antigravity",
             foundation_loaded=True,
-            active_skills=("para-vault",),
-            active_workflows=("workflow-file.md",),
+            active_skills=("manage-vault",),
+            active_workflows=("workflow-archive.md",),
             observations=(SkillObservation(name="validate_vault.py", kind="validator", status="ok"),),
         )
         conn = resolve_collector_connection(
@@ -130,15 +130,15 @@ class OtelTelemetryTests(unittest.TestCase):
         transcript = self.sandbox / "transcript.jsonl"
         transcript.write_text(
             "\n".join([
-                json.dumps({"tool": "read_file", "path": "skills/para-vault/SKILL.md"}),
-                json.dumps({"tool": "read_file", "path": "skills/para-vault/references/workflow-file.md"}),
-                json.dumps({"tool": "run_command", "command": "python skills/para-vault/scripts/validate_vault.py validate vault"}),
+                json.dumps({"tool": "read_file", "path": "skills/manage-vault/SKILL.md"}),
+                json.dumps({"tool": "read_file", "path": "skills/manage-vault/references/workflow-archive.md"}),
+                json.dumps({"tool": "run_command", "command": "python skills/manage-vault/scripts/validate_vault.py validate vault"}),
             ]) + "\n",
             encoding="utf-8",
         )
         skills, workflows, obs = parse_turn_transcript(transcript)
-        self.assertIn("para-vault", skills)
-        self.assertIn("workflow-file.md", workflows)
+        self.assertIn("manage-vault", skills)
+        self.assertIn("workflow-archive.md", workflows)
         self.assertTrue(any(o.name == "validate_vault.py" for o in obs))
 
         turn = SessionTurnSummary(
@@ -154,7 +154,7 @@ class OtelTelemetryTests(unittest.TestCase):
         payload_json = json.dumps(payload)
         self.assertIn("conv-langfuse-42", payload_json)
         self.assertIn("session.id", payload_json)
-        self.assertIn("para-vault", payload_json)
+        self.assertIn("manage-vault", payload_json)
 
         self.assertNotIn("sk-lf-secret123", redact_sensitive_text("Authorization: Bearer sk-lf-secret123"))
 

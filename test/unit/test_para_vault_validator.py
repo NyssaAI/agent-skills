@@ -13,21 +13,21 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 if str(REPOSITORY / "src") not in sys.path:
     sys.path.insert(0, str(REPOSITORY / "src"))
 
-from para_vault.validator import (  # noqa: E402
+from manage_vault.validator import (  # noqa: E402
     REQUIRED_AREA_DIRS,
     REQUIRED_RESOURCE_DIRS,
     REQUIRED_TOP_LEVEL_DIRS,
     init_vault,
     validate_vault,
 )
-from para_vault.vault_config import load_vault_config  # noqa: E402
+from manage_vault.vault_config import load_vault_config  # noqa: E402
 
-SCRIPT_PATH = REPOSITORY / "skills" / "para-vault" / "scripts" / "validate_vault.py"
+SCRIPT_PATH = REPOSITORY / "skills" / "manage-vault" / "scripts" / "validate_vault.py"
 
 
 class ParaVaultValidatorTests(unittest.TestCase):
     def _scratch_dir(self) -> Path:
-        scratch = REPOSITORY / ".temp" / "para-vault-unit-tests"
+        scratch = REPOSITORY / ".temp" / "manage-vault-unit-tests"
         scratch.mkdir(parents=True, exist_ok=True)
         return scratch
 

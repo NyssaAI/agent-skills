@@ -30,10 +30,10 @@ from setup_doctor.web_server import start_web_console_server  # noqa: E402
 class SetupDoctorWebConsoleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        (REPOSITORY / ".temp").mkdir(exist_ok=True)
+        (REPOSITORY / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp")
+        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.fake_vault = self.sandbox / "vault"
@@ -216,21 +216,21 @@ class SetupDoctorWebConsoleTests(unittest.TestCase):
             # 5c. POST /api/skills/toggle turns skills off and back on via the 1st-tab Skills API
             code_tog_off, tog_off_body = self._http_post(
                 handle.base_url + "/api/skills/toggle",
-                {"skill": "para-vault", "enabled": False},
+                {"skill": "manage-vault", "enabled": False},
                 token=handle.csrf_token,
             )
             self.assertEqual(code_tog_off, 200)
             self.assertTrue(tog_off_body.get("passed"), tog_off_body)
-            self.assertFalse((self.fake_home / ".codex" / "plugins" / "agent-skills" / "skills" / "para-vault").exists())
+            self.assertFalse((self.fake_home / ".codex" / "plugins" / "agent-skills" / "skills" / "manage-vault").exists())
 
             code_tog_on, tog_on_body = self._http_post(
                 handle.base_url + "/api/skills/toggle",
-                {"skill": "para-vault", "enabled": True},
+                {"skill": "manage-vault", "enabled": True},
                 token=handle.csrf_token,
             )
             self.assertEqual(code_tog_on, 200)
             self.assertTrue(tog_on_body.get("passed"), tog_on_body)
-            self.assertTrue((self.fake_home / ".codex" / "plugins" / "agent-skills" / "skills" / "para-vault" / "SKILL.md").is_file())
+            self.assertTrue((self.fake_home / ".codex" / "plugins" / "agent-skills" / "skills" / "manage-vault" / "SKILL.md").is_file())
 
             # 6. Authenticated POST /api/setup/apply configures vault + voice profile atomically
             code_set, set_body = self._http_post(
@@ -246,7 +246,7 @@ class SetupDoctorWebConsoleTests(unittest.TestCase):
             )
             self.assertEqual(code_set, 200)
             self.assertTrue(set_body.get("passed"))
-            self.assertTrue((self.fake_vault / "0-inbox").is_dir())
+            self.assertTrue((self.fake_vault / "inbox").is_dir())
             self.assertFalse((self.fake_vault / ".nyssa-ai").exists())
             self.assertTrue((self.fake_home / ".nyssa-ai" / "agent-skills" / "writing-voice" / "VOICE.md").is_file())
         finally:

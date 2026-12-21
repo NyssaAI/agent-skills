@@ -8,16 +8,16 @@ status: completed
 
 ## Summary
 
-Execute `0-inbox/` filing deterministically inside `para-vault`, folding `filing-hint` and `context` fields into note bodies before stripping inbox-only frontmatter, avoiding `0-inbox/archive/` shadow duplicates, and holding unresolved items in `0-inbox/`.
+Execute `0-inbox/` filing deterministically inside `manage-vault`, folding `filing-hint` and `context` fields into note bodies before stripping inbox-only frontmatter, avoiding `0-inbox/archive/` shadow duplicates, and holding unresolved items in `0-inbox/`.
 
 ## User Need
 
-Vault owners dropping quick notes and captures into `0-inbox/` need a deterministic `file-inbox` runner inside `para-vault` that executes frontmatter cleanup, destination routing, collision safety, and link updates without manual multi-step shell edits.
+Vault owners dropping quick notes and captures into `0-inbox/` need a deterministic `file-inbox` runner inside `manage-vault` that executes frontmatter cleanup, destination routing, collision safety, and link updates without manual multi-step shell edits.
 
 ## Conceptual Context
 
 - [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../../concepts/c-04-non-destructive-file-operations-and-link-repair.md): Composes hash-verified moves, collision suffixes, and link repair when moving resolved `0-inbox/` captures into PARA folders.
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Executes deterministic `0-inbox/` placement, intent-field body preservation, and single-copy routing via CLI and workflow.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Executes deterministic `0-inbox/` placement, intent-field body preservation, and single-copy routing via CLI and workflow.
 
 ## Use Cases
 
@@ -25,7 +25,7 @@ None yet.
 
 ## Scope
 
-- Extend `src/para_vault/` and `para-vault`'s bundled CLI with `file-inbox` (`plan` and `execute` modes) for `0-inbox/` items.
+- Extend `src/manage_vault/` and `manage-vault`'s bundled CLI with `file-inbox` (`plan` and `execute` modes) for `0-inbox/` items.
 - Inspect `filing-hint`, `context`, `source`, `type`, `document-maturity`, `state`, and `canonical` metadata on each `Inbox Capture` and resolve target paths across `1-projects/`, `2-areas/`, `3-resources/`, and `4-archives/` (supporting new `1-projects/YYYY.MM.DD-<slug>/project-index.md` creation when requested).
 - Preserve substantive `filing-hint` and `context` notes inside the working Markdown body before removing inbox-only frontmatter fields, without promoting `Document Maturity` or `canonical` authority automatically.
 - Keep unresolved or ambiguous captures untouched in `0-inbox/` with structured follow-up prompts, surface candidate action items without authoring unapproved `Task` records, forbid `0-inbox/archive/` creation, and execute moves through `src/file_operations/` SHA-256 verification and link repair.

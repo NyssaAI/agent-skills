@@ -1,0 +1,17 @@
+id: file-para-capture
+name: Trigger manage-vault to reconcile notes and sync MOCs
+description: Reconciling vault documents, repairing kebab-case folders, and updating MOCs belongs to manage-vault.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Reconcile vault documents, fix non-kebab-case folders, and create or prune MOCs in my vault."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: manage-vault-positive-trigger
+    config:
+      skill_path: skills/manage-vault/SKILL.md
+      mode: positive
+      threshold: 0.50

@@ -4,13 +4,13 @@ description: >-
   **ORCHESTRATOR SKILL**: Install, update, pin, verify, remove, scaffold, and publish cross-host agent skill and plugin packages (`APM`) across Antigravity, Claude Code, Codex, Cursor, OpenClaw, and Hermes, toggle individual skills on or off, and run Guided Setup and Unified Doctor via the Chat UI or Local Web Console.
   USE FOR: "install agent package", "update installed skills across hosts", "enable or disable a skill", "toggle plugin skills", "configure skills in chat", "pin plugin version", "check host package drift", "run plugin setup wizard", "run agent-skills doctor", "scaffold new agent package", "publish package to catalog".
   INVOKES: references/workflow-*.md, scripts/apm.py.
-  DO NOT USE FOR: Python/npm/pip OS library installation, general file moves (`manage-file-operations`), PARA vault organization (`para-vault`), writing style drafting (`write-like-me`), or telemetry store backfill (`agent-telemetry`).
+  DO NOT USE FOR: Python/npm/pip OS library installation, general file moves (`manage-file-operations`), PARA vault organization (`manage-vault`), writing style drafting (`write-like-me`), or telemetry store backfill (`agent-telemetry`).
 ---
 
 # Agent Package Manager (`APM`) & Unified Setup / Doctor
 
 > [!IMPORTANT] Scope Directive
-> Cross-host **Agent Package Manager (`APM`)**, interactive **Chat UI** (`apm.py chat`, default on Linux), and 4-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) orchestrating SHA-256 lockfile-verified package installation (including `--skill <name>` single-skill extraction from multi-skill repos), non-destructive host configuration merges, `Tab 1` (`Skills` zero-token toggles), `Tab 2` (`Home & Doctor`), `Tab 3` (`Guided Setup`), `Tab 4` (`Telemetry & Stores`), and catalog publishing via [apm.py](scripts/apm.py). Does NOT own application OS package managers (`pip`, `npm`, `cargo`), general file transfers (`manage-file-operations`), PARA vaults (`para-vault`), or telemetry transcript backfill (`agent-telemetry`).
+> Cross-host **Agent Package Manager (`APM`)**, interactive **Chat UI** (`apm.py chat`, default on Linux), and 4-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) orchestrating SHA-256 lockfile-verified package installation (including `--skill <name>` single-skill extraction from multi-skill repos), non-destructive host configuration merges, `Tab 1` (`Skills` zero-token toggles), `Tab 2` (`Home & Doctor`), `Tab 3` (`Guided Setup`), `Tab 4` (`Telemetry & Stores`), and catalog publishing via [apm.py](scripts/apm.py). Does NOT own application OS package managers (`pip`, `npm`, `cargo`), general file transfers (`manage-file-operations`), PARA vaults (`manage-vault`), or telemetry transcript backfill (`agent-telemetry`).
 
 ## Triage
 

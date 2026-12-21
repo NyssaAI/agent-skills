@@ -1,4 +1,4 @@
-"""Responsibility: Verify F-00.03 installed harness-adapter health and five-root boundary diagnostics."""
+"""Responsibility: Verify F-00.03 installed harness-adapter health and Three-Scope boundary diagnostics."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ from host_doctor.doctor import diagnose_hosts, report_to_dict  # noqa: E402
 
 class HostDoctorTests(unittest.TestCase):
     def setUp(self) -> None:
-        (ROOT / ".temp").mkdir(exist_ok=True)
-        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp")
+        (ROOT / ".temp/tests").mkdir(parents=True, exist_ok=True)
+        self._tmp = tempfile.TemporaryDirectory(dir=ROOT / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.fake_repo = self.sandbox / "repo"

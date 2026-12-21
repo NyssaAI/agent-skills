@@ -17,7 +17,7 @@ Users archiving finished projects, obsolete notes, or historical `Source Record`
 ## Conceptual Context
 
 - [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../../concepts/c-04-non-destructive-file-operations-and-link-repair.md): Composes intact directory moves, collision stops on `Project` folders, and link updates when moving items into or out of `4-archives/`.
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Enforces intact `4-archives/<project-folder>/` placement, flat note and `Source Record` companion archiving, and provenance-preserving reactivation.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Enforces intact `4-archives/<project-folder>/` placement, flat note and `Source Record` companion archiving, and provenance-preserving reactivation.
 
 ## Use Cases
 
@@ -25,7 +25,7 @@ None yet.
 
 ## Scope
 
-- Add deterministic `archive` and `reactivate` subcommands inside `src/para_vault/` and `para-vault`'s bundled CLI enforcing canonical `4-archives/` layout.
+- Add deterministic `archive` and `reactivate` subcommands inside `src/manage_vault/` and `manage-vault`'s bundled CLI enforcing canonical `4-archives/` layout.
 - Move completed, cancelled, abandoned, or superseded `Project` directories intact to `4-archives/<project-folder>/` (preserving `project-index.md`, `mN-<slug>/`, `tN-<slug>.md`, `blockers/`, working folders, attachments, and `## Definition of Done` checklists without flattening or ZIP compression; stopping on project-folder collisions instead of merging; stamping `archived`, `archived-from`, and `archive-reason` on `project-index.md` only).
 - Move individual archived Markdown notes flat into `4-archives/<filename>.md` (`-2`/`-3` suffix on collision, zero category or year subfolders) with `archived`, `archived-from`, and `archive-reason` frontmatter, leaving `Document Maturity` unchanged and never writing retired `task-state`.
 - Move archived native `Source Record` files (`.eml`, `.ics`, transcripts, binary snapshots) byte-unchanged into flat `4-archives/` alongside a generated companion `<archived-stem>-<ext>-archive-metadata.md` (`type: note`, `document-maturity: raw`, `canonical: false`, plus archive fields).

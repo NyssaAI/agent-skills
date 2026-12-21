@@ -1,0 +1,27 @@
+{
+  "exact_files": [
+    "notes/overview.md",
+    "notes/published/roadmap.md"
+  ],
+  "markdown_contracts": [
+    {
+      "path": "notes/overview.md",
+      "check_relative_links": true
+    },
+    {
+      "path": "notes/published/roadmap.md",
+      "check_relative_links": true
+    }
+  ],
+  "unchanged_files": [
+    "notes/readme.md"
+  ],
+  "must_not_exist": [
+    "notes/drafts/roadmap.md",
+    ".agents",
+    ".hermes"
+  ],
+  "remove_from_seed_for_self_test": [
+    "notes/drafts"
+  ]
+}

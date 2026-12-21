@@ -14,20 +14,20 @@ SRC_DIR = REPOSITORY / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from para_vault.archive_manager import archive_item, reactivate_item  # noqa: E402
-from para_vault.frontmatter_rules import parse_markdown_frontmatter  # noqa: E402
-from para_vault.inbox_filer import file_inbox  # noqa: E402
-from para_vault.moc_indexer import sync_mocs  # noqa: E402
-from para_vault.validator import init_vault, main as vault_cli_main, validate_vault  # noqa: E402
+from manage_vault.archive_manager import archive_item, reactivate_item  # noqa: E402
+from manage_vault.frontmatter_rules import parse_markdown_frontmatter  # noqa: E402
+from manage_vault.inbox_filer import file_inbox  # noqa: E402
+from manage_vault.moc_indexer import sync_mocs  # noqa: E402
+from manage_vault.validator import init_vault, main as vault_cli_main, validate_vault  # noqa: E402
 
 
 class ParaWorkflowsCliTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        (REPOSITORY / ".temp").mkdir(exist_ok=True)
+        (REPOSITORY / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp")
+        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp/tests")
         self.vault = Path(self._tmp.name) / "vault"
         init_vault(self.vault, today="2026-12-19")
 

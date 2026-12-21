@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -55,6 +56,24 @@ def host_plugin_dir(
     }
     dot = dot_map.get(host, f".{host}")
     return base / dot / "plugins" / package_name
+
+
+def _deduplicate_shared_baseline(dst: Path) -> None:
+    """Prune duplicate rules/nyssa-baseline.md when a sibling plugin in dst.parent already supplies the same SHA-256."""
+    rule = dst / "rules" / "nyssa-baseline.md"
+    if not rule.is_file() or not dst.parent.is_dir():
+        return
+    target_hash = hashlib.sha256(rule.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    resolved_dst = dst.resolve()
+    for sib in sorted(dst.parent.iterdir()):
+        if not sib.is_dir() or sib.resolve() == resolved_dst:
+            continue
+        sib_rule = sib / "rules" / "nyssa-baseline.md"
+        if sib_rule.is_file():
+            sib_hash = hashlib.sha256(sib_rule.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            if sib_hash == target_hash:
+                rule.unlink()
+                return
 
 
 def _read_package_manifest(package_dir: Path) -> dict[str, object]:
@@ -232,6 +251,7 @@ def apply_host_merge(
         if dst.exists():
             shutil.copytree(dst, backup_dir / f"tree-{host}", dirs_exist_ok=True)
         _copy_clean_package_tree(package_dir, dst)
+        _deduplicate_shared_baseline(dst)
 
         if host == "antigravity":
             for agy_unused in ("AGENTS.md", "GEMINI.md", "CLAUDE.md", "hooks/hooks.json"):

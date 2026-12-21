@@ -104,31 +104,41 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
         banner,
         "",
         f"### 1. Skills ({sk.get('enabled_count', 0)}/{sk.get('total_count', 0)} enabled, ~{sk.get('active_tokens', 0)} active tok, ~{sk.get('saved_tokens', 0)} saved)",
+        "",
+        "| # | Status | Skill | Package | Tokens | Summary |",
+        "| :---: | :---: | :--- | :--- | :---: | :--- |",
     ]
     raw_skills = sk.get("skills")
     if isinstance(raw_skills, list):
         for idx, item in enumerate(raw_skills, start=1):
             if isinstance(item, Mapping):
-                st = "ON " if item.get("enabled") else "OFF"
-                lines.append(f"- `{idx}.` **[{st}] `{item.get('name')}`** (`{item.get('package')} v{item.get('version')}`, `~{item.get('estimated_tokens')} tok`)")
-                lines.append(f"  {item.get('summary')}")
+                st = "ON" if item.get("enabled") else "OFF"
+                lines.append(
+                    f"| `{idx}` | `{st}` | `{item.get('name')}` | `{item.get('package')} v{item.get('version')}` | `~{item.get('estimated_tokens')}` | {item.get('summary')} |"
+                )
 
-    lines.extend(["", f"### 2. Hooks ({hk.get('active_hooks', 0)}/{hk.get('total_hooks', 0)} active across {hk.get('plugin_count', 0)} plugin(s))"])
+    lines.extend([
+        "",
+        f"### 2. Hooks ({hk.get('active_hooks', 0)}/{hk.get('total_hooks', 0)} active across {hk.get('plugin_count', 0)} plugin(s))",
+        "",
+        "| Status | Plugin | Hook | Events | Hosts |",
+        "| :---: | :--- | :--- | :--- | :--- |",
+    ])
     raw_hplugins = hk.get("plugins")
     if isinstance(raw_hplugins, list):
         for p_card in raw_hplugins:
             if isinstance(p_card, Mapping):
-                p_st = "ON " if p_card.get("enabled") else "OFF"
-                lines.append(f"- **[{p_st}] `{p_card.get('plugin')}`** (`v{p_card.get('version')}`, `{p_card.get('active_hook_count')}/{p_card.get('total_hook_count')}` active)")
                 raw_hrows = p_card.get("hooks")
                 for h_row in (raw_hrows if isinstance(raw_hrows, list) else []):
                     if isinstance(h_row, Mapping):
-                        hst = "ON " if h_row.get("effective_enabled") else "OFF"
+                        hst = "ON" if h_row.get("effective_enabled") else "OFF"
                         raw_evs = h_row.get("events")
-                        evs = ",".join(str(e) for e in raw_evs) if isinstance(raw_evs, list) else ""
+                        evs = ", ".join(str(e) for e in raw_evs) if isinstance(raw_evs, list) else ""
                         raw_ht = h_row.get("hosts")
-                        h_targets = ",".join(str(t) for t in raw_ht) if isinstance(raw_ht, list) and raw_ht else "none"
-                        lines.append(f"  - `[{hst}]` `{h_row.get('hook_id')}` (`{evs}` -> `{h_targets}`)")
+                        h_targets = ", ".join(str(t) for t in raw_ht) if isinstance(raw_ht, list) and raw_ht else "none"
+                        lines.append(
+                            f"| `{hst}` | `{p_card.get('plugin')} v{p_card.get('version')}` | `{h_row.get('hook_id')}` | `{evs}` | `{h_targets}` |"
+                        )
 
     scopes = doc.get("scopes") if isinstance(doc.get("scopes"), Mapping) else {}
     v_info = doc.get("vault") if isinstance(doc.get("vault"), Mapping) else {}
@@ -138,22 +148,29 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
     p_sc = scopes.get("project") if isinstance(scopes.get("project"), Mapping) else {}
     assert isinstance(g_sc, Mapping) and isinstance(p_sc, Mapping)
 
+    v_detail = f"preset=`{v_info.get('preset', 'standard')}`"
+    if int(v_info.get("case_warning_count", 0) or 0) > 0:
+        v_detail += f", {v_info.get('case_warning_count')} case warning(s) (`fix-case --apply`)"
     lines.extend([
         "",
         "### 3. Home & Doctor + 4. Guided Setup",
-        f"- **Global Scope**: `{g_sc.get('path', '~/.nyssa-ai')}` (`{g_sc.get('status', 'OK')}`)",
-        f"- **Project Scope**: `{p_sc.get('path', '(auto)')}` (`{p_sc.get('status', 'OK')}`)",
-        f"- **Vault Scope (`vault_root`)**: `{v_info.get('path', '(unset)')}` (`{'OK' if v_info.get('passed') else 'WARN'}`)",
-        f"- **Writing Voice**: `{'Shipped Baseline' if vc_info.get('is_default_fallback') else vc_info.get('scope', 'global')}`",
+        "",
+        "| Scope / Feature | Path / Profile | Status | Detail |",
+        "| :--- | :--- | :---: | :--- |",
+        f"| **Global Scope** | `{g_sc.get('path', '~/.nyssa-ai')}` | `{g_sc.get('status', 'OK')}` | Base config + `runtime/` |",
+        f"| **Project Scope** | `{p_sc.get('path', '(auto)')}` | `{p_sc.get('status', 'OK')}` | Optional repo overrides |",
+        f"| **Vault Scope (`vault_root`)** | `{v_info.get('path', '(unset)')}` | `{'OK' if v_info.get('passed') else 'WARN'}` | {v_detail} |",
+        f"| **Writing Voice** | `{'Shipped Baseline' if vc_info.get('is_default_fallback') else vc_info.get('scope', 'global')}` | `OK` | Atomic voice bundle |",
     ])
     raw_hosts = doc.get("hosts")
     if isinstance(raw_hosts, list):
-        host_badges = [
-            f"`{h.get('host')}`: {'OK' if h.get('healthy') else 'DRIFT'}"
-            for h in raw_hosts
-            if isinstance(h, Mapping) and h.get("installed")
-        ]
-        lines.append(f"- **Installed Hosts**: {', '.join(host_badges) if host_badges else '(none installed)'}")
+        installed_hosts = [h for h in raw_hosts if isinstance(h, Mapping) and h.get("installed")]
+        if installed_hosts:
+            lines.extend(["", "| Installed Host | Version | Status |", "| :--- | :--- | :---: |"])
+            for h in installed_hosts:
+                lines.append(
+                    f"| `{h.get('host')}` | `{h.get('installed_version') or '-'}` | `{'OK' if h.get('healthy') else 'DRIFT'}` |"
+                )
 
     lines.extend(["", f"### 5. Telemetry & Stores (Opt-In: `{'ENABLED' if tel.get('opt_in_enabled') else 'DISABLED'}`)"])
     rules_vm = tel.get("capture_rules") if isinstance(tel.get("capture_rules"), Mapping) else {}
@@ -165,12 +182,12 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
     det_label = str(rules_vm.get("capture_detail") or "debug")
     lines.append(f"- **Capture Rules**: when `{rules_vm.get('when', 'all-turns')}` (`{det_label}` detail), watching {watched_label}{excl_part}")
     raw_sinks = tel.get("sinks")
-    if isinstance(raw_sinks, list):
+    if isinstance(raw_sinks, list) and raw_sinks:
+        lines.extend(["", "| Telemetry Sink | Auth Status | Endpoint |", "| :--- | :--- | :--- |"])
         for s in raw_sinks:
             if isinstance(s, Mapping):
-                u_str = str(s.get("url") or "")
-                u_part = f" (`{u_str}`)" if u_str and not u_str.startswith("(") else ""
-                lines.append(f"- **{s.get('name')}**: `{s.get('masked_auth')}`{u_part}")
+                u_str = str(s.get("url") or "-")
+                lines.append(f"| **{s.get('name')}** | `{s.get('masked_auth')}` | `{u_str}` |")
     lf_mcp = tel.get("langfuse_mcp") if isinstance(tel.get("langfuse_mcp"), Mapping) else {}
     if isinstance(lf_mcp, Mapping) and lf_mcp:
         ts_label = f", toolsets=`{lf_mcp.get('toolsets')}`" if lf_mcp.get("toolsets") else ""
@@ -191,12 +208,12 @@ def render_chat_ui_markdown(snapshot: Mapping[str, object]) -> str:
         f"- **Historical Transcripts**: `{bf.get('total_pending', 0)}` pending{match_note} / `{bf.get('total_watermarked', 0)}` exported",
         "",
         "### Quick Actions (Reply in Chat or Run CLI)",
-        "1. **Toggle a skill**: *\"Turn off `para-vault`\"* (`apm.py skills disable <skill> --json`)",
+        "1. **Toggle a skill**: *\"Turn off `manage-vault`\"* (`apm.py skills disable <skill> --json`)",
         "2. **Toggle plugin hooks**: *\"Disable `product-factory` hooks on Cursor\"* (`apm.py hooks disable product-factory:safety-guard --json`)",
-        "2. **Guided Setup**: *\"Set my vault to `<path>` and sync hosts\"* (`apm.py setup --vault-root <path> --apply --json`)",
-        "3. **Doctor repair**: *\"Sync drifted hosts\"* (`apm.py doctor --repair all --json`)",
-        "4. **Target specific plugins**: *\"Watch `product-factory` and `plugin-builder`\"* (`otel_traces.py configure-rules --when plugin-used --watch-plugins product-factory plugin-builder --json`)",
-        "5. **Telemetry & Langfuse MCP setup**: *\"Configure Langfuse with this `.env` block\"* (`otel_traces.py configure-sink --sink langfuse --from-stdin --json`)",
-        "6. **Switch to Web UI**: *\"Open the Web Console\"* (`apm.py web` / `--web`)",
+        "3. **Guided Setup**: *\"Set my vault to `<path>` and sync hosts\"* (`apm.py setup --vault-root <path> --apply --json`)",
+        "4. **Doctor repair**: *\"Sync drifted hosts\"* (`apm.py doctor --repair all --json`)",
+        "5. **Target specific plugins**: *\"Watch `product-factory` and `plugin-builder`\"* (`otel_traces.py configure-rules --when plugin-used --watch-plugins product-factory plugin-builder --json`)",
+        "6. **Telemetry & Langfuse MCP setup**: *\"Configure Langfuse with this `.env` block\"* (`otel_traces.py configure-sink --sink langfuse --from-stdin --json`)",
+        "7. **Switch to Web UI**: *\"Open the Web Console\"* (`apm.py web` / `--web`)",
     ])
     return "\n".join(lines)

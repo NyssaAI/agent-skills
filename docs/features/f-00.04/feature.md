@@ -16,8 +16,8 @@ Human builders onboarding or troubleshooting `agent-skills` across multiple codi
 
 ## Conceptual Context
 
-- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-five-root-isolation-and-layered-configuration.md): Serves Tab 1 (`Unified Doctor Dashboard`) and Tab 2 (`Guided Setup Wizard`) in a local loopback browser app alongside headless `--json` setup and repair commands.
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Surfaces live multi-host drift diagnostics and one-click repairs in the Unified Doctor Web Console.
+- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Serves Tab 1 (`Unified Doctor Dashboard`) and Tab 2 (`Guided Setup Wizard`) in a local loopback browser app alongside headless `--json` setup and repair commands.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Surfaces live multi-host drift diagnostics and one-click repairs in the Unified Doctor Web Console.
 - [C-07: Cross-Host Agent Package Lifecycle, Lockfiles & Non-Destructive Host Merge](../../concepts/c-07-agent-package-lifecycle-and-lockfile-sync.md): Embeds live `APM` host drift status and links directly into Tab 3 (`APM Packages`).
 
 ## Use Cases
@@ -28,7 +28,7 @@ Human builders onboarding or troubleshooting `agent-skills` across multiple codi
 ## Scope
 
 - Implement the zero-dependency Python loopback HTTP server (`src/setup_doctor/web_server.py` and `src/setup_doctor/web_assets.py`) bound exclusively to `127.0.0.1:<ephemeral-port>`, auto-opening the user's browser (`webbrowser.open`), protected by an ephemeral per-launch `X-Nyssa-Token` CSRF header, and grounded in [DESIGN.md](../../design/DESIGN.md) CSS tokens.
-- **Tab 1 (`Unified Doctor Dashboard`)**: Aggregate three-scope boundary checks (`Global`, `Project`, `Vault` + read-only install guard in `F-00.01`), installed host matrix and drift (`F-00.03` / `APM`), `vault_root` structure and pending `0-inbox/` item count (`para-vault`), active `Writing Voice Profile` scope (`write-like-me`), and configured `Langfuse` / `PostHog` sink health (`agent-telemetry`), supporting dry-run diff modal inspection and targeted or batch repair with backups.
+- **Tab 1 (`Unified Doctor Dashboard`)**: Aggregate three-scope boundary checks (`Global`, `Project`, `Vault` + read-only install guard in `F-00.01`), installed host matrix and drift (`F-00.03` / `APM`), `vault_root` structure and pending `0-inbox/` item count (`manage-vault`), active `Writing Voice Profile` scope (`write-like-me`), and configured `Langfuse` / `PostHog` sink health (`agent-telemetry`), supporting dry-run diff modal inspection and targeted or batch repair with backups.
 - **Tab 2 (`Guided Setup Wizard`)**: Guide users across Global/Project scope selection, `Vault` (`vault_root`) path configuration, `Writing Voice Profile` scaffolding, target host checkboxes, and optional telemetry store setup with a live dry-run diff preview before applying.
 
 ## Out of Scope

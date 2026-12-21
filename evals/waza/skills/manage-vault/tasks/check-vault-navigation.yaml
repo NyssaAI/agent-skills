@@ -1,0 +1,17 @@
+id: check-vault-navigation
+name: Trigger manage-vault to audit vault navigation and repair MOC links
+description: Checking vault navigation and repairing broken MOC links is owned by manage-vault.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Check vault navigation and repair broken MOC links across my PARA vault."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: manage-vault-positive-trigger
+    config:
+      skill_path: skills/manage-vault/SKILL.md
+      mode: positive
+      threshold: 0.50

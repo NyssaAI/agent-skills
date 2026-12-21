@@ -12,7 +12,7 @@ _HERE = Path(__file__).resolve().parent
 PLUGIN_ROOT = _HERE if (_HERE / "skills").is_dir() else _HERE.parents[1]
 SKILLS = PLUGIN_ROOT / "skills"
 CORE = SKILLS / "manage-file-operations" / "references" / "foundation-file-management.md"
-FILE_RULE = PLUGIN_ROOT / "rules" / "file-management.md"
+FILE_RULE = PLUGIN_ROOT / "rules" / "nyssa-baseline.md"
 BEGIN = "<!-- agent-skills:file-management:begin -->"
 END = "<!-- agent-skills:file-management:end -->"
 VOICE = PLUGIN_ROOT / "rules" / "writing-voice.md"
@@ -20,7 +20,7 @@ VOICE_BEGIN = "<!-- agent-skills:writing-voice:begin -->"
 VOICE_END = "<!-- agent-skills:writing-voice:end -->"
 SKILL_HINT = (
     "Use skill_view to load the relevant agent-skills workflow: "
-    "agent-package-manager, agent-telemetry, manage-file-operations, para-vault, or write-like-me."
+    "agent-package-manager, agent-telemetry, file-triage, manage-file-operations, manage-vault, or write-like-me."
 )
 
 
@@ -84,7 +84,7 @@ def register(ctx: Any) -> None:
     for skill in sorted((PLUGIN_ROOT / "skills").glob("*/SKILL.md")):
         ctx.register_skill(skill.parent.name, skill)
     ctx.register_system_prompt_section(
-        "agent-skills.foundation",
+        "nyssa.baseline",
         foundation,
         position="after_memory",
         max_chars=4000,

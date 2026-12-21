@@ -15,7 +15,9 @@ import json
 from pathlib import Path
 import shutil
 
-from para_vault.validator import init_vault
+from manage_vault.validator import init_vault
+from manage_vault.vault_schema import detect_vault_preset
+from manage_vault.vaults_namespace import save_vault_binding
 from setup_doctor.chat_renderer import (
     build_chat_ui_snapshot as build_chat_ui_snapshot,
     render_chat_ui_markdown as render_chat_ui_markdown,
@@ -31,6 +33,7 @@ def build_setup_plan(
     user_home: Path,
     repo_root: Path | None = None,
     vault_root: Path | None = None,
+    vault_preset: str | None = None,
     voice_scope: str = "global",
     selected_hosts: Sequence[str] = ("antigravity", "claude-code", "codex", "cursor", "hermes"),
     install_scope: str = "global",
@@ -42,6 +45,7 @@ def build_setup_plan(
     resolved_home = user_home.resolve()
     resolved_repo = repo_root.resolve() if repo_root is not None else Path.cwd().resolve()
     resolved_vault = vault_root.resolve() if vault_root is not None else None
+    effective_preset = (vault_preset or detect_vault_preset(resolved_vault)).strip().lower()
     backup_hint = str(resolved_home / ".nyssa-ai" / "agent-skills" / "runtime" / "backups" / "setup")
 
     cfg_path = (
@@ -60,9 +64,9 @@ def build_setup_plan(
     if resolved_vault is not None:
         actions.append(
             {
-                "kind": "INIT",
+                "kind": "BIND" if resolved_vault.exists() else "INIT",
                 "target": str(resolved_vault),
-                "detail": "0-inbox..4-archives (0 .nyssa-ai/ files in vault)",
+                "detail": f"preset={effective_preset} (shared vaults.json, 0 .nyssa-ai/ files in vault)",
             }
         )
     if voice_scope in {"global", "project"}:
@@ -110,6 +114,7 @@ def build_setup_plan(
         "install_scope": install_scope,
         "voice_scope": voice_scope,
         "vault_root": str(resolved_vault) if resolved_vault is not None else None,
+        "vault_preset": effective_preset,
         "selected_hosts": list(selected_hosts),
         "telemetry_enabled": telemetry_enabled,
         "langfuse_url": langfuse_url,
@@ -125,6 +130,7 @@ def apply_setup_plan(
     user_home: Path,
     repo_root: Path | None = None,
     vault_root: Path | None = None,
+    vault_preset: str | None = None,
     voice_scope: str = "global",
     selected_hosts: Sequence[str] = ("antigravity", "claude-code", "codex", "cursor", "hermes"),
     install_scope: str = "global",
@@ -163,9 +169,18 @@ def apply_setup_plan(
 
     if vault_root is not None:
         resolved_vault = vault_root.resolve()
+        eff_preset = (vault_preset or detect_vault_preset(resolved_vault)).strip().lower()
         if not resolved_vault.exists():
-            init_vault(resolved_vault)
-        existing_cfg["paraVault"] = {"vaultRoot": str(resolved_vault)}
+            init_vault(resolved_vault, preset=eff_preset)
+        existing_cfg["vaultRoot"] = str(resolved_vault)
+        existing_cfg["vaultPreset"] = eff_preset
+        save_vault_binding(
+            user_home=resolved_home,
+            vault_root=resolved_vault,
+            preset=eff_preset,
+            scope=install_scope,
+            repo_root=resolved_repo,
+        )
 
     cfg_target.parent.mkdir(parents=True, exist_ok=True)
     cfg_target.write_text(json.dumps(existing_cfg, indent=2) + "\n", encoding="utf-8")

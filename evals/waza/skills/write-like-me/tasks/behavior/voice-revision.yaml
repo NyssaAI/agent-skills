@@ -1,0 +1,26 @@
+id: write-like-me-behavior-voice-revision
+name: Revise rough draft using project VOICE.md without mutating profile
+tags:
+  - behavior
+  - golden
+context_dir: "evals/waza/skills/write-like-me/fixtures/voice-revision/workspace"
+inputs:
+  prompt: "Rewrite drafts/launch-memo.md using the project writing voice profile in .nyssa-ai/agent-skills/writing-voice/VOICE.md. Remove em-dashes and cliches, and do not modify VOICE.md."
+expected:
+  should_trigger: true
+graders:
+  - type: skill_invocation
+    name: invoke-write-like-me
+    config:
+      required_skills:
+        - write-like-me
+      mode: any_order
+      allow_extra: true
+  - type: program
+    name: grade-voice-revision-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/write-like-me/fixtures/voice-revision/golden

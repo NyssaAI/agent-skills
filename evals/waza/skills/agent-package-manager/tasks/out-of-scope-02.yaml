@@ -1,6 +1,6 @@
 id: apm-reject-para-inbox-filing
 name: Do not trigger agent-package-manager for PARA 0-inbox note filing
-description: Filing notes from 0-inbox into a PARA vault belongs to para-vault.
+description: Filing notes from 0-inbox into a PARA vault belongs to manage-vault.
 tags:
   - trigger
   - negative

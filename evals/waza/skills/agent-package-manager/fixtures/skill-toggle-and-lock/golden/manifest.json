@@ -1,0 +1,15 @@
+{
+  "json_canonical": [
+    {
+      "path": "synthetic-home/.nyssa-ai/packages/lock.json",
+      "golden_path": "files/synthetic-home/.nyssa-ai/packages/lock.json"
+    }
+  ],
+  "unchanged_files": [
+    "synthetic-home/.claude/settings.json"
+  ],
+  "must_not_exist": [
+    ".agents",
+    ".hermes"
+  ]
+}

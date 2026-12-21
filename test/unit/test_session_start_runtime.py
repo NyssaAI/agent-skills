@@ -28,10 +28,10 @@ def _load_session_start():
 class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        (REPOSITORY / ".temp").mkdir(exist_ok=True)
+        (REPOSITORY / ".temp/tests").mkdir(parents=True, exist_ok=True)
 
     def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp")
+        self._tmp = tempfile.TemporaryDirectory(dir=REPOSITORY / ".temp/tests")
         self.sandbox = Path(self._tmp.name)
         self.fake_home = self.sandbox / "home"
         self.fake_repo = self.sandbox / "repo"
@@ -318,7 +318,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
             text=True,
             check=True,
         )
-        self.assertIn("# File-management foundation", disabled_run.stdout)
+        self.assertIn("# NyssaAI Baseline Foundation", disabled_run.stdout)
         self.assertFalse(explicit_rt.exists())
         self.assertFalse((self.fake_home / ".nyssa-ai" / "agent-skills" / "runtime" / "usage").exists())
 
@@ -334,7 +334,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
             text=True,
             check=True,
         )
-        self.assertIn("# File-management foundation", enabled_run.stdout)
+        self.assertIn("# NyssaAI Baseline Foundation", enabled_run.stdout)
         events_file = explicit_rt / "usage" / "events.jsonl"
         self.assertTrue(events_file.is_file())
         recorded = json.loads(events_file.read_text(encoding="utf-8").strip())
@@ -346,13 +346,13 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
 
         bundle = self.sandbox / "projected-plugin"
         (bundle / "rules").mkdir(parents=True)
-        (bundle / "skills" / "para-vault").mkdir(parents=True)
+        (bundle / "skills" / "manage-vault").mkdir(parents=True)
         self._write_json(bundle / "plugin.json", {"name": "agent-skills", "version": "0.8.0"})
-        (bundle / "rules" / "file-management.md").write_text(
-            (REPOSITORY / "rules" / "file-management.md").read_text(encoding="utf-8"),
+        (bundle / "rules" / "nyssa-baseline.md").write_text(
+            (REPOSITORY / "rules" / "nyssa-baseline.md").read_text(encoding="utf-8"),
             encoding="utf-8",
         )
-        (bundle / "skills" / "para-vault" / "SKILL.md").write_text("---\nname: para-vault\n---\n# PARA\n", encoding="utf-8")
+        (bundle / "skills" / "manage-vault" / "SKILL.md").write_text("---\nname: manage-vault\n---\n# PARA\n", encoding="utf-8")
 
         env = {k: v for k, v in os.environ.items() if k not in {"NYSSA_RUNTIME_ROOT", "NYSSA_PLUGIN_STATE_DIR"}}
         env["HOME"] = str(self.fake_home)
@@ -367,7 +367,7 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
             text=True,
             check=True,
         )
-        self.assertIn("# File-management foundation", res.stdout)
+        self.assertIn("# NyssaAI Baseline Foundation", res.stdout)
         self.assertNotIn("# Writing voice convention", res.stdout)
 
         # Invalid empty plugin directory still fails closed with code 1.
@@ -389,12 +389,12 @@ class SessionStartRuntimeAndTelemetryTests(unittest.TestCase):
         fn = hermes_ns["foundation"]
         fn.__globals__["PLUGIN_ROOT"] = bundle
         fn.__globals__["CORE"] = bundle / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
-        fn.__globals__["FILE_RULE"] = bundle / "rules" / "file-management.md"
+        fn.__globals__["FILE_RULE"] = bundle / "rules" / "nyssa-baseline.md"
         fn.__globals__["VOICE"] = bundle / "rules" / "writing-voice.md"
         prompt = fn({"cwd": str(self.fake_repo)})
-        self.assertIn("# File-management foundation", prompt)
+        self.assertIn("# NyssaAI Baseline Foundation", prompt)
         self.assertNotIn("# Writing voice convention", prompt)
-        self.assertIn("Use skill_view to load the relevant agent-skills workflow: para-vault.", prompt)
+        self.assertIn("Use skill_view to load the relevant agent-skills workflow: manage-vault.", prompt)
 
 
 if __name__ == "__main__":

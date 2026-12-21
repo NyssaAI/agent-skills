@@ -16,7 +16,7 @@ Contributors modifying skills, references, or host descriptors need fast local a
 
 ## Conceptual Context
 
-- [C-02: Multi-Host harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Enforces directory allowlists, reference reachability, manifest parity, and Waza trigger specifications across all exported skills.
+- [C-02: Multi-platform harness-adapter Packaging & Host Smoke Verification](../../concepts/c-02-multi-host-harness-adapter-packaging.md): Enforces directory allowlists, reference reachability, manifest parity, and Waza trigger specifications across all exported skills.
 
 ## Use Cases
 
@@ -43,7 +43,7 @@ None yet.
 ## Acceptance
 
 - `python scripts/validate.py`, `python scripts/assemble.py check`, and `python evals/run.py validate` exit `0` on both Windows and Linux CI runners.
-- Introducing a skill-escaping link (`../para-vault/...`), a disallowed `docs/` file, a missing `Scope Directive`, or a duplicate Waza task ID causes `scripts/validate.py` to exit non-zero.
+- Introducing a skill-escaping link (`../manage-vault/...`), a disallowed `docs/` file, a missing `Scope Directive`, or a duplicate Waza task ID causes `scripts/validate.py` to exit non-zero.
 
 ## Dependencies
 

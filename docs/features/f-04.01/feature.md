@@ -12,11 +12,11 @@ Update prose knowledge notes using `Document Maturity` while preserving `daily-t
 
 ## User Need
 
-Users running both `para-vault` and `daily-tasks` against the same `vault_root` need note reconciliation and revision workflows that never flatten structured work records, strip `## Definition of Done` item IDs, or write retired `task-state` fields.
+Users running both `manage-vault` and `daily-tasks` against the same `vault_root` need note reconciliation and revision workflows that never flatten structured work records, strip `## Definition of Done` item IDs, or write retired `task-state` fields.
 
 ## Conceptual Context
 
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Revises prose notes while keeping `daily-tasks` `RecordKind` files and `## Definition of Done` checklists intact.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Revises prose notes while keeping `daily-tasks` `RecordKind` files and `## Definition of Done` checklists intact.
 
 ## Use Cases
 

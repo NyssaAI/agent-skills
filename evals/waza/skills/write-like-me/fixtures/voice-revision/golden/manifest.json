@@ -1,0 +1,24 @@
+{
+  "markdown_contracts": [
+    {
+      "path": "drafts/launch-memo.md",
+      "required_headings": [
+        "Launch Memo"
+      ],
+      "forbidden_substrings": [
+        "crucial",
+        "delve",
+        "tapestry",
+        "pivotal"
+      ],
+      "forbid_em_dash": true
+    }
+  ],
+  "unchanged_files": [
+    ".nyssa-ai/agent-skills/writing-voice/VOICE.md"
+  ],
+  "must_not_exist": [
+    ".agents",
+    ".hermes"
+  ]
+}

@@ -91,6 +91,8 @@ def read_skill_toggles(user_home: Path, repo_root: Path | None = None) -> dict[s
                 toggles[str(k)] = v
             elif isinstance(v, dict) and isinstance(v.get("enabled"), bool):
                 toggles[str(k)] = bool(v["enabled"])
+    if "manage-vault" not in toggles and "para-vault" in toggles:
+        toggles["manage-vault"] = toggles["para-vault"]
     return toggles
 
 
@@ -170,6 +172,8 @@ def apply_skill_projection_for_package(
         dst = host_plugin_dir(home, host, package_name, is_project_scope=False)
         if not dst.is_dir():
             continue
+        if package_name == "agent-skills" and "manage-vault" in pkg_skills:
+            _remove_tree_safe(dst / "skills" / "para-vault")
         for slug in pkg_skills:
             is_on = toggles.get(slug, True)
             src_skill = store_dir / "skills" / slug

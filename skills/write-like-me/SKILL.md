@@ -4,7 +4,7 @@ description: >-
   **ORCHESTRATOR SKILL** — Apply the user's `Writing Voice Profile` and deterministic style linting whenever writing or revising any human-readable artifact for a person to read, plus maintain `Writing Voice Profile` bundles.
   USE FOR: writing or revising any human-readable artifact (emails, messages, memos, reports, briefs, posts, summaries, proposals, or prose for a person to read), "draft this email in my voice", "rewrite this message like me", "sound like me", "learn my writing style", "update my voice profile", "inspect my writing voice", "lint this draft against my writing style rules".
   INVOKES: scripts/lint_style.py.
-  DO NOT USE FOR: third-party house-style copy editing, typo/spelling-only fixes on publication copy, raw source code or machine schemas, filing notes or organizing vaults (use `para-vault`), Daily Tasks planning, check-ins, or task capture (use `daily-tasks`), or raw file operations (use `manage-file-operations`).
+  DO NOT USE FOR: third-party house-style copy editing, typo/spelling-only fixes on publication copy, raw source code or machine schemas, filing notes or organizing vaults (use `manage-vault`), Daily Tasks planning, check-ins, or task capture (use `daily-tasks`), or raw file operations (use `manage-file-operations`).
 ---
 
 # Write Like Me

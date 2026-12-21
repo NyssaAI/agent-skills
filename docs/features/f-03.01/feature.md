@@ -16,7 +16,7 @@ Knowledge workers capturing quick notes, clippings, and attachments into `0-inbo
 
 ## Conceptual Context
 
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Defines operational `PARA Category` decision order and ambiguity rules for `0-inbox/` captures.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Defines operational `PARA Category` decision order and ambiguity rules for `0-inbox/` captures.
 
 ## Use Cases
 

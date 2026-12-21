@@ -4,7 +4,7 @@ description: >-
   **ORCHESTRATOR SKILL**: Seal coding-harness telemetry keys (`otel.json`), broker sealed auth to the official Langfuse MCP server (`langfuse` + `langfuse-docs` + `?toolsets=`) and `@langfuse/cli`, delegate `langfuse/skills` installs without duplicates, wire host hooks and Capture Rules (`PostHog`, `Langfuse`, `OTLP`), and backfill local transcripts with debug-grade Langfuse v4 spans.
   USE FOR: "seal Langfuse or PostHog keys", "wire Langfuse MCP bridge", "dedupe Langfuse skills", "monitor product-factory", "target telemetry to errors or watched plugins", "wire OpenTelemetry hooks", "test Langfuse or PostHog connection", "backfill agent transcripts".
   INVOKES: references/workflow-*.md, scripts/otel_traces.py.
-  DO NOT USE FOR: app SDK tracing, trace/prompt/dataset queries, evals, error analysis, Topics, dashboards, or vendor migrations (use official `langfuse` or `migrate-to-langfuse`), `agent-package-manager`, `manage-file-operations`, `para-vault`, or `write-like-me`.
+  DO NOT USE FOR: app SDK tracing, trace/prompt/dataset queries, evals, error analysis, Topics, dashboards, or vendor migrations (use official `langfuse` or `migrate-to-langfuse`), `agent-package-manager`, `manage-file-operations`, `manage-vault`, or `write-like-me`.
 ---
 
 # Coding-Harness Telemetry & Sealed Langfuse Auth Broker (`agent-telemetry`)

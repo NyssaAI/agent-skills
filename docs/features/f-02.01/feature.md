@@ -16,7 +16,7 @@ Users asking an agent to reorganize folders or import files need strict operatio
 
 ## Conceptual Context
 
-- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-five-root-isolation-and-layered-configuration.md): Prevents writes to `plugin_root` and isolates intermediate staging inside `.temp/`.
+- [C-01: Three-Scope Configuration, Storage Boundaries & Local Web/CLI Experience](../../concepts/c-01-three-scope-configuration-and-storage-boundaries.md): Prevents writes to `plugin_root` and isolates intermediate staging inside `.temp/`.
 - [C-04: Non-Destructive File Operations & Reference-Safe Link Repair](../../concepts/c-04-non-destructive-file-operations-and-link-repair.md): Enforces identity checks, collision suffixes, `kebab-case` naming, and `Document Maturity` preservation.
 
 ## Use Cases

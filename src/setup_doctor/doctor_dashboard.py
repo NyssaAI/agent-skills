@@ -18,7 +18,9 @@ import shutil
 from host_doctor.doctor import diagnose_hosts, report_to_dict as host_report_to_dict
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
 from package_manager.skill_toggles import apply_skill_projection_for_package, snapshot_package_to_store
-from para_vault.validator import validate_vault
+from manage_vault.validator import validate_vault
+from manage_vault.vault_schema import resolve_role_path
+from manage_vault.vaults_namespace import resolve_active_vault
 from telemetry.otel_config import inspect_otel_status
 from writing_voice.config import resolve_profile_bundle
 
@@ -82,7 +84,12 @@ def build_doctor_viewmodel(
     resolved_home = user_home.resolve()
     bundle_source = resolved_repo if (resolved_repo / "skills" / "manage-file-operations" / "SKILL.md").is_file() else PLUGIN_BUNDLE_ROOT
     detected_proj = resolved_repo if (resolved_repo / ".git").exists() else detect_project_root(resolved_repo)
-    active_vault = vault_root.resolve() if vault_root is not None else _resolve_configured_vault(resolved_home, detected_proj or resolved_repo)
+    binding = resolve_active_vault(
+        user_home=resolved_home,
+        repo_root=detected_proj or resolved_repo,
+        explicit_vault_root=vault_root,
+    )
+    active_vault = binding.vault_root
 
     host_rep = diagnose_hosts(
         repo_root=bundle_source,
@@ -95,21 +102,31 @@ def build_doctor_viewmodel(
     vault_info: dict[str, object] = {
         "configured": active_vault is not None and active_vault.is_dir(),
         "path": str(active_vault) if active_vault is not None else "(not configured)",
+        "preset": binding.preset,
+        "source": binding.source,
         "passed": True,
         "error_count": 0,
+        "warning_count": 0,
+        "case_warning_count": 0,
         "moc_count": 0,
         "inbox_count": 0,
     }
     if active_vault is not None and active_vault.is_dir():
-        v_rep = validate_vault(active_vault)
+        v_rep = validate_vault(active_vault, layout=binding.layout)
         mocs = list(active_vault.rglob("0[01]-*-index.md"))
-        inbox_dir = active_vault / "0-inbox"
+        inbox_rel = resolve_role_path(binding.layout, "inbox") or "inbox"
+        inbox_dir = active_vault / inbox_rel
         inbox_items = [p for p in inbox_dir.iterdir() if p.is_file() and not p.name.startswith(".")] if inbox_dir.is_dir() else []
+        case_warns = sum(1 for f in v_rep.findings if f.rule_id == "VAULT-FOLDER-CASE")
         vault_info = {
             "configured": True,
             "path": str(active_vault),
+            "preset": binding.preset,
+            "source": binding.source,
             "passed": v_rep.passed,
             "error_count": v_rep.error_count,
+            "warning_count": v_rep.warning_count,
+            "case_warning_count": case_warns,
             "moc_count": len(mocs),
             "inbox_count": len(inbox_items),
         }

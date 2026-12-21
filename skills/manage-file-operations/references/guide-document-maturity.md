@@ -1,7 +1,7 @@
 # Templates and document maturity
 
 > [!IMPORTANT] Scope Directive
-> This reference defines `Document Maturity` (`document-maturity`) inheritance for templates and derived knowledge notes. It does NOT define full YAML frontmatter schemas or `RecordKind` work-record states (owned by `para-vault/references/frontmatter-schemas.md`).
+> This reference defines `Document Maturity` (`document-maturity`) inheritance for templates and derived knowledge notes. It does NOT define full YAML frontmatter schemas or `RecordKind` work-record states (owned by `manage-vault/references/frontmatter-schemas.md`).
 
 Use `document-maturity` for a prose template's own maturity; do not add a separate
 `template-maturity` field. Supported values are `raw` (captured and unchecked),

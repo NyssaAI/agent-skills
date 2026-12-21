@@ -16,7 +16,7 @@ As notes and projects accumulate across `2-areas/` and `3-resources/`, users nee
 
 ## Conceptual Context
 
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Creates, curates, splits (L0 to L1), and prunes `00-<area>-index.md` and `01-<subtopic>-index.md` Maps of Content deterministically.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Creates, curates, splits (L0 to L1), and prunes `00-<area>-index.md` and `01-<subtopic>-index.md` Maps of Content deterministically.
 
 ## Use Cases
 
@@ -24,7 +24,7 @@ None yet.
 
 ## Scope
 
-- Add a deterministic `sync-mocs` subcommand inside `src/para_vault/` and `para-vault`'s bundled CLI supporting `--area`, `--all`, `--split-threshold` (default `15`), and `--dry-run` modes.
+- Add a deterministic `sync-mocs` subcommand inside `src/manage_vault/` and `manage-vault`'s bundled CLI supporting `--area`, `--all`, `--split-threshold` (default `15`), and `--dry-run` modes.
 - Create or refresh permanent undated L0 `00-<area>-index.md` files (`type: moc`, `created`, `document-maturity: draft`, `tags: []`) at `2-areas/<area>/` and eligible `3-resources/<collection>/` roots, grouping member notes with short title annotations and linking active `1-projects/*/project-index.md` records associated with that Area.
 - Enforce MOC topology invariants: never generate Area-style `00-*-index.md` MOCs inside `1-projects/` (which own `project-index.md`), never create L2 maps beneath L1, and never duplicate L1 child note links inside the parent L0 map once linked to `01-<subtopic>-index.md`.
 - Split (or propose in `--dry-run`) an L1 `01-<subtopic>-index.md` at the Area root when a subtopic folder or tag cluster reaches 15+ related notes, fold sparse L1 maps (<= 3 notes) back into L0 by archiving the retired L1 map via `F-03.03` rather than deleting it, and prune dead or archived links from MOC bodies while leaving all underlying notes untouched.

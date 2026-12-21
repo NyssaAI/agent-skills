@@ -4,7 +4,7 @@ This directory contains the canonical agent skills for `agent-skills` inside `re
 
 ## Skill Structure
 
-Each skill lives in its own subdirectory named after the skill. Multi-workflow domains (`para-vault`, `write-like-me`) are structured as **Sibling Facade Skills** alongside peer `manage-file-operations`:
+Each skill lives in its own subdirectory named after the skill. Multi-workflow domains (`manage-vault`, `write-like-me`) are structured as **Sibling Facade Skills** alongside peer `manage-file-operations`:
 
 ```text
 skills/

@@ -1,0 +1,17 @@
+id: file-captured-notes-batch
+name: Trigger file-triage for batch note filing
+description: Batch filing captured notes from inbox into active folders belongs to file-triage.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Process the vault inbox and classify each capture note against our vault schema."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: file-triage-positive-trigger
+    config:
+      skill_path: skills/file-triage/SKILL.md
+      mode: positive
+      threshold: 0.50

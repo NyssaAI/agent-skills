@@ -16,7 +16,7 @@ Users capturing external emails, calendar invitations, and meeting transcripts a
 
 ## Conceptual Context
 
-- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-para-vault-lifecycle-and-work-record-alignment.md): Files `.eml`, `.ics`, and meeting transcripts into `2-areas/` without mutating native payloads or headers.
+- [C-05: PARA Vault Lifecycle Aligned to Structured Work Records](../../concepts/c-05-manage-vault-lifecycle-and-work-record-alignment.md): Files `.eml`, `.ics`, and meeting transcripts into `2-areas/` without mutating native payloads or headers.
 
 ## Use Cases
 

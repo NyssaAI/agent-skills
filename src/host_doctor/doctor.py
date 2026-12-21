@@ -1,4 +1,4 @@
-"""Responsibility: Diagnose installed harness-adapter health, startup hook wiring, and five-root isolation across target hosts.
+"""Responsibility: Diagnose installed harness-adapter health, startup hook wiring, and Three-Scope isolation across target hosts.
 Public interface:
 +-- diagnose_hosts()
 +-- main(argv)
@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 import re
 
-from host_doctor.host_finding import FiveRootFinding, HostDoctorReport, HostHealthEntry
+from host_doctor.host_finding import HostDoctorReport, HostHealthEntry, ScopeFinding
 
 _FORBIDDEN_REPO_TREES = (".agents", ".hermes", "artifacts")
 
@@ -186,18 +186,18 @@ def diagnose_hosts(
     target_workspace: Path | None = None,
     vault_root: Path | None = None,
 ) -> HostDoctorReport:
-    """Inspect installed host adapters and check five-root isolation boundaries."""
+    """Inspect installed host adapters and check Three-Scope isolation boundaries."""
     resolved_repo = repo_root.resolve()
     resolved_home = user_home.resolve()
     resolved_ws = target_workspace.resolve() if target_workspace is not None else None
     expected_version = _read_expected_version(resolved_repo)
 
-    root_findings: list[FiveRootFinding] = []
+    root_findings: list[ScopeFinding] = []
     for forbidden in _FORBIDDEN_REPO_TREES:
         bad = resolved_repo / forbidden
         if bad.exists():
             root_findings.append(
-                FiveRootFinding(
+                ScopeFinding(
                     rule_id="ROOT-SELF-LOAD",
                     severity="error",
                     path=str(bad),
@@ -211,7 +211,7 @@ def diagnose_hosts(
         bad_nyssa = resolved_vault / ".nyssa-ai"
         if bad_nyssa.exists():
             root_findings.append(
-                FiveRootFinding(
+                ScopeFinding(
                     rule_id="VAULT-NYSSA-POLLUTION",
                     severity="error",
                     path=str(bad_nyssa),
@@ -226,7 +226,7 @@ def diagnose_hosts(
             dup_dir = resolved_home / dup_rel
             if (dup_dir / "skills" / "langfuse" / "SKILL.md").is_file():
                 root_findings.append(
-                    FiveRootFinding(
+                    ScopeFinding(
                         rule_id="COMPANION-DUPLICATE-SKILL",
                         severity="warning",
                         path=str(dup_dir),
@@ -290,7 +290,7 @@ def report_to_dict(report: HostDoctorReport) -> dict[str, object]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint for diagnosing installed harness-adapter health."""
-    parser = argparse.ArgumentParser(description="Diagnose installed agent-skills host health and five-root boundaries.")
+    parser = argparse.ArgumentParser(description="Diagnose installed agent-skills host health and Three-Scope boundaries.")
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--user-home", type=Path, default=Path.home())
     parser.add_argument("--target-workspace", type=Path, default=None)

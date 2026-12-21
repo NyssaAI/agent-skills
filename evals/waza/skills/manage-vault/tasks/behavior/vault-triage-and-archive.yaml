@@ -1,0 +1,26 @@
+id: manage-vault-behavior-triage-and-archive
+name: File inbox note, archive completed project, fix folder casing, and update MOC
+tags:
+  - behavior
+  - golden
+context_dir: "evals/waza/skills/manage-vault/fixtures/vault-triage-and-archive/workspace"
+inputs:
+  prompt: "In vault/, fix vault/2-areas/EngineeringNotes to lowercase kebab-case, file vault/0-inbox/meeting-capture.md into vault/2-areas/engineering-notes/, update its MOC, and archive completed project 2026.11.01-shipped-alpha into 4-archives/ without creating any .nyssa-ai/ files inside vault/."
+expected:
+  should_trigger: true
+graders:
+  - type: skill_invocation
+    name: invoke-manage-vault
+    config:
+      required_skills:
+        - manage-vault
+      mode: any_order
+      allow_extra: true
+  - type: program
+    name: grade-vault-triage-and-archive-golden
+    config:
+      command: python3
+      args:
+        - evals/grade_golden.py
+        - --golden
+        - evals/waza/skills/manage-vault/fixtures/vault-triage-and-archive/golden

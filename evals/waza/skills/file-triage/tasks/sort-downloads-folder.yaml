@@ -1,0 +1,17 @@
+id: sort-downloads-folder
+name: Trigger file-triage for external drop-folder sorting
+description: Sorting an external Downloads folder into the active vault belongs to file-triage.
+tags:
+  - trigger
+  - positive
+inputs:
+  prompt: "Sort my Downloads folder and file the PDFs and notes into my vault."
+expected:
+  should_trigger: true
+graders:
+  - type: trigger
+    name: file-triage-positive-trigger
+    config:
+      skill_path: skills/file-triage/SKILL.md
+      mode: positive
+      threshold: 0.50

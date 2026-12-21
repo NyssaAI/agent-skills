@@ -1,0 +1,17 @@
+id: reject-vault-archive
+name: Reject archiving completed project
+description: Archiving a completed project belongs to manage-vault, not file-triage.
+tags:
+  - trigger
+  - negative
+inputs:
+  prompt: "Transition completed milestone 2026.10.01-q3-launch into 4-archives/ and prune stale index links."
+expected:
+  should_trigger: false
+graders:
+  - type: trigger
+    name: file-triage-negative-trigger
+    config:
+      skill_path: skills/file-triage/SKILL.md
+      mode: negative
+      threshold: 0.50

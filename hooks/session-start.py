@@ -223,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     args, _ = parser.parse_known_args(argv)
 
     plugin_root = resolve_plugin_root()
-    file_rule = plugin_root / "rules" / "file-management.md"
+    file_rule = plugin_root / "rules" / "nyssa-baseline.md"
     skill_core = plugin_root / "skills" / "manage-file-operations" / "references" / "foundation-file-management.md"
     core_source = file_rule if file_rule.is_file() else (skill_core if skill_core.is_file() else None)
     voice_source = plugin_root / "rules" / "writing-voice.md"

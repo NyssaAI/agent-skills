@@ -47,6 +47,7 @@ PERMITTED_ROOT_DIRECTORIES = frozenset({
     "evals",
     "test",
     "src",
+    "assets",
     "commands",
     ".github",
     ".temp",
@@ -73,26 +74,28 @@ PERMITTED_ROOT_DIRECTORIES = frozenset({
 PERMITTED_ROOT_FILES = frozenset({
     ".gitattributes",
     ".gitignore",
+    ".waza.yaml",
     "AGENTS.md",
     "CHANGELOG.md",
     "CLAUDE.md",
-    "GEMINI.md",
     "LICENSE",
     "README.md",
     "gemini-extension.json",
     "hooks.json",
     "plugin.json",
-    "tessl.json",
+    "pyproject.toml",
 })
 
-PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "__pycache__"})
+PERMITTED_SCRIPTS_ENTRIES = frozenset({"assemble.py", "validate.py", "validate_monorepo.py", "migrate.py", "__pycache__"})
 
-ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md", "tech-stack.md"})
-ALLOWED_DOCS_DIRECTORIES = frozenset({"concepts", "design", "features", "plans", "learnings", "specs", "code-map"})
+ALLOWED_DOCS_FILES = frozenset({"GLOSSARY.md", "product.md", "features.md"})
+ALLOWED_DOCS_DIRECTORIES = frozenset(
+    {"brainstorms", "concepts", "design", "features", "guides", "plans", "learnings"}
+)
 
 PERMITTED_EVALS_DIRECTORIES = frozenset({"waza", "scenarios", "verifiers", "reports", "__pycache__"})
 
-PERMITTED_TEST_SUBDIRECTORIES = frozenset({"unit", "use_case", "e2e", "__pycache__"})
+PERMITTED_TEST_SUBDIRECTORIES = frozenset({"unit", "use_case", "e2e", "fixtures", "__pycache__"})
 PERMITTED_TEST_ROOT_FILES = frozenset({"__init__.py", "conftest.py"})
 TEST_FILE_PATTERNS = (
     re.compile(r"^test_.*\.py$"),
@@ -574,7 +577,7 @@ def validate_plugin(repository: Path) -> dict:
     skills = sorted((repository / "skills").glob("*/SKILL.md"))
     skill_names = {path.parent.name for path in skills}
     checks += 1
-    expected_skills = {"manage-file-operations", "para-vault", "write-like-me"}
+    expected_skills = {"file-triage", "manage-file-operations", "manage-vault", "write-like-me"}
     if not expected_skills.issubset(skill_names):
         missing = sorted(expected_skills - skill_names)
         findings.append(f"Missing canonical skills: {missing}")
@@ -687,7 +690,7 @@ def validate_plugin(repository: Path) -> dict:
                 register_fn(_ProbeContext())
                 if {name for name, _ in registered_skills} != skill_names:
                     findings.append("Hermes register(ctx) did not register all canonical skills")
-                if len(registered_sections) != 1 or registered_sections[0][:1] != ("agent-skills.foundation",) or registered_sections[0][2:] != ("after_memory", 4000):
+                if len(registered_sections) != 1 or registered_sections[0][:1] != ("nyssa.baseline",) or registered_sections[0][2:] != ("after_memory", 4000):
                     findings.append("Hermes register(ctx) did not register agent-skills.foundation section cleanly")
         except Exception as error:  # noqa: BLE001
             findings.append(f"Hermes harness-adapter probe failed: {error}")
@@ -749,14 +752,14 @@ def validate_plugin(repository: Path) -> dict:
     try:
         core = (repository / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()
         file_meta, file_body = _parse_rule_frontmatter(
-            (repository / "rules/file-management.md").read_text(encoding="utf-8")
+            (repository / "rules/nyssa-baseline.md").read_text(encoding="utf-8")
         )
         if not file_meta or file_meta.get("trigger") != "always_on" or not file_meta.get("description"):
-            findings.append("rules/file-management.md lacks valid always_on trigger frontmatter")
+            findings.append("rules/nyssa-baseline.md lacks valid always_on trigger frontmatter")
         if file_body != core:
-            findings.append("rules/file-management.md differs from canonical core.md")
+            findings.append("rules/nyssa-baseline.md differs from canonical core.md")
     except (OSError, *YAML_ERRORS) as error:
-        findings.append(f"rules/file-management.md: {error}")
+        findings.append(f"rules/nyssa-baseline.md: {error}")
 
     checks += 1
     try:
@@ -803,7 +806,7 @@ def validate_plugin(repository: Path) -> dict:
             for required_agy_file in ("hooks.json", "hooks/session-start.py"):
                 if required_agy_file not in antigravity_pkg:
                     findings.append(f"Antigravity bundle missing {required_agy_file}")
-            meta, body = _parse_rule_frontmatter(antigravity_pkg["rules/file-management.md"].decode("utf-8"))
+            meta, body = _parse_rule_frontmatter(antigravity_pkg["rules/nyssa-baseline.md"].decode("utf-8"))
             if not meta or meta.get("trigger") != "always_on":
                 findings.append("Antigravity foundation rule lacks an always_on trigger")
             core = (repository / "skills/manage-file-operations/references/foundation-file-management.md").read_text(encoding="utf-8").strip()

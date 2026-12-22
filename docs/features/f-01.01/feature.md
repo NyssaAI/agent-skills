@@ -25,7 +25,7 @@ None yet.
 ## Scope
 
 - Ship top-level skill `skills/agent-package-manager/SKILL.md`, typed workflow references, bundled `scripts/apm.py` CLI backed by `src/package_manager/`, and Waza trigger suite `evals/waza/skills/agent-package-manager/`.
-- Support `install`, `update`, `pin`, `unpin`, `list`, `verify`, and `remove` operations at `global` (`user_home`) or `workspace` scope across `AGY`, `Claude Code`, `Codex`, `Cursor` / `Grok Bot`, `OpenClaw`, and `Hermes Agent`.
+- Support both Microsoft `apm` CLI workflows (`apm deps list`, `apm outdated`, `apm install --frozen`, `apm update`, marketplaces, and `.nyssa-ai/agent-skills/config.json` `"apm"` agent preferences) and bundled `scripts/apm.py` `install`, `update`, `pin`, `unpin`, `list`, `verify`, and `remove` operations at `global` (`user_home`) or `workspace` scope across `AGY`, `Claude Code`, `Codex`, `Cursor` / `Grok Bot`, `OpenClaw`, and `Hermes Agent` (including native Claude/Codex marketplace-cache discovery and canonical `agent-skills`-first `rules/nyssa-baseline.md` deduplication).
 - Resolve packages from three source kinds: catalog registries (NyssaAI catalog or user-configured registry URLs), GitHub repositories/tags (`github:owner/repo@vX.Y.Z`), and local directory paths.
 - Record and verify exact package metadata (package ID, source URI, resolved SemVer/ref, pinned boolean, installed host list, and SHA-256 content tree digest) in `~/.nyssa-ai/packages/lock.json` (or `<workspace>/.nyssa-ai/packages/lock.json`).
 

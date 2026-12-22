@@ -96,6 +96,57 @@ class HostDoctorTests(unittest.TestCase):
         as_dict = report_to_dict(report)
         self.assertEqual(as_dict["expected_version"], "0.7.9")
 
+    def test_detects_claude_and_codex_marketplace_cache_installations(self) -> None:
+        claude_cache = self.fake_home / ".claude" / "plugins" / "cache" / "nyssaai" / "agent-skills" / "0.7.9"
+        (claude_cache / ".claude-plugin").mkdir(parents=True)
+        (claude_cache / "hooks").mkdir(parents=True)
+        (claude_cache / ".claude-plugin" / "plugin.json").write_text(
+            json.dumps({"name": "agent-skills", "version": "0.7.9"}),
+            encoding="utf-8",
+        )
+        (claude_cache / "hooks" / "hooks.json").write_text("{}", encoding="utf-8")
+        (claude_cache / "hooks" / "session-start.py").write_text("print('ok')\n", encoding="utf-8")
+        (self.fake_home / ".claude" / "plugins" / "installed_plugins.json").write_text(
+            json.dumps(
+                {
+                    "version": 2,
+                    "plugins": {
+                        "agent-skills@nyssaai": [
+                            {"scope": "user", "installPath": str(claude_cache), "version": "0.7.9"}
+                        ]
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        codex_cache = self.fake_home / ".codex" / "plugins" / "cache" / "nyssaai" / "agent-skills" / "0.7.9"
+        (codex_cache / ".codex-plugin").mkdir(parents=True)
+        (codex_cache / "hooks").mkdir(parents=True)
+        (codex_cache / ".codex-plugin" / "plugin.json").write_text(
+            json.dumps({"name": "agent-skills", "version": "0.7.9"}),
+            encoding="utf-8",
+        )
+        (codex_cache / "hooks" / "hooks.json").write_text("{}", encoding="utf-8")
+        (codex_cache / "hooks" / "session-start.py").write_text("print('ok')\n", encoding="utf-8")
+
+        report = diagnose_hosts(
+            repo_root=self.fake_repo,
+            user_home=self.fake_home,
+            target_workspace=None,
+            vault_root=self.fake_vault,
+        )
+        by_host = {h.host: h for h in report.hosts}
+        self.assertTrue(by_host["claude-code"].installed)
+        self.assertEqual(by_host["claude-code"].installed_version, "0.7.9")
+        self.assertEqual(by_host["claude-code"].hook_delivery, "session_start_active")
+        self.assertTrue(by_host["claude-code"].healthy)
+
+        self.assertTrue(by_host["codex"].installed)
+        self.assertEqual(by_host["codex"].installed_version, "0.7.9")
+        self.assertEqual(by_host["codex"].hook_delivery, "session_start_active")
+        self.assertTrue(by_host["codex"].healthy)
+
 
 if __name__ == "__main__":
     unittest.main()

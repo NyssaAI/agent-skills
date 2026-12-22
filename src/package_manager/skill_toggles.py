@@ -18,6 +18,7 @@ from pathlib import Path
 import re
 import shutil
 
+from package_manager.host_inventory import resolve_installed_host_plugin_dir
 from package_manager.host_merger import SUPPORTED_APM_HOSTS, host_plugin_dir
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
 
@@ -137,7 +138,7 @@ def _ensure_store_for_package(
     best_host_dir: Path | None = None
     best_count = -1
     for h in SUPPORTED_APM_HOSTS:
-        h_dir = host_plugin_dir(user_home, h, package_name, is_project_scope=False)
+        h_dir = resolve_installed_host_plugin_dir(user_home, h, package_name) or host_plugin_dir(user_home, h, package_name, is_project_scope=False)
         if (h_dir / "skills").is_dir():
             cnt = len(list((h_dir / "skills").glob("*/SKILL.md")))
             if cnt > best_count:
@@ -169,7 +170,7 @@ def apply_skill_projection_for_package(
     touched_hosts: list[str] = []
 
     for host in candidate_hosts:
-        dst = host_plugin_dir(home, host, package_name, is_project_scope=False)
+        dst = resolve_installed_host_plugin_dir(home, host, package_name) or host_plugin_dir(home, host, package_name, is_project_scope=False)
         if not dst.is_dir():
             continue
         if package_name == "agent-skills" and "manage-vault" in pkg_skills:
@@ -211,7 +212,7 @@ def apply_skill_projection_for_package(
     if lock_entry is not None:
         new_digests = dict(lock_entry.host_digests)
         for host in lock_entry.hosts:
-            dst = host_plugin_dir(home, host, package_name, is_project_scope=False)
+            dst = resolve_installed_host_plugin_dir(home, host, package_name) or host_plugin_dir(home, host, package_name, is_project_scope=False)
             if dst.is_dir():
                 new_digests[host] = compute_tree_sha256(dst)
         locks[package_name] = PackageLockEntry(
@@ -298,7 +299,7 @@ def build_skills_viewmodel(*, user_home: Path, repo_root: Path | None = None) ->
         name: (entry.version, entry.hosts) for name, entry in locks.items()
     }
     if "agent-skills" not in pkg_versions:
-        active_hosts = tuple(h for h in SUPPORTED_APM_HOSTS if host_plugin_dir(home, h, "agent-skills").is_dir())
+        active_hosts = tuple(h for h in SUPPORTED_APM_HOSTS if resolve_installed_host_plugin_dir(home, h, "agent-skills") is not None)
         pkg_versions["agent-skills"] = (_detect_core_version(repo_root), active_hosts or ("antigravity", "claude-code", "codex", "cursor"))
 
     ordered_pkgs = ["agent-skills", *sorted(k for k in pkg_versions if k != "agent-skills")]

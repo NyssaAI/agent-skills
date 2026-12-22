@@ -24,7 +24,7 @@ None yet.
 
 ## Scope
 
-- Inspect installed `agent-skills` registrations across user-level and target-workspace host directories (Antigravity, Claude Code, Codex, OpenClaw, Hermes Agent, and Cursor).
+- Inspect installed `agent-skills` registrations across user-level and target-workspace host directories (Antigravity, Claude Code including `installed_plugins.json` and `cache/<mkt>/<pkg>/<ver>`, Codex including `local/` and `cache/<mkt>/<pkg>/<ver>`, OpenClaw, Hermes Agent, and Cursor).
 - Compare installed manifest versions and hook entrypoints against the active `plugin.json` version and staged `.temp/dist/` outputs.
 - Distinguish hosts supporting automatic `SessionStart` foundation delivery from static-package hosts (`on_demand_foundation`) so runtime capabilities are never overstated.
 - Detect accidental self-loaded `.agents/` or `.hermes/` folders inside `repo_root` or `.nyssa-ai/` files inside a configured `vault_root`, emitting concrete remediation commands.

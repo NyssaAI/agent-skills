@@ -14,9 +14,15 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from package_manager.apm_tui import build_apm_viewmodel, main as apm_cli_main  # noqa: E402
+from package_manager.host_inventory import (  # noqa: E402
+    deduplicate_shared_baseline_across_dirs,
+    discover_external_installed_packages,
+    read_apm_agent_preferences,
+)
 from package_manager.publisher import pack_package, publish_to_catalog, scaffold_package  # noqa: E402
 from package_manager.resolver import (  # noqa: E402
     install_package,
+    list_packages,
     pin_package,
     remove_package,
     update_package,
@@ -273,6 +279,63 @@ class ApmPackageManagerTests(unittest.TestCase):
         self.assertTrue((chat_vault / "inbox").is_dir())
         cfg_doc = json.loads((self.fake_home / ".nyssa-ai" / "agent-skills" / "config.json").read_text(encoding="utf-8"))
         self.assertTrue(cfg_doc["telemetry"]["enabled"])
+
+    def test_multi_host_list_marketplace_cache_baseline_dedup_and_apm_prefs(self) -> None:
+        # 1. Verify list_packages reports every host on multi-host lock.json packages
+        pkg_src = self.sandbox / "multi-pkg"
+        self.assertTrue(scaffold_package(pkg_src, package_name="multi-pkg", version="0.1.0", description="Multi-host test.")["passed"])
+        inst = install_package(str(pkg_src), user_home=self.fake_home, hosts=("antigravity", "claude-code", "codex"))
+        self.assertTrue(inst["passed"], inst)
+        listed = {str(p["name"]): p for p in list_packages(user_home=self.fake_home)}
+        self.assertIn("multi-pkg", listed)
+        host_names = {str(h["host"]) for h in listed["multi-pkg"]["hosts"]}  # type: ignore[index]
+        self.assertEqual(host_names, {"antigravity", "claude-code", "codex"})
+
+        # 2. Verify external marketplace-cache discovery and build_skills_viewmodel across Claude & Codex
+        claude_cache = self.fake_home / ".claude" / "plugins" / "cache" / "nyssaai" / "agent-skills" / "0.9.0"
+        (claude_cache / "skills" / "manage-file-operations").mkdir(parents=True)
+        (claude_cache / "plugin.json").write_text(json.dumps({"name": "agent-skills", "version": "0.9.0"}), encoding="utf-8")
+        (claude_cache / "skills" / "manage-file-operations" / "SKILL.md").write_text("---\nname: manage-file-operations\n---\n", encoding="utf-8")
+        (self.fake_home / ".claude" / "plugins" / "installed_plugins.json").write_text(
+            json.dumps({"version": 2, "plugins": {"agent-skills@nyssaai": [{"installPath": str(claude_cache), "version": "0.9.0"}]}}),
+            encoding="utf-8",
+        )
+        codex_cache = self.fake_home / ".codex" / "plugins" / "cache" / "nyssaai" / "agent-skills" / "0.9.0"
+        (codex_cache / "skills" / "manage-file-operations").mkdir(parents=True)
+        (codex_cache / "plugin.json").write_text(json.dumps({"name": "agent-skills", "version": "0.9.0"}), encoding="utf-8")
+        (codex_cache / "skills" / "manage-file-operations" / "SKILL.md").write_text("---\nname: manage-file-operations\n---\n", encoding="utf-8")
+
+        ext = {str(p["name"]): p for p in discover_external_installed_packages(self.fake_home)}
+        self.assertIn("agent-skills", ext)
+        ext_hosts = {str(h["host"]) for h in ext["agent-skills"]["hosts"]}  # type: ignore[index]
+        self.assertTrue({"claude-code", "codex"}.issubset(ext_hosts))
+
+        vm = build_skills_viewmodel(user_home=self.fake_home, repo_root=REPOSITORY)
+        first_hosts = vm["skills"][0]["hosts"]  # type: ignore[index]
+        self.assertIn("claude-code", first_hosts)
+        self.assertIn("codex", first_hosts)
+
+        # 3. Verify canonical agent-skills-first nyssa-baseline.md deduplication
+        plugins_root = self.sandbox / "dedup-plugins"
+        for pname in ("agent-skills", "plugin-builder", "product-factory"):
+            rdir = plugins_root / pname / "rules"
+            rdir.mkdir(parents=True)
+            (rdir / "nyssa-baseline.md").write_text("# Shared Baseline\n", encoding="utf-8")
+        pruned = deduplicate_shared_baseline_across_dirs([plugins_root / p for p in ("plugin-builder", "product-factory", "agent-skills")])
+        self.assertEqual(len(pruned), 2)
+        self.assertTrue((plugins_root / "agent-skills" / "rules" / "nyssa-baseline.md").is_file())
+        self.assertFalse((plugins_root / "plugin-builder" / "rules" / "nyssa-baseline.md").exists())
+        self.assertFalse((plugins_root / "product-factory" / "rules" / "nyssa-baseline.md").exists())
+
+        # 4. Verify read_apm_agent_preferences prefers agent-skills/config.json over legacy vps-operations/config.json
+        legacy_cfg = self.fake_home / ".nyssa-ai" / "vps-operations" / "config.json"
+        legacy_cfg.parent.mkdir(parents=True, exist_ok=True)
+        legacy_cfg.write_text(json.dumps({"apm": {"setupCompleted": True, "defaultScope": "global"}}), encoding="utf-8")
+        self.assertEqual(read_apm_agent_preferences(self.fake_home).get("defaultScope"), "global")
+        canonical_cfg = self.fake_home / ".nyssa-ai" / "agent-skills" / "config.json"
+        canonical_cfg.parent.mkdir(parents=True, exist_ok=True)
+        canonical_cfg.write_text(json.dumps({"apm": {"setupCompleted": True, "defaultScope": "project"}}), encoding="utf-8")
+        self.assertEqual(read_apm_agent_preferences(self.fake_home).get("defaultScope"), "project")
 
 
 if __name__ == "__main__":

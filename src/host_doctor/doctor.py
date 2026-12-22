@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 
 from host_doctor.host_finding import HostDoctorReport, HostHealthEntry, ScopeFinding
+from package_manager.host_inventory import resolve_installed_host_plugin_dir
 
 _FORBIDDEN_REPO_TREES = (".agents", ".hermes", "artifacts")
 
@@ -235,18 +236,28 @@ def diagnose_hosts(
                     )
                 )
 
+    claude_roots = [resolved_home / ".claude" / "plugins" / "agent-skills"]
+    codex_roots = [resolved_home / ".codex" / "plugins" / "agent-skills"]
+    if resolved_ws is None:
+        claude_hit = resolve_installed_host_plugin_dir(resolved_home, "claude-code", "agent-skills")
+        if claude_hit is not None and claude_hit not in claude_roots:
+            claude_roots.insert(0, claude_hit)
+        codex_hit = resolve_installed_host_plugin_dir(resolved_home, "codex", "agent-skills")
+        if codex_hit is not None and codex_hit not in codex_roots:
+            codex_roots.insert(0, codex_hit)
+
     hosts = (
         _inspect_antigravity(resolved_home, resolved_ws, expected_version),
         _inspect_portable_hook_host(
             "claude-code",
-            [resolved_home / ".claude" / "plugins" / "agent-skills"],
+            claude_roots,
             ".claude-plugin/plugin.json",
             expected_version,
             supports_session_start=True,
         ),
         _inspect_portable_hook_host(
             "codex",
-            [resolved_home / ".codex" / "plugins" / "agent-skills"],
+            codex_roots,
             ".codex-plugin/plugin.json",
             expected_version,
             supports_session_start=True,

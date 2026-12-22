@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import re
 
+from package_manager.host_inventory import resolve_installed_host_plugin_dir
 from package_manager.host_merger import host_plugin_dir
 from package_manager.lockfile import load_lockfile
 from package_manager.skill_toggles import canonical_store_dir, snapshot_package_to_store
@@ -139,13 +140,13 @@ def _discover_installed_plugin_roots(user_home: Path, repo_root: Path | None) ->
             s_dir = canonical_store_dir(home, child.name, ver)
             if not s_dir.is_dir():
                 s_dir = snapshot_package_to_store(child, scope_root=home, package_name=child.name, version=ver)
-            present_hosts = tuple(h for h in HOOK_TARGET_HOSTS if host_plugin_dir(home, h, child.name).is_dir())
+            present_hosts = tuple(h for h in HOOK_TARGET_HOSTS if resolve_installed_host_plugin_dir(home, h, child.name) is not None)
             discovered[child.name] = (ver, s_dir, present_hosts or (host,))
 
     if "agent-skills" not in discovered:
         bundle_root = repo_root if (repo_root is not None and (repo_root / "hooks" / "session-start.py").is_file()) else Path(__file__).resolve().parents[2]
         ver = _read_pkg_version(bundle_root)
-        present = tuple(h for h in HOOK_TARGET_HOSTS if host_plugin_dir(home, h, "agent-skills").is_dir()) or ("antigravity", "claude-code", "codex", "cursor")
+        present = tuple(h for h in HOOK_TARGET_HOSTS if resolve_installed_host_plugin_dir(home, h, "agent-skills") is not None) or ("antigravity", "claude-code", "codex", "cursor")
         discovered["agent-skills"] = (ver, bundle_root, present)
     return discovered
 

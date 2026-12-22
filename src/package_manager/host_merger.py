@@ -59,7 +59,7 @@ def host_plugin_dir(
 
 
 def _deduplicate_shared_baseline(dst: Path) -> None:
-    """Prune duplicate rules/nyssa-baseline.md when a sibling plugin in dst.parent already supplies the same SHA-256."""
+    """Prune duplicate rules/nyssa-baseline.md across dst.parent, keeping agent-skills as canonical owner."""
     rule = dst / "rules" / "nyssa-baseline.md"
     if not rule.is_file() or not dst.parent.is_dir():
         return
@@ -72,8 +72,11 @@ def _deduplicate_shared_baseline(dst: Path) -> None:
         if sib_rule.is_file():
             sib_hash = hashlib.sha256(sib_rule.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             if sib_hash == target_hash:
-                rule.unlink()
-                return
+                if dst.name == "agent-skills":
+                    sib_rule.unlink()
+                else:
+                    rule.unlink()
+                    return
 
 
 def _read_package_manifest(package_dir: Path) -> dict[str, object]:

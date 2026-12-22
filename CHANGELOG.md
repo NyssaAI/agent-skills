@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.1 - Consolidated Microsoft `apm` workflows, native marketplace-cache discovery, and canonical baseline deduplication
+
+- Consolidated Microsoft Agent Package Manager (`apm` CLI) workflows into `agent-package-manager` (`references/workflow-microsoft-apm.md`, retiring duplicate `manage-apm` from `vps-operations`), correcting `apm deps list [-g]` and `apm marketplace` runbooks, codifying operational guardrails (`~/.apm/logs/scripts.log`, `sha256sum` config checks, bounded host scans, and `apm audit --strip` review), and centering `"apm"` agent preferences in `.nyssa-ai/agent-skills/config.json` (with read-only legacy fallback).
+- Added `src/package_manager/host_inventory.py` and wired Claude Code (`installed_plugins.json` + `cache/<mkt>/<pkg>/<ver>` + `local/`) and Codex (`local/` + `cache/<mkt>/<pkg>/<ver>`) marketplace-cache discovery across `doctor.py`, `resolver.py` (also fixing multi-host row collection in `list_packages`), `skill_toggles.py`, and `hook_discovery.py`.
+- Updated `rules/nyssa-baseline.md` deduplication in `host_merger.py` and `host_inventory.py` to keep `agent-skills` as the canonical keeper across sibling plugins.
+
 ## 0.9.0 - `file-triage` skill, democratized `manage-vault` schema, golden-record evals, universal baseline, and release packing
 
 - Added the **`file-triage`** skill (`skills/file-triage/`, `src/file_triage/`, `scripts/triage_files.py`) for schema-driven classification and hash-verified routing from `roles.inbox` and external drop folders (`Downloads`, `Desktop`), with move-by-default (`--copy` optional), dry-run GFM summary tables, raw `.eml`/`.ics` byte preservation, automatic MOC sync, and clean handoff from `manage-vault` (retiring `workflow-file.md` and `rule-classification.md` while preserving `validate_vault.py file-inbox` as a thin delegate).

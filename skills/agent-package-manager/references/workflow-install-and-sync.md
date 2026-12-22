@@ -1,7 +1,7 @@
 # Workflow: Install, Sync, and Diagnose Multi-Host Packages
 
 > [!IMPORTANT] Scope Directive
-> Governs installing, updating, pinning, verifying, removing, and rolling back agent packages across Antigravity, Claude Code, Codex, Cursor, OpenClaw, and Hermes, plus running `doctor` and `setup` diagnostics. Does NOT own authoring or publishing new package releases (see [workflow-publish-package.md](workflow-publish-package.md)).
+> Governs installing, updating, pinning, verifying, removing, and rolling back agent packages via bundled `scripts/apm.py` (`lock.json`) across Antigravity, Claude Code, Codex, Cursor, OpenClaw, and Hermes, plus running `doctor` and `setup` diagnostics. When a host or repository manages dependencies via Microsoft `apm` CLI (`~/.apm/apm.yml` or `<repo_root>/apm.yml`), follow [workflow-microsoft-apm.md](workflow-microsoft-apm.md) instead. Does NOT own authoring or publishing new package releases (see [workflow-publish-package.md](workflow-publish-package.md)).
 
 ## Procedure
 

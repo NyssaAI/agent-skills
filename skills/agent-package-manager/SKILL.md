@@ -1,8 +1,8 @@
 ---
 name: agent-package-manager
 description: >-
-  **ORCHESTRATOR SKILL**: Install, update, pin, verify, remove, scaffold, and publish cross-host agent skill and plugin packages (`APM`) across Antigravity, Claude Code, Codex, Cursor, OpenClaw, and Hermes, toggle individual skills on or off, and run Guided Setup and Unified Doctor via the Chat UI or Local Web Console.
-  USE FOR: "install agent package", "update installed skills across hosts", "enable or disable a skill", "toggle plugin skills", "configure skills in chat", "pin plugin version", "check host package drift", "run plugin setup wizard", "run agent-skills doctor", "scaffold new agent package", "publish package to catalog".
+  **ORCHESTRATOR SKILL**: Exclusive owner of cross-host agent plugin and skill package management (`APM`), orchestrating both Microsoft `apm` CLI (`apm.yml`, `apm.lock.yaml`, marketplaces, `apm deps list`, `apm outdated`, `apm update`, `apm install --frozen`) and bundled `scripts/apm.py` (`lock.json`, Chat UI, Web Console, skill/hook toggles, Guided Setup, Unified Doctor, and catalog publishing).
+  USE FOR: "are my plugins up to date", "install or update agent plugins with apm", "apm outdated", "apm deps list", "manage apm marketplaces", "enable or disable a skill", "configure skills in chat", "pin plugin version", "check host package drift", "run plugin setup wizard", "run agent-skills doctor", "scaffold or publish agent package".
   INVOKES: references/workflow-*.md, scripts/apm.py.
   DO NOT USE FOR: Python/npm/pip OS library installation, general file moves (`manage-file-operations`), PARA vault organization (`manage-vault`), writing style drafting (`write-like-me`), or telemetry store backfill (`agent-telemetry`).
 ---
@@ -10,12 +10,13 @@ description: >-
 # Agent Package Manager (`APM`) & Unified Setup / Doctor
 
 > [!IMPORTANT] Scope Directive
-> Cross-host **Agent Package Manager (`APM`)**, interactive **Chat UI** (`apm.py chat`, default on Linux), and 4-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) orchestrating SHA-256 lockfile-verified package installation (including `--skill <name>` single-skill extraction from multi-skill repos), non-destructive host configuration merges, `Tab 1` (`Skills` zero-token toggles), `Tab 2` (`Home & Doctor`), `Tab 3` (`Guided Setup`), `Tab 4` (`Telemetry & Stores`), and catalog publishing via [apm.py](scripts/apm.py). Does NOT own application OS package managers (`pip`, `npm`, `cargo`), general file transfers (`manage-file-operations`), PARA vaults (`manage-vault`), or telemetry transcript backfill (`agent-telemetry`).
+> Exclusive cross-host **Agent Package Manager (`APM`)** owner across all NyssaAI plugins. Orchestrates **Microsoft `apm` CLI** workflows (`apm.yml`, `apm.lock.yaml`, marketplaces, `apm deps list`, `apm outdated`, `apm update`, `apm install --frozen`, and per-agent treatment preferences in `.nyssa-ai/agent-skills/config.json`) alongside the bundled [apm.py](scripts/apm.py) engine: interactive **Chat UI** (`apm.py chat`, default on Linux), 4-tab Local Loopback Web Console (`http://127.0.0.1:<port>`), SHA-256 `lock.json` installs, zero-token `Skills` and `Hooks` toggles, `Home & Doctor`, `Guided Setup`, and catalog publishing. Does NOT own OS package managers (`pip`, `npm`, `cargo`), general file transfers (`manage-file-operations`), vaults (`manage-vault`), or telemetry transcript backfill (`agent-telemetry`).
 
 ## Triage
 
-- **Configure setup, toggle skills, or run doctor (Chat UI + Web UI; Linux defaults to Chat UI)**: [workflow-chat-ui.md](references/workflow-chat-ui.md): run `python "<skill-dir>/scripts/apm.py" chat --json` first; on **Linux**, default directly to the interactive **Chat UI** in conversation and offer the **Web UI** (`apm.py web`) as an option; on Windows/macOS, offer both the **Web UI** and **Chat UI**.
-- **Install, update, pin, verify, or roll back packages across coding hosts**: [workflow-install-and-sync.md](references/workflow-install-and-sync.md)
+- **Manage packages, marketplaces, inventories, and frozen CI installs with Microsoft `apm` CLI (`apm.yml` / `apm.lock.yaml` / `-g`)**: [workflow-microsoft-apm.md](references/workflow-microsoft-apm.md)
+- **Configure setup, toggle skills/hooks, or run doctor (Chat UI + Web UI; Linux defaults to Chat UI)**: [workflow-chat-ui.md](references/workflow-chat-ui.md): run `python "<skill-dir>/scripts/apm.py" chat --json` first; on **Linux**, default directly to the interactive **Chat UI** in conversation and offer the **Web UI** (`apm.py web`) as an option; on Windows/macOS, offer both the **Web UI** and **Chat UI**.
+- **Install, update, pin, verify, or roll back packages via bundled `scripts/apm.py` (`lock.json`)**: [workflow-install-and-sync.md](references/workflow-install-and-sync.md)
 - **Headless Chat UI & CLI subcommands**: `apm.py chat [--json]`, `apm.py web`, `apm.py skills list|enable|disable <name> --json`, `apm.py setup [--vault-root <dir>] [--voice-scope global|baseline] [--hosts ...] [--apply] --json`, and `apm.py doctor [--repair <host|all>] --json`
 - **Scaffold, hygiene-check, pack, or publish an agent package**: [workflow-publish-package.md](references/workflow-publish-package.md)
 

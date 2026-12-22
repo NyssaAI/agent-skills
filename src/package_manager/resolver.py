@@ -21,6 +21,7 @@ import tempfile
 import urllib.request
 
 from package_manager.hook_projector import apply_hook_projections
+from package_manager.host_inventory import discover_external_installed_packages, resolve_installed_host_plugin_dir
 from package_manager.host_merger import SUPPORTED_APM_HOSTS, apply_host_merge, host_plugin_dir, remove_host_package
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
 from package_manager.skill_filter import normalize_package_spec, read_any_plugin_manifest, stage_package_projection
@@ -324,11 +325,17 @@ def list_packages(
     for pkg_name, entry in sorted(locks.items()):
         host_rows: list[dict[str, object]] = []
         for host in entry.hosts:
-            dst = host_plugin_dir(scope_root, host, pkg_name, is_project_scope=is_project)
+            dst = resolve_installed_host_plugin_dir(scope_root, host, pkg_name, is_project_scope=is_project) or host_plugin_dir(
+                scope_root, host, pkg_name, is_project_scope=is_project
+            )
             skills_cnt = len(list((dst / "skills").glob("*/SKILL.md"))) if (dst / "skills").is_dir() else 0
             rules_cnt = len(list((dst / "rules").glob("*.md"))) if (dst / "rules").is_dir() else 0
             hooks_cnt = len(list((dst / "hooks").glob("*.py"))) if (dst / "hooks").is_dir() else 0
             ok = dst.is_dir() and compute_tree_sha256(dst) == entry.host_digests.get(host, "")
-        host_rows.append({"host": host, "skills": skills_cnt, "rules": rules_cnt, "hooks": hooks_cnt, "mcp": 0, "status": "OK" if ok else "DRIFT"})
+            host_rows.append({"host": host, "skills": skills_cnt, "rules": rules_cnt, "hooks": hooks_cnt, "mcp": 0, "status": "OK" if ok else "DRIFT"})
         results.append({"name": entry.name, "version": entry.version, "source": entry.source, "sha256": entry.sha256, "pinned": entry.pinned, "hosts": host_rows})
+    if not is_project:
+        for ext in discover_external_installed_packages(scope_root):
+            if str(ext.get("name", "")) not in locks:
+                results.append(ext)
     return results

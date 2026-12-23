@@ -19,8 +19,11 @@ import shutil
 
 from package_manager.hook_discovery import HOOK_TARGET_HOSTS, HookDescriptor, discover_plugin_hooks
 from package_manager.hook_toggles import build_hooks_viewmodel, set_hook_toggle
+from package_manager.host_inventory import resolve_installed_host_plugin_dir
 from package_manager.host_merger import host_plugin_dir
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
+from package_manager.package_search import render_hooks_list_markdown
+from package_manager.skill_toggles import canonical_store_dir, snapshot_package_to_store
 
 _CODEX_HOOKS_BEGIN = "# apm-hooks:begin"
 _CODEX_HOOKS_END = "# apm-hooks:end"
@@ -133,42 +136,95 @@ def _build_merged_json_hooks(existing_text: str, hooks: Sequence[HookDescriptor]
     return json.dumps(doc, indent=2) + "\n"
 
 
-def _build_codex_hooks_toml(existing_text: str, hooks: Sequence[HookDescriptor], *, user_home: Path, repo_root: Path | None) -> str:
-    pat = re.compile(rf"\n?{re.escape(_CODEX_HOOKS_BEGIN)}.*?{re.escape(_CODEX_HOOKS_END)}\n?", re.S)
-    cleaned = pat.sub("\n", existing_text).rstrip()
-    if not hooks:
-        return (cleaned + "\n") if cleaned else ""
-    lines = [_CODEX_HOOKS_BEGIN, "[apm_hooks]", "enabled = true"]
+def _build_portable_plugin_hooks_json(hooks: Sequence[HookDescriptor]) -> str:
+    events_map: dict[str, list[dict[str, object]]] = {}
     for desc in hooks:
-        key = desc.hook_id.replace(":", "__").replace("-", "_")
-        lines.append(f"{key} = {json.dumps(_resolve_host_command(desc, user_home, 'codex', repo_root))}")
-    lines.append(_CODEX_HOOKS_END)
-    return (cleaned + "\n\n" + "\n".join(lines) + "\n").lstrip("\n")
+        cmd_obj: dict[str, object] = {"type": "command", "command": desc.command, "timeout": desc.timeout}
+        for ev in desc.events:
+            entry: dict[str, object] = {"matcher": desc.matcher, "hooks": [cmd_obj]} if desc.matcher else {"hooks": [cmd_obj]}
+            events_map.setdefault(ev, []).append(entry)
+    return json.dumps({"hooks": events_map}, indent=2) + "\n"
+
+
+def _prune_legacy_claude_hooks_json(existing_text: str, managed_plugins: set[str]) -> str:
+    if not existing_text.strip():
+        return existing_text
+    try:
+        loaded: object = json.loads(existing_text)
+    except json.JSONDecodeError:
+        return existing_text
+    if not isinstance(loaded, dict) or not isinstance(loaded.get("hooks"), dict):
+        return existing_text
+    manage_tel = "agent-skills" in managed_plugins
+    new_hooks: dict[str, object] = {}
+    changed = False
+    for ev, arr in loaded["hooks"].items():
+        if isinstance(arr, list):
+            kept = [x for x in arr if not _is_managed_entry(x, managed_plugins, manage_tel)]
+            changed = changed or (len(kept) != len(arr))
+            if kept:
+                new_hooks[str(ev)] = kept
+        else:
+            new_hooks[str(ev)] = arr
+    if not changed:
+        return existing_text
+    doc = {str(k): v for k, v in loaded.items()}
+    doc["hooks"] = new_hooks if new_hooks else doc.pop("hooks", None)
+    if not new_hooks:
+        doc.pop("hooks", None)
+    return json.dumps(doc, indent=2) + "\n"
+
+
+def _strip_legacy_codex_apm_hooks_toml(existing_text: str) -> str:
+    if _CODEX_HOOKS_BEGIN not in existing_text:
+        return existing_text
+    cleaned = re.sub(rf"\n?{re.escape(_CODEX_HOOKS_BEGIN)}.*?{re.escape(_CODEX_HOOKS_END)}\n?", "\n", existing_text, flags=re.S).rstrip()
+    return (cleaned + "\n") if cleaned else ""
 
 
 def _compute_planned_writes(*, user_home: Path, repo_root: Path | None, hosts: Sequence[str], plugin: str | None) -> list[tuple[str, Path, str]]:
     home = user_home.resolve()
     active_by_host, managed_plugins = _active_descriptors_by_host(home, repo_root, hosts, plugin)
+    plugin_meta, all_descs = discover_plugin_hooks(home, repo_root=repo_root)
+    plugins_with_hooks = {d.plugin for d in all_descs}
     writes: list[tuple[str, Path, str]] = []
     for host in hosts:
         if host not in active_by_host:
             continue
         h_hooks = active_by_host[host]
         if host == "antigravity":
-            for pkg in sorted(managed_plugins):
-                p_dir = host_plugin_dir(home, "antigravity", pkg)
+            for pkg in sorted(managed_plugins & plugins_with_hooks):
+                p_dir = resolve_installed_host_plugin_dir(home, "antigravity", pkg) or host_plugin_dir(home, "antigravity", pkg)
                 if p_dir.is_dir():
                     writes.append((f"antigravity:{pkg}", p_dir / "hooks.json", _build_antigravity_plugin_hooks_json(pkg, [d for d in h_hooks if d.plugin == pkg])))
-        elif host in {"claude-code", "cursor"}:
-            target = (home / ".claude" / "settings.json") if host == "claude-code" else (home / ".cursor" / "hooks.json")
+        elif host in {"claude-code", "codex", "copilot"}:
+            for pkg in sorted(managed_plugins & plugins_with_hooks):
+                p_dir = resolve_installed_host_plugin_dir(home, host, pkg)
+                if p_dir is None:
+                    cand = host_plugin_dir(home, host, pkg)
+                    p_dir = cand if cand.is_dir() else None
+                if p_dir is not None and p_dir.is_dir():
+                    ver = plugin_meta.get(pkg, ("0.1.0", ()))[0]
+                    if not canonical_store_dir(home, pkg, ver).is_dir():
+                        snapshot_package_to_store(p_dir, scope_root=home, package_name=pkg, version=ver)
+                    writes.append((f"{host}:{pkg}", p_dir / "hooks" / "hooks.json", _build_portable_plugin_hooks_json([d for d in h_hooks if d.plugin == pkg])))
+            if host == "claude-code":
+                target = home / ".claude" / "settings.json"
+                if target.is_file():
+                    writes.append(("claude-code:settings", target, _prune_legacy_claude_hooks_json(target.read_text(encoding="utf-8"), managed_plugins)))
+            elif host == "codex":
+                target = home / ".codex" / "config.toml"
+                if target.is_file():
+                    old = target.read_text(encoding="utf-8")
+                    cleaned = _strip_legacy_codex_apm_hooks_toml(old)
+                    if cleaned != old:
+                        writes.append(("codex:config", target, cleaned))
+        elif host == "cursor":
+            target = home / ".cursor" / "hooks.json"
             old = target.read_text(encoding="utf-8") if target.is_file() else ""
             writes.append((host, target, _build_merged_json_hooks(old, h_hooks, managed_plugins, user_home=home, host=host, repo_root=repo_root)))
-        elif host == "codex":
-            target = home / ".codex" / "config.toml"
-            old = target.read_text(encoding="utf-8") if target.is_file() else ""
-            writes.append(("codex", target, _build_codex_hooks_toml(old, h_hooks, user_home=home, repo_root=repo_root)))
         elif host == "hermes":
-            for pkg in sorted(managed_plugins):
+            for pkg in sorted(managed_plugins & plugins_with_hooks):
                 p_dir = host_plugin_dir(home, "hermes", pkg)
                 if p_dir.is_dir():
                     pkg_hooks = [{"hook_id": d.hook_id, "events": list(d.events), "command": _resolve_host_command(d, home, "hermes", repo_root)} for d in h_hooks if d.plugin == pkg]
@@ -269,7 +325,8 @@ def run_hooks_cli(args: argparse.Namespace) -> int:
     hosts = tuple(args.hosts) if getattr(args, "hosts", None) else HOOK_TARGET_HOSTS
     scope = str(getattr(args, "scope", "global") or "global")
     if action == "list":
-        print(json.dumps(build_hooks_viewmodel(user_home=home, repo_root=repo), indent=2))
+        vm = build_hooks_viewmodel(user_home=home, repo_root=repo)
+        print(json.dumps(vm, indent=2) if getattr(args, "json", False) else render_hooks_list_markdown(vm))
         return 0
     if action in {"enable", "disable"}:
         tog = set_hook_toggle(user_home=home, repo_root=repo, plugin=plugin if not hook_id else None, hook_id=hook_id, enabled=(action == "enable"), hosts=list(args.hosts) if getattr(args, "hosts", None) else None, scope=scope)
@@ -284,9 +341,8 @@ def run_hooks_cli(args: argparse.Namespace) -> int:
         return 0
     if action == "apply":
         res = apply_hook_projections(user_home=home, repo_root=repo, hosts=hosts, plugin=plugin)
-        print(json.dumps(res, indent=2))
-        return 0 if bool(res.get("passed")) else 1
-    op = str(getattr(args, "op_id", "") or "").strip()
-    res = rollback_hook_projections(user_home=home, op_id=op) if op else {"passed": False, "error": "--op-id is required for hooks rollback."}
+    else:
+        op = str(getattr(args, "op_id", "") or "").strip()
+        res = rollback_hook_projections(user_home=home, op_id=op) if op else {"passed": False, "error": "--op-id is required for hooks rollback."}
     print(json.dumps(res, indent=2))
     return 0 if bool(res.get("passed")) else 1

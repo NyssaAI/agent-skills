@@ -43,26 +43,29 @@ apm marketplace remove <marketplace-name>
 
 Note: `apm marketplace check` validates a marketplace author repository containing a `marketplace:` block in `apm.yml`; use `apm marketplace list` and `apm marketplace browse <name>` for client-side verification.
 
-## 3. Plugin-First Cross-Agent Inventory & Outdated Checks
+## 3. Fast Cross-Agent Inventory, Discovery & Outdated Checks
 
-Inspect installed dependencies and check upstream versions:
+For instant local machine inventory (`<300ms`, zero PyInstaller cold start) or unified marketplace + `skills.sh` discovery:
 ```bash
-# Global scope (-g)
-apm deps list -g
-apm outdated -g
+# Fast local 2-block 9-column machine inventory (Markdown default; --json for scripts)
+python "<skill-dir>/scripts/apm.py" list
 
-# Repository scope (apm.yml + apm.lock.yaml)
-apm deps list
-apm outdated
+# Unified search across cached APM marketplaces and skills.sh (outputs apm install -g targets)
+python "<skill-dir>/scripts/apm.py" search <query> [--owner <org>]
 ```
 
-Note: `apm list` lists runnable scripts declared in `apm.yml` and does not accept `-g`; always use `apm deps list` / `apm deps list -g` to inspect installed packages.
+Inspect upstream updates or verify lockfile state via Microsoft `apm`:
+```bash
+# Global scope (-g)
+apm outdated -g
+apm deps list -g
 
-Cross-reference each non-ignored agent's `pluginsPath` (such as `~/.claude/plugins/installed_plugins.json`, `~/.gemini/config/plugins/`, `~/.codex/plugins/cache/`, or `~/.hermes/plugins/`) with `apm marketplace browse <name>`, and present results **plugin-first** with each non-ignored agent as a column:
-1. Header line: APM CLI version, active config path, and registered marketplaces.
-2. Shared / Marketplace Plugins table: `Plugin | Marketplace | Latest | <Agent 1> (<treatment>) | <Agent 2> (<treatment>) | ...` (flagging `*(outdated)*`, `*(disabled)*`, or `-` when not installed).
-3. Agent-Specific Plugins & Skills table (when single-agent or local packages exist).
-4. Summary line with counts of installed and outdated packages per agent.
+# Repository scope (apm.yml + apm.lock.yaml)
+apm outdated
+apm deps list
+```
+
+Note: `apm list` lists runnable scripts declared in `apm.yml` and does not accept `-g`; use `apm.py list` for `<300ms` local machine inventory and `apm outdated -g` for upstream checks.
 
 ## 4. Install, Update, Pin, Sync, Audit & Uninstall
 
@@ -87,7 +90,7 @@ apm audit --ci
 ```
 
 - Reference secrets only via environment variables (`${VAR}`) in `apm.yml` `mcp` blocks, never as plaintext literals.
-- When using a `post-install` multi-harness sync hook (`~/.apm/sync-harnesses.py`), ensure it prunes superseded version caches in `~/.claude/plugins/cache/`, `~/.codex/plugins/cache/`, and `~/.nyssa-ai/packages/store/`, and deduplicates identical `rules/nyssa-baseline.md` files by SHA-256 with `agent-skills` as the canonical keeper.
+- When using a `post-install` multi-harness sync hook (`~/.apm/sync-harnesses.py`), ensure it snapshots pristine `~/.agents/plugins/<pkg>` bundles into `~/.nyssa-ai/packages/store/<pkg>@<ver>/` before filtering, prunes superseded caches, deduplicates `rules/nyssa-baseline.md`, links standalone skills into `~/.claude/skills/`, and re-applies `.nyssa-ai/agent-skills/config.json` skill and hook toggles across all `apm-managed` hosts (`claude`, `gemini-antigravity`, `codex`, `copilot`).
 
 ## 5. Operational Guardrails & Troubleshooting
 

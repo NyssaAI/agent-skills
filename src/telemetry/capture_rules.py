@@ -16,6 +16,7 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
+from package_manager.host_inventory import discover_external_installed_packages, resolve_installed_host_plugin_dir
 from package_manager.lockfile import load_lockfile
 from telemetry.otel_config import APPLICATION_NAME
 
@@ -24,6 +25,7 @@ VALID_CAPTURE_DETAIL: tuple[str, ...] = ("debug", "metadata-only")
 
 _HOST_PLUGIN_PARENTS: tuple[str, ...] = (
     ".gemini/config/plugins",
+    ".agents/plugins",
     ".claude/plugins",
     ".codex/plugins",
     ".cursor/plugins",
@@ -97,6 +99,17 @@ def discover_installed_plugins(user_home: Path, repo_root: Path | None = None) -
             if found_skills or (pkg_dir / "plugin.json").is_file():
                 bucket = plugins.setdefault(pkg_dir.name, set())
                 bucket.update(found_skills)
+
+    for ext in discover_external_installed_packages(home):
+        ext_name = str(ext.get("name") or "").strip()
+        if not ext_name:
+            continue
+        bucket = plugins.setdefault(ext_name, set())
+        for h_slug in ("antigravity", "claude-code", "codex", "copilot"):
+            p_dir = resolve_installed_host_plugin_dir(home, h_slug, ext_name)
+            if p_dir is not None and (p_dir / "skills").is_dir():
+                bucket.update(sk.parent.name for sk in sorted((p_dir / "skills").glob("*/SKILL.md")))
+                break
 
     out: list[dict[str, object]] = []
     for name in sorted(plugins):

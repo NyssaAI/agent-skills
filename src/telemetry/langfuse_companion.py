@@ -22,6 +22,7 @@ from package_manager.resolver import install_package
 from telemetry.host_mcp import inspect_host_langfuse_mcp
 
 LANGFUSE_COMPANION_SKILLS: tuple[str, ...] = ("langfuse", "migrate-to-langfuse")
+LANGFUSE_UPSTREAM_APM_CMD = "apm install -g langfuse/skills --skill langfuse --skill migrate-to-langfuse"
 LANGFUSE_UPSTREAM_NPX_CMD = "npx --yes skills add langfuse/skills -g --skill langfuse migrate-to-langfuse -y"
 _AGENTS_SHARED_HOSTS: tuple[str, ...] = ("antigravity", "claude-code", "codex", "cursor")
 _MCP_BUNDLED_SKILL_HOSTS: frozenset[str] = frozenset({"claude-code"})
@@ -177,20 +178,37 @@ def install_or_sync_langfuse_skills(
     repo_root: Path | None = None,
     hosts: Sequence[str] = ("antigravity", "claude-code", "codex", "cursor"),
     langfuse_skill_source: str = "github:langfuse/skills",
+    apm_bin: str | None = None,
+    apm_runner: NpxRunner | None = None,
     npx_bin: str | None = None,
     npx_runner: NpxRunner | None = None,
     prefer_npx: bool = True,
 ) -> dict[str, object]:
-    """Install langfuse and migrate-to-langfuse via upstream npx skills add (or APM fallback) and prune duplicates."""
+    """Install langfuse and migrate-to-langfuse via Microsoft apm (or npx/APM fallback) and prune duplicates."""
     home = user_home.resolve()
     is_local_override = Path(langfuse_skill_source).exists()
+    resolved_apm = apm_bin if apm_bin is not None else shutil.which("apm")
     resolved_npx = npx_bin if npx_bin is not None else (shutil.which("npx.cmd") or shutil.which("npx"))
 
     used_channel = "apm-fallback"
     version = "latest"
     installed_hosts = list(hosts)
 
-    if prefer_npx and not is_local_override and resolved_npx:
+    use_microsoft_apm = (
+        not is_local_override
+        and (apm_runner is not None or (npx_runner is None and npx_bin is None and prefer_npx and bool(resolved_apm)))
+    )
+    if use_microsoft_apm:
+        runner = apm_runner if apm_runner is not None else _default_npx_runner
+        cmd = [resolved_apm or "apm", "install", "-g", "langfuse/skills", "--skill", "langfuse", "--skill", "migrate-to-langfuse"]
+        try:
+            rc, _, _ = runner(cmd)
+            if rc == 0 or (home / ".agents" / "skills" / "langfuse" / "SKILL.md").is_file():
+                used_channel = "microsoft-apm"
+        except (OSError, subprocess.SubprocessError):
+            used_channel = "apm-fallback"
+
+    if used_channel == "apm-fallback" and prefer_npx and not is_local_override and resolved_npx:
         runner = npx_runner if npx_runner is not None else _default_npx_runner
         cmd = [
             resolved_npx,

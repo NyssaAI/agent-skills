@@ -460,6 +460,26 @@ class LangfuseEnablementTests(unittest.TestCase):
         self.assertTrue(rb_res["passed"])
         self.assertEqual(claude_cfg.read_text(encoding="utf-8"), orig_claude)
 
+    def test_fast_telemetry_status_skips_backfill_and_apm_first_companion_install(self) -> None:
+        from telemetry.telemetry_tui import render_telemetry_status_markdown
+
+        vm = build_telemetry_viewmodel(user_home=self.fake_home, runtime_root=self.runtime_dir, include_backfill=False)
+        self.assertTrue(vm["backfill"]["skipped"])  # type: ignore[index]
+        md = render_telemetry_status_markdown(vm)
+        self.assertIn("| Sink | State | Endpoint / Auth |", md)
+
+        captured_apm: list[str] = []
+
+        def fake_apm(cmd: list[str]) -> tuple[int, str, str]:
+            captured_apm.extend(cmd)
+            return 0, "installed", ""
+
+        res = install_or_sync_langfuse_skills(user_home=self.fake_home, apm_bin="apm", apm_runner=fake_apm)
+        self.assertTrue(res["passed"])
+        self.assertEqual(res["channel"], "microsoft-apm")
+        self.assertIn("--skill", captured_apm)
+        self.assertIn("langfuse/skills", captured_apm)
+
 
 if __name__ == "__main__":
     unittest.main()

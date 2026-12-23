@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.2 - Fast 9-column APM inventory, unified search, 4-host native hook sync, and sub-300ms doctor and telemetry status
+
+- Added `src/package_manager/machine_inventory.py`, `machine_inventory_render.py`, and `package_search.py` delivering a 2-block narrow 9-column `apm.py list` view (with `+dev` local checkout detection and `skills.sh`, `!npx`, `!git-url`, and `!local` provenance tags) plus unified `apm.py search` across cached APM marketplaces and `skills.sh` emitting Microsoft `apm install -g --skill` targets.
+- Unified native per-plugin `hooks.json` and `hooks/hooks.json` projection across all four `apm-managed` hosts (`antigravity`, `claude-code`, `codex`, and `copilot`), snapshotting pristine bundles to `~/.nyssa-ai/packages/store/` before filtering, pruning duplicate managed hook entries from `~/.claude/settings.json` and `# apm-hooks:begin` from `~/.codex/config.toml`, and expanding `skill_discovery.py` plus `capture_rules.py` to cover all installed plugins and standalone `~/.agents/skills/` entries.
+- Sped up `otel_traces.py status` (`include_backfill=False`) and `apm.py doctor` (`render_doctor_markdown`) from `56s` to `<300ms` with FormatVersion 2 `otel_config.py` Langfuse endpoint detection, native plugin hook inspection across cache and Copilot layouts, Microsoft `apm`-first `langfuse/skills` delegation, and zero-probe `SKILL.md` Triage Matrices for `agent-package-manager` and `agent-telemetry`.
+
 ## 0.9.1 - Consolidated Microsoft `apm` workflows, native marketplace-cache discovery, and canonical baseline deduplication
 
 - Consolidated Microsoft Agent Package Manager (`apm` CLI) workflows into `agent-package-manager` (`references/workflow-microsoft-apm.md`, retiring duplicate `manage-apm` from `vps-operations`), correcting `apm deps list [-g]` and `apm marketplace` runbooks, codifying operational guardrails (`~/.apm/logs/scripts.log`, `sha256sum` config checks, bounded host scans, and `apm audit --strip` review), and centering `"apm"` agent preferences in `.nyssa-ai/agent-skills/config.json` (with read-only legacy fallback).

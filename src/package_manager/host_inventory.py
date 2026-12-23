@@ -200,7 +200,7 @@ def _load_microsoft_apm_lock_meta(user_home: Path) -> dict[str, tuple[str, str]]
 def _discover_candidate_names(user_home: Path) -> list[str]:
     names: set[str] = set()
     home = user_home.resolve()
-    for rel in (".gemini/config/plugins", ".cursor/plugins", ".openclaw/plugins", ".hermes/plugins"):
+    for rel in (".gemini/config/plugins", ".agents/plugins", ".cursor/plugins", ".openclaw/plugins", ".hermes/plugins"):
         base = home / rel
         if base.is_dir():
             for child in base.iterdir():

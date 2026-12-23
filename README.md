@@ -1,6 +1,6 @@
 # NyssaAI Agent Skills
 
-Version: **0.9.1** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
+Version: **0.9.2** (see [authoritative glossary](docs/GLOSSARY.md) and [latest evaluation](evals/LATEST.md)).
 
 Six canonical skills share one maintained source tree at `repo_root`, a concise [startup foundation](skills/manage-file-operations/references/foundation-file-management.md), a [writing voice convention](rules/writing-voice.md), an interactive **Chat UI** (`apm.py chat`, default on Linux), and a zero-dependency four-tab Local Loopback Web Console (`http://127.0.0.1:<port>`) with headless `--json` parity. The vault schema applies to `vault_root` (supporting PARA, Standard, and custom folder layouts); detailed runbooks and references load on demand.
 

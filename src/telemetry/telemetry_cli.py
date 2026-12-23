@@ -31,7 +31,12 @@ from telemetry.host_mcp import (
 )
 from telemetry.langfuse_companion import install_or_sync_langfuse_skills, prune_duplicate_langfuse_projections
 from telemetry.langfuse_mcp_bridge import run_sealed_langfuse_cli, serve_langfuse_mcp_stdio
-from telemetry.telemetry_tui import _default_bridge_script, build_telemetry_viewmodel, configure_telemetry_sink
+from telemetry.telemetry_tui import (
+    _default_bridge_script,
+    build_telemetry_viewmodel,
+    configure_telemetry_sink,
+    render_telemetry_status_markdown,
+)
 from telemetry.transcript_backfill import (
     discover_historical_transcripts,
     export_historical_transcripts,
@@ -164,7 +169,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             open_browser=not bool(args.no_open) and bool(ui_pref.get("has_gui_display", True)),
         )
     if cmd == "status":
-        print(json.dumps(build_telemetry_viewmodel(user_home=args.user_home, runtime_root=args.runtime_root, repo_root=args.repo_root), indent=2))
+        vm = build_telemetry_viewmodel(user_home=args.user_home, runtime_root=args.runtime_root, repo_root=args.repo_root, include_backfill=False)
+        print(json.dumps(vm, indent=2) if args.json else render_telemetry_status_markdown(vm))
         return 0
     if cmd == "validate":
         res = validate_store_connectivity(user_home=args.user_home, repo_root=args.repo_root)

@@ -24,6 +24,7 @@ SUPPORTED_APM_HOSTS: tuple[str, ...] = (
     "antigravity",
     "claude-code",
     "codex",
+    "copilot",
     "cursor",
     "openclaw",
     "hermes",
@@ -46,6 +47,8 @@ def host_plugin_dir(
             if is_project_scope
             else base / ".gemini" / "config" / "plugins" / package_name
         )
+    if host == "copilot":
+        return base / ".agents" / "plugins" / package_name
     if host == "hermes":
         return base / ".hermes" / "plugins" / package_name
     dot_map = {

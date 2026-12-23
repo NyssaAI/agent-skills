@@ -1,14 +1,15 @@
-"""Responsibility: Multi-store telemetry view-model builder and sink configurator with sealed Langfuse MCP auto-wiring.
+"""Responsibility: Multi-store telemetry view-model builder, narrow status renderer, and sink configurator with sealed Langfuse MCP wiring.
 Public interface:
 +-- build_telemetry_viewmodel()
 +-- configure_telemetry_sink()
 +-- main(argv)
-`-- parse_telemetry_env_block(raw_text)
++-- parse_telemetry_env_block(raw_text)
+`-- render_telemetry_status_markdown(vm)
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 import json
 from pathlib import Path
 
@@ -165,6 +166,7 @@ def build_telemetry_viewmodel(
     user_home: Path,
     runtime_root: Path | None = None,
     repo_root: Path | None = None,
+    include_backfill: bool = True,
 ) -> dict[str, object]:
     """Build Tab 4 Telemetry & Store Web Console view-model with strictly masked credentials."""
     home = user_home.resolve()
@@ -214,7 +216,11 @@ def build_telemetry_viewmodel(
 
     hooks_view = inspect_host_telemetry_hooks(user_home=home)
     mcp_view = inspect_host_langfuse_mcp(user_home=home)
-    backfill_view = discover_historical_transcripts(user_home=home, runtime_root=runtime_root, repo_root=repo_root)
+    backfill_view: dict[str, object] = (
+        discover_historical_transcripts(user_home=home, runtime_root=runtime_root, repo_root=repo_root)
+        if include_backfill
+        else {"skipped": True, "hint": "Run otel_traces.py discover for transcript counts"}
+    )
     rules = load_capture_rules(home, repo_root=repo_root)
     installed_plugins = discover_installed_plugins(home, repo_root=repo_root)
     lf_companion = inspect_langfuse_skill_channels(user_home=home, repo_root=repo_root)
@@ -242,6 +248,35 @@ def build_telemetry_viewmodel(
         "host_hooks": hooks_view["hosts"],
         "backfill": backfill_view,
     }
+
+
+def render_telemetry_status_markdown(vm: Mapping[str, object]) -> str:
+    """Render a compact <=100-col Markdown status summary for otel_traces.py status."""
+    rules = vm.get("capture_rules") if isinstance(vm.get("capture_rules"), Mapping) else {}
+    watch = ",".join(str(x) for x in (rules.get("watch_plugins") or [])) or "all"
+    lines = [
+        f"**Telemetry:** `{'ON' if vm.get('opt_in_enabled') else 'OFF'}` | **When:** `{rules.get('when', 'off')}` | **Detail:** `{rules.get('capture_detail', 'debug')}` | **Watch:** `{watch}`",
+        "",
+        "| Sink | State | Endpoint / Auth |",
+        "| :--- | :---: | :--- |",
+    ]
+    sinks = vm.get("sinks")
+    if isinstance(sinks, list):
+        for s in sinks:
+            if isinstance(s, Mapping):
+                lines.append(f"| `{s.get('id', '')}` | `{'ON' if s.get('configured') else 'OFF'}` | `{s.get('url', '')}` ({s.get('masked_auth', '')}) |")
+    lines.extend(["", "| Host | Langfuse MCP | Docs MCP | Telemetry Hook |", "| :--- | :---: | :---: | :---: |"])
+    mcp_obj = vm.get("langfuse_mcp") if isinstance(vm.get("langfuse_mcp"), Mapping) else {}
+    mcp_by_host = {str(r.get("host")): r for r in (mcp_obj.get("hosts") or []) if isinstance(r, Mapping)}
+    hk_by_host = {str(r.get("host")): r for r in (vm.get("host_hooks") or []) if isinstance(r, Mapping)}
+    for host in sorted(set(mcp_by_host) | set(hk_by_host)):
+        m_row = mcp_by_host.get(host, {})
+        h_row = hk_by_host.get(host, {})
+        lines.append(
+            f"| `{host}` | `{'ON' if m_row.get('langfuse_mcp') else '-'}` | "
+            f"`{'ON' if m_row.get('docs_mcp') else '-'}` | `{'ON' if (h_row.get('wired') or h_row.get('installed')) else '-'}` |"
+        )
+    return "\n".join(lines)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

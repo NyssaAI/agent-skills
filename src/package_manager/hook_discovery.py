@@ -14,12 +14,12 @@ import json
 from pathlib import Path
 import re
 
-from package_manager.host_inventory import resolve_installed_host_plugin_dir
+from package_manager.host_inventory import discover_external_installed_packages, resolve_installed_host_plugin_dir
 from package_manager.host_merger import host_plugin_dir
 from package_manager.lockfile import load_lockfile
 from package_manager.skill_toggles import canonical_store_dir, snapshot_package_to_store
 
-HOOK_TARGET_HOSTS: tuple[str, ...] = ("antigravity", "claude-code", "codex", "cursor", "hermes")
+HOOK_TARGET_HOSTS: tuple[str, ...] = ("antigravity", "claude-code", "codex", "copilot", "cursor", "hermes")
 _SCRIPT_SLUG_MAP: dict[str, tuple[str, str]] = {
     "safety_guard_hook.mjs": ("safety-guard", "Block destructive shell commands and frozen-directory writes before tool execution."),
     "skill_contract_hook.mjs": ("skill-contract", "Verify turn output contracts when a coding-harness turn stops."),
@@ -126,6 +126,22 @@ def _discover_installed_plugin_roots(user_home: Path, repo_root: Path | None) ->
                     break
         if s_dir.is_dir():
             discovered[pkg_name] = (entry.version, s_dir, tuple(h for h in entry.hosts if h in HOOK_TARGET_HOSTS))
+
+    for ext in discover_external_installed_packages(home):
+        pkg_name = str(ext.get("name") or "").strip()
+        if not pkg_name or pkg_name in discovered:
+            continue
+        ver = str(ext.get("version") or "0.1.0")
+        s_dir = canonical_store_dir(home, pkg_name, ver)
+        present_hosts = tuple(h for h in HOOK_TARGET_HOSTS if resolve_installed_host_plugin_dir(home, h, pkg_name) is not None)
+        if not s_dir.is_dir():
+            for h in ("copilot", *present_hosts):
+                hd = resolve_installed_host_plugin_dir(home, h, pkg_name)
+                if hd is not None and ((hd / "hooks.json").is_file() or (hd / "hooks" / "hooks.json").is_file() or (hd / "plugin.json").is_file()):
+                    s_dir = snapshot_package_to_store(hd, scope_root=home, package_name=pkg_name, version=ver)
+                    break
+        if s_dir.is_dir() and present_hosts:
+            discovered[pkg_name] = (ver, s_dir, present_hosts)
 
     for host in HOOK_TARGET_HOSTS:
         parent_dir = host_plugin_dir(home, host, "__probe__").parent

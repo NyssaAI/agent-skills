@@ -182,8 +182,16 @@ def _layered_config_endpoint(user_home: Path, repo_root: Path | None) -> str | N
             continue
         if isinstance(loaded, dict):
             tel = loaded.get("telemetry")
-            if isinstance(tel, dict) and isinstance(tel.get("endpoint"), str) and tel["endpoint"].strip():
-                endpoint = tel["endpoint"].strip()
+            if isinstance(tel, dict):
+                if isinstance(tel.get("endpoint"), str) and tel["endpoint"].strip():
+                    endpoint = tel["endpoint"].strip()
+                elif tel.get("enabled") is True:
+                    lf = tel.get("langfuse")
+                    ot = tel.get("otlp")
+                    if isinstance(lf, dict) and lf.get("enabled") is not False and isinstance(lf.get("baseUrl"), str) and lf["baseUrl"].strip():
+                        endpoint = f"{lf['baseUrl'].strip().rstrip('/')}/api/public/otel/v1/traces"
+                    elif isinstance(ot, dict) and ot.get("enabled") is not False and isinstance(ot.get("endpoint"), str) and ot["endpoint"].strip():
+                        endpoint = ot["endpoint"].strip()
     return endpoint
 
 

@@ -1,13 +1,15 @@
-"""Responsibility: Unified Doctor Dashboard shared view-model and host drift repair runner for the Web Console and --json CLI.
+"""Responsibility: Unified Doctor Dashboard shared view-model, narrow Markdown renderer, and host drift repair runner.
 Public interface:
 +-- PLUGIN_BUNDLE_ROOT
 +-- build_doctor_viewmodel()
 +-- detect_project_root(cwd)
++-- render_doctor_markdown(vm)
 `-- repair_host_drift()
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timezone
 import importlib.util
 import json
@@ -16,6 +18,7 @@ from pathlib import Path
 import shutil
 
 from host_doctor.doctor import diagnose_hosts, report_to_dict as host_report_to_dict
+from package_manager.host_inventory import resolve_installed_host_plugin_dir
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
 from package_manager.skill_toggles import apply_skill_projection_for_package, snapshot_package_to_store
 from manage_vault.validator import validate_vault
@@ -67,6 +70,12 @@ def _host_install_target(user_home: Path, host_name: str, target_workspace: Path
             else user_home / ".hermes" / "plugins" / "agent-skills"
         )
         return dst, "hermes"
+    if host_name == "copilot":
+        return user_home / ".agents" / "plugins" / "agent-skills", "portable"
+    if host_name in {"claude-code", "codex"} and target_workspace is None:
+        resolved = resolve_installed_host_plugin_dir(user_home, host_name, "agent-skills")
+        if resolved is not None:
+            return resolved, "portable"
     folder_map = {"claude-code": ".claude", "codex": ".codex", "openclaw": ".openclaw", "cursor": ".cursor"}
     dot = folder_map.get(host_name, f".{host_name}")
     return user_home / dot / "plugins" / "agent-skills", "portable"
@@ -284,3 +293,31 @@ def repair_host_drift(
         apply_skill_projection_for_package(user_home=resolved_home, package_name="agent-skills", version=rep.expected_version, repo_root=bundle_source)
 
     return {"passed": True, "backup_dir": str(backup_root), "repaired_hosts": repaired}
+
+
+def render_doctor_markdown(vm: Mapping[str, object]) -> str:
+    """Render a compact <=100-col Markdown Doctor summary for apm.py doctor."""
+    tel = vm.get("telemetry") if isinstance(vm.get("telemetry"), Mapping) else {}
+    vault = vm.get("vault") if isinstance(vm.get("vault"), Mapping) else {}
+    voice = vm.get("voice") if isinstance(vm.get("voice"), Mapping) else {}
+    lines = [
+        f"**Agent-Skills Doctor:** `{vm.get('overall_status', 'OK')}` (`v{vm.get('version', '0.0.0')}`) | **Drift:** `{vm.get('drift_count', 0)}` | **Telemetry:** `{'ON' if tel.get('configured') else 'OFF'}`",
+        "",
+        "| Host | Installed | Version | Hook Delivery | Healthy |",
+        "| :--- | :---: | :---: | :--- | :---: |",
+    ]
+    hosts = vm.get("hosts")
+    if isinstance(hosts, list):
+        for h in hosts:
+            if isinstance(h, Mapping):
+                lines.append(
+                    f"| `{h.get('host', '')}` | `{'yes' if h.get('installed') else '-'}` | "
+                    f"`{h.get('installed_version') or '-'}` | `{h.get('hook_delivery', '-')}` | "
+                    f"`{'OK' if h.get('healthy') else 'DRIFT'}` |"
+                )
+    lines.append("")
+    lines.append(
+        f"**Vault:** `{vault.get('path', '(unset)')}` (`{vault.get('preset', '-')}`) · "
+        f"**Voice:** `{voice.get('scope', 'default')}` · **Otel:** `{tel.get('auth_source', 'none')}`"
+    )
+    return "\n".join(lines)

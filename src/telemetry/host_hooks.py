@@ -16,6 +16,7 @@ from pathlib import Path
 import re
 import shutil
 
+from package_manager.host_inventory import resolve_installed_host_plugin_dir
 from package_manager.host_merger import host_plugin_dir
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
 
@@ -23,6 +24,7 @@ SUPPORTED_TELEMETRY_HOSTS: tuple[str, ...] = (
     "antigravity",
     "claude-code",
     "codex",
+    "copilot",
     "cursor",
     "hermes",
 )
@@ -279,23 +281,31 @@ def inspect_host_telemetry_hooks(*, user_home: Path) -> dict[str, object]:
         ("antigravity", home / ".gemini" / "config" / "plugins" / "agent-skills" / "hooks.json", "Start/Stop/End", "n/a"),
         ("claude-code", home / ".claude" / "settings.json", "Start/Tool/Stop", "[ON]"),
         ("codex", home / ".codex" / "config.toml", "Start/Stop", "[ON]"),
+        ("copilot", home / ".agents" / "plugins" / "agent-skills" / "hooks" / "hooks.json", "Stop/End", "n/a"),
         ("cursor", home / ".cursor" / "hooks.json", "PostTool/Stop", "n/a"),
         ("hermes", home / ".hermes" / "plugins" / "agent-skills" / "telemetry-bridge.json", "Plugin Bridge", "n/a"),
     ]
     for host_name, cfg_file, events_label, native_label in targets:
         active = False
-        if cfg_file.is_file():
-            txt = cfg_file.read_text(encoding="utf-8", errors="ignore")
-            active = (
-                (_TAG_KEY in txt)
-                or (_CODEX_BEGIN in txt)
-                or ("agent-skills-telemetry" in txt)
-                or ("otel-turn-exporter.py" in txt)
-            )
+        matched_path = cfg_file
+        candidates = [cfg_file]
+        p_dir = resolve_installed_host_plugin_dir(home, host_name, "agent-skills")
+        if p_dir is not None:
+            native_hf = (p_dir / "hooks.json") if host_name == "antigravity" else (p_dir / "hooks" / "hooks.json")
+            if native_hf not in candidates:
+                candidates.insert(0, native_hf)
+        for cand in candidates:
+            if not cand.is_file():
+                continue
+            txt = cand.read_text(encoding="utf-8", errors="ignore")
+            if (_TAG_KEY in txt) or (_CODEX_BEGIN in txt) or ("agent-skills-telemetry" in txt) or ("otel-turn-exporter.py" in txt):
+                active = True
+                matched_path = cand
+                break
         checks.append(
             {
                 "host": host_name,
-                "config_path": str(cfg_file),
+                "config_path": str(matched_path),
                 "events": events_label if active else "--",
                 "native_otel": native_label if active else "[OFF]",
                 "wired": active,

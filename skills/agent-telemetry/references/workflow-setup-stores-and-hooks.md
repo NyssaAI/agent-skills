@@ -18,7 +18,7 @@
      `python "<skill-dir>/scripts/otel_traces.py" configure-sink --sink otlp --url <https://collector/v1/traces> --api-key "<Bearer ...>" --json`
 2. **Delegate Official `langfuse/skills` Installation & Prune Duplicates (`install-skills` / `dedupe-skills`)**:
    - Run `python "<skill-dir>/scripts/otel_traces.py" install-skills --json` (or click **Install Official Langfuse Skills** in `Tab 4`).
-   - This delegates to `npx --yes skills add langfuse/skills -g --skill langfuse migrate-to-langfuse -y` (preserving both `langfuse` and `migrate-to-langfuse`), honors MCP Bundled Skills (`io.modelcontextprotocol/skills`) on supporting hosts such as Claude Code `2.1.331+`, falls back to full-package `APM` install only when `npx` is unavailable, and backs up plus prunes any duplicate `APM` host projections.
+   - This delegates primarily to Microsoft `apm` (`apm install -g langfuse/skills --skill langfuse --skill migrate-to-langfuse`, keeping both skills locked in `~/.apm/apm.yml` and synced across `apm-managed` hosts), falls back to `npx --yes skills add langfuse/skills` or full-package `APM` install only when `apm` is unavailable, honors MCP Bundled Skills on supporting hosts, and backs up plus prunes any duplicate `APM` host projections.
    - To prune duplicate copies without reinstalling: `python "<skill-dir>/scripts/otel_traces.py" dedupe-skills --json`.
 3. **Preview and Wire Host Telemetry Hooks & Capture Rules (`hooks` & `configure-rules`)**:
    - Preview non-destructive unified diffs first: `python "<skill-dir>/scripts/otel_traces.py" hooks diff --json`

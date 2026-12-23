@@ -21,6 +21,10 @@ import shutil
 from package_manager.host_inventory import resolve_installed_host_plugin_dir
 from package_manager.host_merger import SUPPORTED_APM_HOSTS, host_plugin_dir
 from package_manager.lockfile import PackageLockEntry, compute_tree_sha256, load_lockfile, save_lockfile
+from package_manager.skill_discovery import (
+    discover_all_installed_packages_for_skills,
+    discover_standalone_agent_skills,
+)
 
 _EXCLUDED_STORE = frozenset({".git", ".temp", ".nyssa-ai", "__pycache__", ".pytest_cache", "test", "evals"})
 _SKILL_COMPANION_RULES: dict[str, tuple[str, ...]] = {
@@ -232,12 +236,9 @@ def apply_skill_projection_for_package(
 def apply_all_skill_projections(*, user_home: Path, repo_root: Path | None = None) -> list[str]:
     """Re-apply configured skill toggles across all installed packages and refresh lock.json digests."""
     home = user_home.resolve()
-    locks = load_lockfile(home)
-    packages: dict[str, str] = {name: entry.version for name, entry in locks.items()}
-    if "agent-skills" not in packages:
-        packages["agent-skills"] = _detect_core_version(repo_root)
+    packages = discover_all_installed_packages_for_skills(home, repo_root, _detect_core_version(repo_root))
     synced: list[str] = []
-    for pkg_name, ver in sorted(packages.items()):
+    for pkg_name, (ver, _) in sorted(packages.items()):
         if apply_skill_projection_for_package(user_home=home, package_name=pkg_name, version=ver, repo_root=repo_root):
             synced.append(pkg_name)
     return synced
@@ -294,16 +295,10 @@ def build_skills_viewmodel(*, user_home: Path, repo_root: Path | None = None) ->
     """Build the 1st-tab Skills configurator view-model with token estimates and companion rule metadata."""
     home = user_home.resolve()
     toggles = read_skill_toggles(home, repo_root=None)
-    locks = load_lockfile(home)
-    pkg_versions: dict[str, tuple[str, tuple[str, ...]]] = {
-        name: (entry.version, entry.hosts) for name, entry in locks.items()
-    }
-    if "agent-skills" not in pkg_versions:
-        active_hosts = tuple(h for h in SUPPORTED_APM_HOSTS if resolve_installed_host_plugin_dir(home, h, "agent-skills") is not None)
-        pkg_versions["agent-skills"] = (_detect_core_version(repo_root), active_hosts or ("antigravity", "claude-code", "codex", "cursor"))
-
+    pkg_versions = discover_all_installed_packages_for_skills(home, repo_root, _detect_core_version(repo_root))
     ordered_pkgs = ["agent-skills", *sorted(k for k in pkg_versions if k != "agent-skills")]
     rows: list[dict[str, object]] = []
+    seen_slugs: set[str] = set()
     active_tokens = 0
     saved_tokens = 0
     enabled_cnt = 0
@@ -315,6 +310,7 @@ def build_skills_viewmodel(*, user_home: Path, repo_root: Path | None = None) ->
             continue
         for skill_md in sorted((store_dir / "skills").glob("*/SKILL.md")):
             slug = skill_md.parent.name
+            seen_slugs.add(slug)
             is_on = toggles.get(slug, True)
             summary, est_tok = _parse_skill_meta(skill_md, store_dir, slug)
             rules = list(_SKILL_COMPANION_RULES.get(slug, ()))
@@ -323,18 +319,16 @@ def build_skills_viewmodel(*, user_home: Path, repo_root: Path | None = None) ->
                 active_tokens += est_tok
             else:
                 saved_tokens += est_tok
-            rows.append(
-                {
-                    "name": slug,
-                    "package": pkg_name,
-                    "version": ver,
-                    "enabled": is_on,
-                    "summary": summary,
-                    "companion_rules": rules,
-                    "estimated_tokens": est_tok,
-                    "hosts": list(hosts),
-                }
-            )
+            rows.append({"name": slug, "package": pkg_name, "version": ver, "enabled": is_on, "summary": summary, "companion_rules": rules, "estimated_tokens": est_tok, "hosts": list(hosts)})
+
+    for s_row in discover_standalone_agent_skills(home, toggles, _parse_skill_meta, seen_slugs):
+        est_tok = int(str(s_row.get("estimated_tokens", 0)))
+        if s_row.get("enabled"):
+            enabled_cnt += 1
+            active_tokens += est_tok
+        else:
+            saved_tokens += est_tok
+        rows.append(s_row)
 
     return {
         "total_count": len(rows),

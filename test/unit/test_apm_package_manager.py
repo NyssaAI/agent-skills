@@ -337,6 +337,80 @@ class ApmPackageManagerTests(unittest.TestCase):
         canonical_cfg.write_text(json.dumps({"apm": {"setupCompleted": True, "defaultScope": "project"}}), encoding="utf-8")
         self.assertEqual(read_apm_agent_preferences(self.fake_home).get("defaultScope"), "project")
 
+    def test_machine_inventory_provenance_dev_ahead_and_unified_search(self) -> None:
+        from package_manager.machine_inventory import build_machine_inventory, render_machine_inventory_markdown
+        from package_manager.package_search import render_search_results_markdown, search_packages_and_skills
+
+        # Seed APM config, marketplace cache, lockfile, Claude/Antigravity/Copilot plugin, +dev git repo, and !npx skill
+        cfg_file = self.fake_home / ".nyssa-ai" / "agent-skills" / "config.json"
+        cfg_file.parent.mkdir(parents=True, exist_ok=True)
+        cfg_file.write_text(
+            json.dumps(
+                {
+                    "apm": {
+                        "agents": {
+                            "claude": {"treatment": "apm-managed"},
+                            "gemini-antigravity": {"treatment": "apm-managed"},
+                            "codex": {"treatment": "apm-managed"},
+                            "copilot": {"treatment": "apm-managed"},
+                            "hermes": {"treatment": "read-only-inventory"},
+                        }
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        mkt_dir = self.fake_home / ".apm" / "cache" / "marketplace"
+        mkt_dir.mkdir(parents=True, exist_ok=True)
+        (mkt_dir / "nyssaai-private.json").write_text(
+            json.dumps({"plugins": [{"name": "product-factory", "version": "0.2.0", "description": "Factory"}]}),
+            encoding="utf-8",
+        )
+        (self.fake_home / ".apm" / "apm.lock.yaml").write_text(
+            "apm_version: 0.39.3\ndependencies:\n- repo_url: NyssaAI/product-factory\n  name: product-factory\n  version: 0.2.0\n",
+            encoding="utf-8",
+        )
+        for pdir in (
+            self.fake_home / ".gemini" / "config" / "plugins" / "product-factory",
+            self.fake_home / ".agents" / "plugins" / "product-factory",
+            self.fake_home / ".claude" / "plugins" / "cache" / "nyssaai-private" / "product-factory" / "0.2.0",
+            self.fake_home / ".codex" / "plugins" / "cache" / "nyssaai-private" / "product-factory" / "0.2.0",
+        ):
+            pdir.mkdir(parents=True, exist_ok=True)
+            (pdir / "plugin.json").write_text(json.dumps({"name": "product-factory", "version": "0.2.0"}), encoding="utf-8")
+
+        # Fake dev repo ahead of v0.2.0
+        dev_root = self.sandbox / "dev-repos"
+        git_dir = dev_root / "product-factory" / ".git"
+        (git_dir / "refs" / "heads").mkdir(parents=True)
+        (git_dir / "refs" / "tags").mkdir(parents=True)
+        (git_dir / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+        (git_dir / "refs" / "heads" / "main").write_text("bbbbbbb\n", encoding="utf-8")
+        (git_dir / "refs" / "tags" / "v0.2.0").write_text("aaaaaaa\n", encoding="utf-8")
+
+        # Seed !npx skill in ~/.agents/skills/langfuse + .skill-lock.json (missing from ~/.claude/skills -> DRIFT(-))
+        lf_dir = self.fake_home / ".agents" / "skills" / "langfuse"
+        lf_dir.mkdir(parents=True)
+        (lf_dir / "SKILL.md").write_text("---\nname: langfuse\n---\n# Langfuse\n", encoding="utf-8")
+        (self.fake_home / ".agents" / ".skill-lock.json").write_text(
+            json.dumps({"skills": {"langfuse": {"source": "langfuse/skills", "commit": "e2b82c9d"}}}),
+            encoding="utf-8",
+        )
+
+        inv = build_machine_inventory(user_home=self.fake_home, dev_repos_root=dev_root)
+        self.assertIn("packages", inv)
+        md = render_machine_inventory_markdown(inv)
+        self.assertIn("0.2.0+dev", md)
+        self.assertIn("! npx", md)
+        self.assertIn("DRIFT(-)", md)
+
+        # Unified search merges marketplace + skills.sh and outputs apm install -g targets
+        fake_skills_sh = json.dumps({"skills": [{"source": "langfuse/skills", "skillId": "langfuse", "installs": 24200}]})
+        srch = search_packages_and_skills("langfuse", user_home=self.fake_home, http_get=lambda _u: fake_skills_sh)
+        smd = render_search_results_markdown(srch)
+        self.assertIn("langfuse/skills --skill langfuse", smd)
+        self.assertIn("skills.sh", smd)
+
 
 if __name__ == "__main__":
     unittest.main()

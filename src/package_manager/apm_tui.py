@@ -14,6 +14,8 @@ import sys
 
 from package_manager.hook_projector import run_hooks_cli
 from package_manager.host_merger import rollback_host_merge
+from package_manager.machine_inventory import build_machine_inventory, render_machine_inventory_markdown
+from package_manager.package_search import render_search_results_markdown, render_skills_list_markdown, search_packages_and_skills
 from package_manager.publisher import pack_package, publish_to_catalog, scaffold_package
 from package_manager.resolver import (
     install_package,
@@ -24,7 +26,12 @@ from package_manager.resolver import (
     verify_packages,
 )
 from package_manager.skill_toggles import build_skills_viewmodel, set_skill_enabled
-from setup_doctor.doctor_dashboard import build_doctor_viewmodel, detect_project_root, repair_host_drift
+from setup_doctor.doctor_dashboard import (
+    build_doctor_viewmodel,
+    detect_project_root,
+    render_doctor_markdown,
+    repair_host_drift,
+)
 from setup_doctor.setup_wizard import (
     apply_setup_plan,
     build_chat_ui_snapshot,
@@ -92,6 +99,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         p.add_argument("--port", type=int, default=0)
         p.add_argument("--no-open", action="store_true")
         p.add_argument("--json", action="store_true")
+
+    srch_p = sub.add_parser("search")
+    srch_p.add_argument("query")
+    srch_p.add_argument("--owner", default=None)
+    srch_p.add_argument("--limit", type=int, default=10)
+    srch_p.add_argument("--user-home", type=Path, default=Path.home())
+    srch_p.add_argument("--json", action="store_true")
 
     inst_p = sub.add_parser("install")
     inst_p.add_argument("spec")
@@ -191,8 +205,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     can_open_gui = not bool(getattr(args, "no_open", False)) and bool(ui_pref.get("has_gui_display", True))
 
     if cmd == "list":
-        rows = list_packages(user_home=args.user_home, target_workspace=args.workspace)
-        print(json.dumps({"packages": rows}, indent=2))
+        inv = build_machine_inventory(user_home=args.user_home, repo_root=args.repo_root, target_workspace=args.workspace)
+        print(json.dumps(inv, indent=2) if args.json else render_machine_inventory_markdown(inv))
+        return 0
+    if cmd == "search":
+        res = search_packages_and_skills(args.query, user_home=args.user_home, owner=args.owner, limit=int(args.limit))
+        print(json.dumps(res, indent=2) if args.json else render_search_results_markdown(res))
         return 0
     if cmd == "verify":
         res = verify_packages(user_home=args.user_home, target_workspace=args.workspace)
@@ -209,7 +227,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             res = set_skill_enabled(user_home=args.user_home, skill_name=str(args.skill_name or ""), enabled=(args.action == "enable"), repo_root=args.repo_root)
             print(json.dumps(res, indent=2))
             return 0 if bool(res.get("passed")) else 1
-        print(json.dumps(build_skills_viewmodel(user_home=args.user_home, repo_root=args.repo_root), indent=2))
+        vm = build_skills_viewmodel(user_home=args.user_home, repo_root=args.repo_root)
+        print(json.dumps(vm, indent=2) if args.json else render_skills_list_markdown(vm))
         return 0
     if cmd == "chat":
         snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, platform_name=args.platform)
@@ -223,24 +242,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, platform_name=args.platform)
             print(render_chat_ui_markdown(snap))
             return 0
-        return run_web_console(
-            user_home=args.user_home,
-            repo_root=args.repo_root,
-            catalog_path=args.catalog,
-            initial_tab="skills",
-            port=int(args.port),
-            open_browser=can_open_gui,
-        )
+        return run_web_console(user_home=args.user_home, repo_root=args.repo_root, catalog_path=args.catalog, initial_tab="skills", port=int(args.port), open_browser=can_open_gui)
     if cmd == "install":
-        res = install_package(
-            args.spec,
-            user_home=args.user_home,
-            target_workspace=args.workspace,
-            vault_root=args.vault_root,
-            catalog_path=args.catalog,
-            pin=bool(args.pin),
-            subskill=args.subskill,
-        )
+        res = install_package(args.spec, user_home=args.user_home, target_workspace=args.workspace, vault_root=args.vault_root, catalog_path=args.catalog, pin=bool(args.pin), subskill=args.subskill)
         print(json.dumps(res, indent=2))
         return 0 if bool(res.get("passed")) else 1
     if cmd == "update":
@@ -276,22 +280,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             rep = repair_host_drift(repo_root=args.repo_root, user_home=args.user_home, host=(None if args.repair == "all" else str(args.repair)))
             print(json.dumps(rep, indent=2))
             return 0 if bool(rep.get("passed")) else 1
-        if args.json:
-            vm = build_doctor_viewmodel(repo_root=args.repo_root, user_home=args.user_home, vault_root=args.vault_root)
-            print(json.dumps(vm, indent=2))
-            return 0 if vm.get("overall_status") != "ERR" else 1
-        if prefer_chat:
+        if args.web:
+            return run_web_console(user_home=args.user_home, repo_root=args.repo_root, vault_root=args.vault_root, initial_tab="doctor", port=int(args.port), open_browser=can_open_gui)
+        if args.chat:
             snap = build_chat_ui_snapshot(user_home=args.user_home, repo_root=args.repo_root, vault_root=args.vault_root, platform_name=args.platform)
-            print(render_chat_ui_markdown(snap))
+            print(json.dumps(snap, indent=2) if args.json else render_chat_ui_markdown(snap))
             return 0
-        return run_web_console(
-            user_home=args.user_home,
-            repo_root=args.repo_root,
-            vault_root=args.vault_root,
-            initial_tab="doctor",
-            port=int(args.port),
-            open_browser=can_open_gui,
-        )
+        vm = build_doctor_viewmodel(repo_root=args.repo_root, user_home=args.user_home, vault_root=args.vault_root)
+        print(json.dumps(vm, indent=2) if args.json else render_doctor_markdown(vm))
+        return 0 if vm.get("overall_status") != "ERR" else 1
 
     tel_opt = True if bool(args.enable_telemetry) else (False if bool(args.disable_telemetry) else False)
     chosen_hosts = tuple(str(h) for h in args.hosts)

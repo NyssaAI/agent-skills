@@ -263,6 +263,13 @@ def diagnose_hosts(
             supports_session_start=True,
         ),
         _inspect_portable_hook_host(
+            "copilot",
+            [resolved_home / ".agents" / "plugins" / "agent-skills"] if resolved_ws is None else [],
+            "plugin.json",
+            expected_version,
+            supports_session_start=True,
+        ),
+        _inspect_portable_hook_host(
             "openclaw",
             [resolved_home / ".openclaw" / "plugins" / "agent-skills"],
             "plugin.json",

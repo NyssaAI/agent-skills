@@ -14,6 +14,8 @@ import json
 from pathlib import Path
 import re
 
+from telemetry.job_attributes import detect_coding_job, extract_coding_job_attributes, is_coding_job_span_name
+from telemetry.plan_attributes import extract_plan_span_attributes, is_plan_subagent_name
 from telemetry.roi_attributes import (
     classify_asset,
     classify_cli_outcome,
@@ -22,10 +24,44 @@ from telemetry.roi_attributes import (
     extract_cited_rule_ids,
     resolve_effective_tool,
 )
-from telemetry.span_payload import SkillObservation, analyze_turn_transcript, redact_sensitive_text
+from telemetry.span_payload import SkillObservation, analyze_transcript_lines, analyze_turn_transcript, redact_sensitive_text
 
 _USER_REQ_RE = re.compile(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", re.S)
 _EXIT_CODE_RE = re.compile(r"Command exited with code (\d+)")
+_MCP_ERROR_RE = re.compile(
+    r"Encountered error in step execution|\"isError\"\s*:\s*true|\"is_error\"\s*:\s*true|Traceback \(most recent call last\):"
+)
+_CG_FOUND_SYMBOLS_RE = re.compile(r"Found\s+(\d+)\s+symbols?", re.I)
+
+
+def _is_mcp_or_runtime_error(text: str) -> bool:
+    return bool(text and _MCP_ERROR_RE.search(text))
+
+
+def _extract_codegraph_metadata(tool_name: str, text_val: str) -> tuple[str, int]:
+    if "codegraph" not in tool_name.lower() or not text_val:
+        return "", -1
+    stripped = text_val.strip()
+    start_idx = stripped.find("{")
+    if start_idx >= 0:
+        try:
+            doc: object = json.loads(stripped[start_idx:])
+            if isinstance(doc, Mapping):
+                provider = str(doc.get("provider") or "").strip()
+                matches = doc.get("matches")
+                count = len(matches) if isinstance(matches, list) else -1
+                if provider or count >= 0:
+                    return provider, count
+        except json.JSONDecodeError:
+            pass
+    if "node-sqlite-fallback" in stripped:
+        return "node-sqlite-fallback", 0 if '"matches": []' in stripped else -1
+    if "python-sqlite-fallback" in stripped:
+        return "python-sqlite-fallback", 0 if '"matches": []' in stripped else -1
+    found_m = _CG_FOUND_SYMBOLS_RE.search(stripped)
+    if found_m or "Blast radius" in stripped or "**Exploration:" in stripped:
+        return "@colbymchenry/codegraph", int(found_m.group(1)) if found_m else -1
+    return "", -1
 
 
 @dataclass(frozen=True)
@@ -122,6 +158,7 @@ def _build_single_tool_obs(obj: Mapping[str, object], ts_ns: int) -> SkillObserv
     if t_name == "invoke_subagent" or (isinstance(args_val, Mapping) and ("TypeName" in args_val or "subagent_type" in args_val)):
         role = str(args_val.get("Role") or args_val.get("TypeName") or args_val.get("subagent_type") or "subagent").strip() if isinstance(args_val, Mapping) else "subagent"
         prompt = str(args_val.get("Prompt") or args_val.get("prompt") or "")[:800] if isinstance(args_val, Mapping) else ""
+        res_text = str(res_val or "")
         red_role = redact_sensitive_text(role or "subagent")
         return SkillObservation(
             name=red_role,
@@ -129,23 +166,36 @@ def _build_single_tool_obs(obj: Mapping[str, object], ts_ns: int) -> SkillObserv
             status="invoked",
             obs_type="agent",
             input_text=redact_sensitive_text(prompt),
-            output_text=redact_sensitive_text(str(res_val or "")[:600]),
+            output_text=redact_sensitive_text(res_text[:600]),
             start_ns=ts_ns,
             end_ns=ts_ns,
             asset_kind="subagent",
             asset_path=red_role,
+            extra_attrs=extract_plan_span_attributes(red_role, res_text),
         )
 
     if t_name and (args_val is not None or res_val is not None or obj.get("type") in {"tool_use", "tool_call", "function_call"}):
-        args_str = json.dumps(args_val, ensure_ascii=False)[:900] if isinstance(args_val, (Mapping, list)) else str(args_val or "")[:900]
-        res_str = json.dumps(res_val, ensure_ascii=False)[:900] if isinstance(res_val, (Mapping, list)) else str(res_val or "")[:900]
-        exit_m = _EXIT_CODE_RE.search(res_str)
+        full_args_str = json.dumps(args_val, ensure_ascii=False) if isinstance(args_val, (Mapping, list)) else str(args_val or "")
+        full_res_str = json.dumps(res_val, ensure_ascii=False) if isinstance(res_val, (Mapping, list)) else str(res_val or "")
+        args_str = full_args_str[:900]
+        res_str = full_res_str[:900]
+        exit_m = _EXIT_CODE_RE.search(full_res_str)
         raw_exit = obj.get("exit_code")
-        failed = (isinstance(raw_exit, int) and raw_exit != 0) or (exit_m is not None and exit_m.group(1) != "0") or bool(obj.get("is_error")) or ("Traceback (most recent call last):" in res_str)
+        failed = (
+            (isinstance(raw_exit, int) and raw_exit != 0)
+            or (exit_m is not None and exit_m.group(1) != "0")
+            or bool(obj.get("is_error"))
+            or bool(obj.get("isError"))
+            or _is_mcp_or_runtime_error(full_res_str)
+        )
+        cg_provider, cg_matches = _extract_codegraph_metadata(t_name, full_res_str)
         obs_type = classify_observation_type(t_name)
         a_kind, a_path = classify_asset(target_hint or args_str)
+        job_span = detect_coding_job(t_name, target_hint or full_args_str)
+        eff_name = job_span or redact_sensitive_text(t_name)
+        job_attrs = extract_coding_job_attributes(job_span, target_hint or full_args_str, full_res_str) if job_span else ()
         return SkillObservation(
-            name=redact_sensitive_text(t_name),
+            name=eff_name,
             kind="retriever" if obs_type == "retriever" else "tool",
             status="error" if failed else "completed",
             detail=redact_sensitive_text((res_str if failed else (target_hint or args_str))[:220]),
@@ -158,6 +208,9 @@ def _build_single_tool_obs(obj: Mapping[str, object], ts_ns: int) -> SkillObserv
             asset_kind=a_kind,
             asset_path=redact_sensitive_text(a_path),
             cli_outcome=classify_cli_outcome(t_name, failed=failed),
+            codegraph_provider=cg_provider,
+            match_count=cg_matches,
+            extra_attrs=job_attrs,
         )
     return None
 
@@ -184,14 +237,29 @@ def _pair_generic_tool_result(obs_list: list[SkillObservation], parsed: Mapping[
         return
     for idx in range(len(obs_list) - 1, -1, -1):
         prev = obs_list[idx]
-        if prev.obs_type in {"tool", "retriever"} and not prev.output_text:
-            failed = (isinstance(raw_exit, int) and raw_exit != 0) or (exit_m is not None and exit_m.group(1) != "0")
+        if (prev.obs_type in {"tool", "retriever"} or is_plan_subagent_name(prev.name)) and not prev.output_text:
+            failed = (
+                (isinstance(raw_exit, int) and raw_exit != 0)
+                or (exit_m is not None and exit_m.group(1) != "0")
+                or bool(parsed.get("isError"))
+                or bool(parsed.get("is_error"))
+                or _is_mcp_or_runtime_error(text_val)
+            )
+            cg_provider, cg_matches = _extract_codegraph_metadata(prev.name, text_val)
+            paired_attrs = (
+                extract_coding_job_attributes(prev.name, prev.input_text, text_val)
+                if is_coding_job_span_name(prev.name)
+                else extract_plan_span_attributes(prev.name, text_val)
+            )
             obs_list[idx] = replace(
                 prev,
                 status="error" if failed else prev.status,
                 output_text=redact_sensitive_text(text_val[:900]),
                 end_ns=max(prev.start_ns, ts_ns) if ts_ns > 0 else prev.end_ns,
                 cli_outcome=classify_cli_outcome(prev.name, failed=failed) or prev.cli_outcome,
+                codegraph_provider=cg_provider or prev.codegraph_provider,
+                match_count=cg_matches if cg_matches >= 0 else prev.match_count,
+                extra_attrs=paired_attrs or prev.extra_attrs,
             )
             return
 
@@ -216,9 +284,10 @@ def parse_transcript_turns(
     session_id = transcript_path.parent.parent.parent.name if host_slug == "antigravity" else transcript_path.stem
     buckets: list[dict[str, object]] = []
     cur: dict[str, object] | None = None
+    has_structured_turns = False
 
     def _start_bucket(idx: int, ts_ns: int, explicit_tid: str = "") -> dict[str, object]:
-        return {"turn_id": explicit_tid or f"turn-{idx}", "start_ns": ts_ns, "end_ns": ts_ns, "user_input": "", "assistant_output": "", "model": "", "in_tok": 0, "out_tok": 0, "cache_tok": 0, "obs": [], "explicit_err": False, "completed_cleanly": False}
+        return {"turn_id": explicit_tid or f"turn-{idx}", "start_ns": ts_ns, "end_ns": ts_ns, "user_input": "", "assistant_output": "", "model": "", "in_tok": 0, "out_tok": 0, "cache_tok": 0, "obs": [], "raw_lines": [], "explicit_err": False, "completed_cleanly": False}
 
     for ln in raw_lines:
         stripped = ln.strip()
@@ -253,14 +322,21 @@ def parse_transcript_turns(
         if is_user_turn:
             cleaned_prompt = _clean_user_prompt(text_val)
             if cleaned_prompt:
+                has_structured_turns = True
                 if cur is not None and (cur["user_input"] or cur["assistant_output"] or cur["obs"]):
                     buckets.append(cur)
                 cur = _start_bucket(len(buckets) + 1, ts_ns, explicit_tid)
                 cur["user_input"] = cleaned_prompt
+                b_lines = cur["raw_lines"]
+                assert isinstance(b_lines, list)
+                b_lines.append(stripped)
                 continue
 
         if cur is None:
             cur = _start_bucket(len(buckets) + 1, ts_ns, explicit_tid)
+        b_lines = cur["raw_lines"]
+        assert isinstance(b_lines, list)
+        b_lines.append(stripped)
         if ts_ns > 0:
             if int(str(cur["start_ns"])) == 0 or ts_ns < int(str(cur["start_ns"])):
                 cur["start_ns"] = ts_ns
@@ -272,6 +348,7 @@ def parse_transcript_turns(
         if rec_type == "GENERIC" and not is_assistant:
             _pair_generic_tool_result(obs_list, parsed, text_val, ts_ns)
         if is_assistant and text_val:
+            has_structured_turns = True
             cur["assistant_output"] = redact_sensitive_text(text_val[:1800])
             if not parsed.get("tool_calls"):
                 cur["completed_cleanly"] = True
@@ -286,6 +363,7 @@ def parse_transcript_turns(
         cur["cache_tok"] = int(str(cur["cache_tok"])) + c_tok
 
         for eo in _extract_tool_or_agent_obs(parsed, ts_ns):
+            has_structured_turns = True
             obs_list.append(eo)
             cur["completed_cleanly"] = False
         if parsed.get("passed") is False or (isinstance(parsed.get("returncode"), int) and int(parsed["returncode"]) != 0):
@@ -297,16 +375,24 @@ def parse_transcript_turns(
         buckets.append(_start_bucket(1, fallback_start_ns, f"backfill-{transcript_path.stem[:16]}"))
 
     turns: list[ParsedTranscriptTurn] = []
+    unstructured_single_bucket = len(buckets) == 1 and not has_structured_turns
     for idx, b in enumerate(buckets):
         s_ns = int(str(b["start_ns"])) or fallback_start_ns
         e_ns = int(str(b["end_ns"])) or max(s_ns + 1_000_000, fallback_end_ns)
         e_ns = max(e_ns, s_ns + 1_000_000) if e_ns < s_ns else e_ns
         b_obs = list(b["obs"]) if isinstance(b["obs"], list) else []
+        b_raw_lines = [str(x) for x in b["raw_lines"]] if isinstance(b["raw_lines"], list) else []
+        turn_analysis = file_analysis if unstructured_single_bucket else analyze_transcript_lines(b_raw_lines, skill_to_plugin=skill_map)
         structured_obs_found = len(b_obs) > 0
-        if not structured_obs_found and idx == len(buckets) - 1:
+        if not structured_obs_found and unstructured_single_bucket:
             b_obs.extend(file_analysis.observations)
         last_tool_failed = bool(b_obs and b_obs[-1].status == "error" and not bool(b["completed_cleanly"]))
-        has_err = bool(b["explicit_err"]) or last_tool_failed or (not structured_obs_found and idx == len(buckets) - 1 and file_analysis.has_error)
+        has_err = (
+            bool(b["explicit_err"])
+            or last_tool_failed
+            or (not structured_obs_found and unstructured_single_bucket and file_analysis.has_error)
+            or (not structured_obs_found and not unstructured_single_bucket and turn_analysis.has_error)
+        )
         m_str, in_t, out_t, cache_t, a_out = str(b["model"] or ""), int(str(b["in_tok"])), int(str(b["out_tok"])), int(str(b["cache_tok"])), str(b["assistant_output"] or "")
         if m_str or in_t > 0 or out_t > 0 or a_out:
             b_obs.insert(
@@ -325,9 +411,9 @@ def parse_transcript_turns(
                 model_name=m_str,
                 input_tokens=in_t,
                 output_tokens=out_t,
-                plugins=file_analysis.plugins,
-                skills=file_analysis.skills,
-                workflows=file_analysis.workflows,
+                plugins=turn_analysis.plugins,
+                skills=turn_analysis.skills,
+                workflows=turn_analysis.workflows,
                 observations=tuple(b_obs),
                 has_error=has_err,
                 cache_read_tokens=cache_t,

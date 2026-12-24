@@ -74,12 +74,27 @@ def main() -> int:
                 if isinstance(t_path, str) and t_path.strip()
                 else analyze_turn_transcript(Path("__missing__"))
             )
+            inferred_host = str(
+                payload.get("host_name")
+                or payload.get("agent_name")
+                or ("antigravity" if "conversationId" in payload else "unknown")
+            )
+            parsed_turns = (
+                parse_transcript_turns(Path(t_path), host_slug=inferred_host, skill_map=skill_map)
+                if isinstance(t_path, str) and t_path.strip()
+                else ()
+            )
+            latest = parsed_turns[-1] if parsed_turns else None
+            turn_plugins = latest.plugins if latest is not None else analysis.plugins
+            turn_skills = latest.skills if latest is not None else analysis.skills
+            turn_workflows = latest.workflows if latest is not None else analysis.workflows
+            turn_err = latest.has_error if latest is not None else analysis.has_error
             rules = load_capture_rules(user_home, repo_root=repo_root)
             allowed, _ = should_export_turn(
                 rules=rules,
-                active_plugins=analysis.plugins,
-                active_skills=analysis.skills,
-                has_error=analysis.has_error,
+                active_plugins=turn_plugins or analysis.plugins,
+                active_skills=turn_skills or analysis.skills,
+                has_error=turn_err,
                 cwd=repo_root,
                 env_override=env_flag,
             )
@@ -89,31 +104,19 @@ def main() -> int:
                     if session_mod is not None
                     else (user_home / ".nyssa-ai" / "agent-skills" / "runtime")
                 )
-                inferred_host = str(
-                    payload.get("host_name")
-                    or payload.get("agent_name")
-                    or ("antigravity" if "conversationId" in payload else "unknown")
-                )
                 repo_name = repo_root.name if repo_root != user_home else ""
-                parsed_turns = (
-                    parse_transcript_turns(Path(t_path), host_slug=inferred_host, skill_map=skill_map)
-                    if isinstance(t_path, str) and t_path.strip()
-                    else ()
-                )
-                latest = parsed_turns[-1] if parsed_turns else None
                 sess_id = str(payload.get("session_id") or payload.get("conversationId") or (latest.session_id if latest else "local"))
                 t_id = str(payload.get("turn_id") or payload.get("executionNum") or (latest.turn_id if latest else "turn-1"))
                 obs_tuple = latest.observations if latest is not None else analysis.observations
-                turn_err = latest.has_error if latest is not None else analysis.has_error
                 turn = SessionTurnSummary(
                     session_id=sess_id,
                     turn_id=t_id,
                     host_name=inferred_host,
                     foundation_loaded=True,
-                    active_skills=analysis.skills,
-                    active_workflows=analysis.workflows,
+                    active_skills=turn_skills,
+                    active_workflows=turn_workflows,
                     observations=obs_tuple,
-                    active_plugins=analysis.plugins,
+                    active_plugins=turn_plugins,
                     repo_name=repo_name,
                     has_error=turn_err,
                     start_ns=latest.start_ns if latest else 0,
@@ -127,49 +130,53 @@ def main() -> int:
                     cache_read_tokens=latest.cache_read_tokens if latest else 0,
                     cited_rule_ids=latest.cited_rule_ids if latest else (),
                 )
+                l_file = ledger_path(user_home, runtime_root)
+                w_ledger = load_watermark_ledger(l_file)
+                t_key = compute_turn_watermark_key(inferred_host, sess_id, t_id)
                 sinks = resolve_configured_sinks(user_home, repo_root=repo_root)
                 if sinks:
-                    export_session_turn_spans(
-                        turn,
-                        telemetry_enabled=True,
-                        connection=None,
-                        runtime_root=runtime_root,
-                    )
-                    receipts = fan_out_telemetry(
-                        {
-                            "session_id": turn.session_id,
-                            "turn_id": turn.turn_id,
-                            "host": turn.host_name,
-                            "plugin": analysis.plugins[0] if analysis.plugins else "",
-                            "plugins": list(analysis.plugins),
-                            "skill": analysis.skills[0] if analysis.skills else "foundation",
-                            "skills": list(analysis.skills),
-                            "workflow": analysis.workflows[0] if analysis.workflows else "turn",
-                            "workflows": list(analysis.workflows),
-                            "observations": list(obs_tuple),
-                            "repo_name": repo_name,
-                            "passed": not turn.has_error,
-                            "start_ns": turn.start_ns,
-                            "end_ns": turn.end_ns,
-                            "input_text": turn.input_text,
-                            "output_text": turn.output_text,
-                            "model_name": turn.model_name,
-                            "input_tokens": turn.input_tokens,
-                            "output_tokens": turn.output_tokens,
-                            "cache_read_tokens": turn.cache_read_tokens,
-                            "cited_rule_ids": list(turn.cited_rule_ids),
-                            "capture_detail": rules.capture_detail,
-                        },
-                        user_home=user_home,
-                        repo_root=repo_root,
-                    )
-                    delivered_sinks = {r.sink for r in receipts if r.delivered}
-                    if delivered_sinks:
-                        l_file = ledger_path(user_home, runtime_root)
-                        w_ledger = load_watermark_ledger(l_file)
-                        w_ledger.mark_turn_delivered(compute_turn_watermark_key(inferred_host, sess_id, t_id), delivered_sinks)
-                        save_watermark_ledger(l_file, w_ledger)
-                else:
+                    sink_names = [s.sink_name for s in sinks]
+                    pending_sinks = w_ledger.pending_sinks_for_turn(t_key, "", sink_names)
+                    if pending_sinks:
+                        export_session_turn_spans(
+                            turn,
+                            telemetry_enabled=True,
+                            connection=None,
+                            runtime_root=runtime_root,
+                        )
+                        receipts = fan_out_telemetry(
+                            {
+                                "session_id": turn.session_id,
+                                "turn_id": turn.turn_id,
+                                "host": turn.host_name,
+                                "plugin": turn_plugins[0] if turn_plugins else "",
+                                "plugins": list(turn_plugins),
+                                "skill": turn_skills[0] if turn_skills else "foundation",
+                                "skills": list(turn_skills),
+                                "workflow": turn_workflows[0] if turn_workflows else "turn",
+                                "workflows": list(turn_workflows),
+                                "observations": list(obs_tuple),
+                                "repo_name": repo_name,
+                                "passed": not turn.has_error,
+                                "start_ns": turn.start_ns,
+                                "end_ns": turn.end_ns,
+                                "input_text": turn.input_text,
+                                "output_text": turn.output_text,
+                                "model_name": turn.model_name,
+                                "input_tokens": turn.input_tokens,
+                                "output_tokens": turn.output_tokens,
+                                "cache_read_tokens": turn.cache_read_tokens,
+                                "cited_rule_ids": list(turn.cited_rule_ids),
+                                "capture_detail": rules.capture_detail,
+                            },
+                            user_home=user_home,
+                            repo_root=repo_root,
+                        )
+                        delivered_sinks = {r.sink for r in receipts if r.delivered}
+                        if delivered_sinks:
+                            w_ledger.mark_turn_delivered(t_key, delivered_sinks)
+                            save_watermark_ledger(l_file, w_ledger)
+                elif w_ledger.pending_sinks_for_turn(t_key, "", ["local"]):
                     conn = resolve_collector_connection(user_home, repo_root=repo_root)
                     export_session_turn_spans(
                         turn,
@@ -177,6 +184,8 @@ def main() -> int:
                         connection=conn,
                         runtime_root=runtime_root,
                     )
+                    w_ledger.mark_turn_delivered(t_key, {"local"})
+                    save_watermark_ledger(l_file, w_ledger)
     except Exception:
         pass
     print('{"decision": "allow"}')

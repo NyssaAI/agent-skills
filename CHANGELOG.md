@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.9.3 - Child-span telemetry tags, MCP error capture, plan admonition metrics, coding-job spans, and per-turn hook deduplication
+
+- Propagate `langfuse.environment` and `langfuse.trace.tags` onto child OTLP spans in `src/telemetry/span_payload.py`, detect MCP and runtime step errors in `src/telemetry/transcript_parser.py`, and extract `codegraph.provider` and `codegraph.match_count` metadata.
+- Add `src/telemetry/plan_attributes.py` to parse `plan-architect` and `plan-adversary` trailing JSON summaries into flat Langfuse attributes (`plan.*` and `admonition.{ids,version,followed,overridden,ignored,spontaneous,backfired}_count`).
+- Add `src/telemetry/job_attributes.py` to classify `build_cli.py` and `standards_cli.py` shell commands into canonical `product-factory.build.*` and `product-factory.standards.*` spans with typed metrics extracted from CLI JSON stdout.
+- Scope plugins, skills, workflows, observations, and error flags strictly per turn bucket in `transcript_parser.py` and deduplicate `Stop` + `SessionEnd` exports against `exported-ledger.json` in `hooks/otel-turn-exporter.py`.
+
 ## 0.9.2 - Fast 9-column APM inventory, unified search, 4-host native hook sync, and sub-300ms doctor and telemetry status
 
 - Added `src/package_manager/machine_inventory.py`, `machine_inventory_render.py`, and `package_search.py` delivering a 2-block narrow 9-column `apm.py list` view (with `+dev` local checkout detection and `skills.sh`, `!npx`, `!git-url`, and `!local` provenance tags) plus unified `apm.py search` across cached APM marketplaces and `skills.sh` emitting Microsoft `apm install -g --skill` targets.

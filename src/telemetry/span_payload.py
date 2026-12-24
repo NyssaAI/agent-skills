@@ -3,6 +3,7 @@ Public interface:
 +-- SessionTurnSummary
 +-- SkillObservation
 +-- TurnTranscriptAnalysis
++-- analyze_transcript_lines(lines, skill_to_plugin)
 +-- analyze_turn_transcript(transcript_path, skill_to_plugin)
 +-- build_otlp_trace_payload(turn)
 +-- infer_observation_type(obs)
@@ -13,7 +14,7 @@ Public interface:
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
@@ -61,6 +62,9 @@ class SkillObservation:
     asset_kind: str = ""
     asset_path: str = ""
     cli_outcome: str = ""
+    codegraph_provider: str = ""
+    match_count: int = -1
+    extra_attrs: tuple[tuple[str, object], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -135,15 +139,8 @@ def redact_sensitive_text(value: str) -> str:
     return cleaned
 
 
-def analyze_turn_transcript(transcript_path: Path, *, skill_to_plugin: Mapping[str, str] | None = None) -> TurnTranscriptAnalysis:
-    """Extract consulted plugins, skills, workflows, CLI scripts, and error signals from a JSONL transcript."""
-    if not transcript_path.is_file():
-        return TurnTranscriptAnalysis((), (), (), (), False)
-    try:
-        lines = transcript_path.read_text(encoding="utf-8", errors="ignore").splitlines()
-    except OSError:
-        return TurnTranscriptAnalysis((), (), (), (), False)
-
+def analyze_transcript_lines(lines: Sequence[str], *, skill_to_plugin: Mapping[str, str] | None = None) -> TurnTranscriptAnalysis:
+    """Extract consulted plugins, skills, workflows, CLI scripts, and error signals from transcript JSONL lines."""
     plugins: list[str] = []
     skills: list[str] = []
     workflows: list[str] = []
@@ -198,6 +195,17 @@ def analyze_turn_transcript(transcript_path: Path, *, skill_to_plugin: Mapping[s
                 )
             )
     return TurnTranscriptAnalysis(tuple(plugins), tuple(skills), tuple(workflows), tuple(observations), has_error)
+
+
+def analyze_turn_transcript(transcript_path: Path, *, skill_to_plugin: Mapping[str, str] | None = None) -> TurnTranscriptAnalysis:
+    """Extract consulted plugins, skills, workflows, CLI scripts, and error signals from a JSONL transcript."""
+    if not transcript_path.is_file():
+        return TurnTranscriptAnalysis((), (), (), (), False)
+    try:
+        lines = transcript_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return TurnTranscriptAnalysis((), (), (), (), False)
+    return analyze_transcript_lines(lines, skill_to_plugin=skill_to_plugin)
 
 
 def parse_turn_transcript(transcript_path: Path) -> tuple[tuple[str, ...], tuple[str, ...], tuple[SkillObservation, ...]]:
@@ -287,7 +295,28 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
         c_end = obs.end_ns if obs.end_ns > 0 else end_ns
         c_start = obs.start_ns if (0 < obs.start_ns <= c_end) else max(start_ns, c_end - 500_000)
         is_err = obs.status.lower() in {"error", "failed"}
-        c_attrs = [_str_attr("session.id", turn.session_id), _str_attr("langfuse.session.id", turn.session_id), _str_attr("langfuse.observation.type", obs_type), _str_attr("observation.kind", obs.kind), _str_attr("observation.status", obs.status)]
+        c_attrs = [
+            _str_attr("session.id", turn.session_id),
+            _str_attr("langfuse.session.id", turn.session_id),
+            _str_attr("langfuse.observation.type", obs_type),
+            _str_attr("langfuse.environment", "coding-harness"),
+            _array_str_attr("langfuse.trace.tags", tags),
+            _str_attr("observation.kind", obs.kind),
+            _str_attr("observation.status", obs.status),
+        ]
+        if obs.codegraph_provider:
+            c_attrs.append(_str_attr("codegraph.provider", obs.codegraph_provider))
+        if obs.match_count >= 0:
+            c_attrs.append(_int_attr("codegraph.match_count", obs.match_count))
+        for attr_key, attr_val in obs.extra_attrs:
+            if isinstance(attr_val, bool):
+                c_attrs.append(_bool_attr(attr_key, attr_val))
+            elif isinstance(attr_val, int):
+                c_attrs.append(_int_attr(attr_key, attr_val))
+            elif isinstance(attr_val, list):
+                c_attrs.append(_array_str_attr(attr_key, [str(v) for v in attr_val]))
+            elif isinstance(attr_val, str) and attr_val:
+                c_attrs.append(_str_attr(attr_key, attr_val))
         if obs.model_name:
             c_attrs.append(_str_attr("gen_ai.request.model", obs.model_name))
         if obs.input_tokens > 0:
@@ -309,8 +338,9 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
                 c_attrs.append(_str_attr("langfuse.observation.output", obs.output_text or obs.detail))
             if obs.detail:
                 c_attrs.append(_str_attr("observation.detail", obs.detail))
+        is_canonical = obs_type == "agent" or obs.name.startswith(("product-factory.", "agent-skills.", f"{primary_plugin}."))
         spans.append(
-            {"traceId": trace_id, "spanId": child_id, "parentSpanId": parent_span_id, "name": obs.name if obs_type == "agent" else f"{primary_plugin}.{obs_type}.{obs.name}", "kind": 1, "startTimeUnixNano": str(c_start), "endTimeUnixNano": str(c_end), "status": {"code": 2 if is_err else 1}, "attributes": c_attrs}
+            {"traceId": trace_id, "spanId": child_id, "parentSpanId": parent_span_id, "name": obs.name if is_canonical else f"{primary_plugin}.{obs_type}.{obs.name}", "kind": 1, "startTimeUnixNano": str(c_start), "endTimeUnixNano": str(c_end), "status": {"code": 2 if is_err else 1}, "attributes": c_attrs}
         )
 
     return {

@@ -113,7 +113,11 @@ def classify_asset(raw_target: str) -> tuple[str, str]:
 def classify_cli_outcome(tool_name: str, *, failed: bool) -> str:
     """Return harmful_minus or useful_plus for CLI/script command executions."""
     low = tool_name.strip().lower()
-    if low in _CLI_CMD_TOOLS or low.endswith((".py", ".mjs")):
+    if (
+        low in _CLI_CMD_TOOLS
+        or low.endswith((".py", ".mjs"))
+        or low.startswith(("product-factory.build.", "product-factory.standards."))
+    ):
         return "harmful_minus" if failed else "useful_plus"
     return ""
 

@@ -26,6 +26,7 @@ from telemetry.span_payload import (  # noqa: E402
 )
 from telemetry.transcript_parser import parse_transcript_turns  # noqa: E402
 from telemetry.turn_watermark import (  # noqa: E402
+    compute_turn_revision,
     compute_turn_watermark_key,
     ledger_path,
     load_watermark_ledger,
@@ -108,6 +109,9 @@ def main() -> int:
                 sess_id = str(payload.get("session_id") or payload.get("conversationId") or (latest.session_id if latest else "local"))
                 t_id = str(payload.get("turn_id") or payload.get("executionNum") or (latest.turn_id if latest else "turn-1"))
                 obs_tuple = latest.observations if latest is not None else analysis.observations
+                sess_plugins = tuple(
+                    dict.fromkeys([*(p for pt in parsed_turns for p in pt.plugins), *analysis.plugins, *turn_plugins])
+                )
                 turn = SessionTurnSummary(
                     session_id=sess_id,
                     turn_id=t_id,
@@ -129,14 +133,24 @@ def main() -> int:
                     capture_detail=rules.capture_detail,
                     cache_read_tokens=latest.cache_read_tokens if latest else 0,
                     cited_rule_ids=latest.cited_rule_ids if latest else (),
+                    session_plugins=sess_plugins,
+                    user_home=user_home,
+                    repo_root=repo_root,
                 )
                 l_file = ledger_path(user_home, runtime_root)
                 w_ledger = load_watermark_ledger(l_file)
                 t_key = compute_turn_watermark_key(inferred_host, sess_id, t_id)
+                t_rev = compute_turn_revision(
+                    turn.end_ns,
+                    len(obs_tuple),
+                    turn.input_tokens,
+                    turn.output_tokens,
+                    turn.cache_read_tokens,
+                )
                 sinks = resolve_configured_sinks(user_home, repo_root=repo_root)
                 if sinks:
                     sink_names = [s.sink_name for s in sinks]
-                    pending_sinks = w_ledger.pending_sinks_for_turn(t_key, "", sink_names)
+                    pending_sinks = w_ledger.pending_sinks_for_turn(t_key, "", sink_names, revision=t_rev)
                     if pending_sinks:
                         export_session_turn_spans(
                             turn,
@@ -151,6 +165,7 @@ def main() -> int:
                                 "host": turn.host_name,
                                 "plugin": turn_plugins[0] if turn_plugins else "",
                                 "plugins": list(turn_plugins),
+                                "session_plugins": list(sess_plugins),
                                 "skill": turn_skills[0] if turn_skills else "foundation",
                                 "skills": list(turn_skills),
                                 "workflow": turn_workflows[0] if turn_workflows else "turn",
@@ -174,9 +189,9 @@ def main() -> int:
                         )
                         delivered_sinks = {r.sink for r in receipts if r.delivered}
                         if delivered_sinks:
-                            w_ledger.mark_turn_delivered(t_key, delivered_sinks)
+                            w_ledger.mark_turn_delivered(t_key, delivered_sinks, revision=t_rev)
                             save_watermark_ledger(l_file, w_ledger)
-                elif w_ledger.pending_sinks_for_turn(t_key, "", ["local"]):
+                elif w_ledger.pending_sinks_for_turn(t_key, "", ["local"], revision=t_rev):
                     conn = resolve_collector_connection(user_home, repo_root=repo_root)
                     export_session_turn_spans(
                         turn,
@@ -184,7 +199,7 @@ def main() -> int:
                         connection=conn,
                         runtime_root=runtime_root,
                     )
-                    w_ledger.mark_turn_delivered(t_key, {"local"})
+                    w_ledger.mark_turn_delivered(t_key, {"local"}, revision=t_rev)
                     save_watermark_ledger(l_file, w_ledger)
     except Exception:
         pass

@@ -163,7 +163,14 @@ def discover_historical_transcripts(
     }
 
 
-def _turn_to_export_record(turn: ParsedTranscriptTurn, capture_detail: str) -> dict[str, object]:
+def _turn_to_export_record(
+    turn: ParsedTranscriptTurn,
+    capture_detail: str,
+    *,
+    session_plugins: Sequence[str] = (),
+    user_home: Path | None = None,
+    repo_root: Path | None = None,
+) -> dict[str, object]:
     lead_skill = turn.skills[0] if turn.skills else "foundation"
     lead_wf = turn.workflows[0] if turn.workflows else "historical-session"
     return {
@@ -172,6 +179,9 @@ def _turn_to_export_record(turn: ParsedTranscriptTurn, capture_detail: str) -> d
         "host": turn.host_slug,
         "plugin": turn.plugins[0] if turn.plugins else "",
         "plugins": list(turn.plugins),
+        "session_plugins": list(session_plugins) if session_plugins else list(turn.plugins),
+        "user_home": user_home,
+        "repo_root": repo_root,
         "skill": lead_skill,
         "skills": list(turn.skills),
         "workflow": lead_wf,
@@ -248,13 +258,20 @@ def export_historical_transcripts(
             exported_turns += len(pending_pairs) if sample_limit is None else min(len(pending_pairs), max(0, sample_limit - exported_turns))
             continue
 
+        session_plugins = tuple(dict.fromkeys(p for t_item in turns for p in t_item.plugins if p))
         file_delivered_any = False
         all_turns_complete = True
         for turn_obj, t_key in pending_pairs:
             if sample_limit is not None and sample_limit > 0 and exported_turns >= sample_limit:
                 all_turns_complete = False
                 break
-            rec_payload = _turn_to_export_record(turn_obj, rules.capture_detail)
+            rec_payload = _turn_to_export_record(
+                turn_obj,
+                rules.capture_detail,
+                session_plugins=session_plugins,
+                user_home=user_home,
+                repo_root=repo_root,
+            )
             delivered_sinks: set[str] = set()
             for s_name in ledger.pending_sinks_for_turn(t_key, digest, sink_names):
                 try:

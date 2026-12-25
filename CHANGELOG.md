@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.9.4 - Runtime span version and release baggage, exclusive cache usage, per-call generations, tool outputs, and revisioned watermarks
+
+- Add `src/telemetry/version_metadata.py` to discover runtime plugin manifest versions and git HEAD SHAs across host installs, repo checkouts, and `apm.lock.yaml`, propagating `langfuse.version` (`<plugin>@<semver>`), sorted `langfuse.release`, `langfuse.trace.name`, and top-level `langfuse.trace.metadata.{telemetry_version,<plugin>_version,git_sha,host}` onto every exported OTLP span.
+- Add `src/telemetry/model_usage.py` to normalize exclusive uncached and `cache_read_tokens` usage across Antigravity, Claude Code, and OpenAI/Codex into `langfuse.observation.usage_details`, canonicalize `gemini-4-*` and `gemini-helium-*` thinking-level suffixes into `langfuse.observation.model.parameters` so Langfuse built-in pricing matches automatically, and remove duplicate usage attributes from root `AGENT` spans.
+- Add `src/telemetry/tool_observation_builder.py` and update `src/telemetry/transcript_parser.py` to emit per-call `GENERATION` spans (uncapped past 40 observations), pair Antigravity `source="MODEL"` `GENERIC` tool outputs in FIFO order with `Created At`/`Completed At` durations and non-zero exit `ERROR` status, unwrap pre-serialized JSON tool arguments (fixing `C:\\\\Users` double escaping), and guard clean zero-tool prose turns against false `ERROR` flags.
+- Extend `src/telemetry/turn_watermark.py`, `src/telemetry/sinks.py`, and `hooks/otel-turn-exporter.py` with `turn_revisions` content-growth digests (preserving historical `turn-v2` watermarks), `"x-langfuse-ingestion-version": "4"`, and deterministic PostHog `uuid5` event IDs so mid-turn async wakeups upsert cleanly.
+
 ## 0.9.3 - Child-span telemetry tags, MCP error capture, plan admonition metrics, coding-job spans, and per-turn hook deduplication
 
 - Propagate `langfuse.environment` and `langfuse.trace.tags` onto child OTLP spans in `src/telemetry/span_payload.py`, detect MCP and runtime step errors in `src/telemetry/transcript_parser.py`, and extract `codegraph.provider` and `codegraph.match_count` metadata.

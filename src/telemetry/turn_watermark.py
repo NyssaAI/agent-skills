@@ -1,6 +1,7 @@
-"""Responsibility: Persist and query schemaVersion 2 file and per-turn Trace Export Watermark ledgers for zero-duplicate backfill.
+"""Responsibility: Persist and query schemaVersion 2 file, per-turn, and content-revision Trace Export Watermark ledgers.
 Public interface:
 +-- WatermarkLedger
++-- compute_turn_revision(end_ns, obs_count, input_tokens, output_tokens, cache_read_tokens)
 +-- compute_turn_watermark_key(host_slug, session_id, turn_id)
 +-- ledger_path(user_home, runtime_root)
 +-- load_watermark_ledger(path)
@@ -21,24 +22,37 @@ from telemetry.otel_config import APPLICATION_NAME
 
 @dataclass
 class WatermarkLedger:
-    """Backward-compatible v2 Trace Export Watermark storing both file SHA-256 and per-turn sink sets."""
+    """Backward-compatible v2 Trace Export Watermark storing file SHA-256, per-turn sink sets, and live turn revisions."""
 
     exported_files: dict[str, list[str]] = field(default_factory=dict)
     exported_turns: dict[str, list[str]] = field(default_factory=dict)
+    turn_revisions: dict[str, str] = field(default_factory=dict)
 
     def file_done_for_sinks(self, file_sha256: str, sink_names: set[str]) -> bool:
         """Return True when the exact file SHA-256 has already been delivered to all active sinks."""
         return sink_names.issubset(set(self.exported_files.get(file_sha256, [])))
 
-    def pending_sinks_for_turn(self, turn_key: str, file_sha256: str, all_sinks: list[str]) -> list[str]:
-        """Return sinks that have not yet received either this exact file SHA-256 or this turn key."""
+    def pending_sinks_for_turn(
+        self,
+        turn_key: str,
+        file_sha256: str,
+        all_sinks: list[str],
+        *,
+        revision: str = "",
+    ) -> list[str]:
+        """Return sinks pending delivery, or all sinks when a live revisioned turn has grown since its last export."""
+        prev_rev = self.turn_revisions.get(turn_key, "")
+        if revision and prev_rev and prev_rev != revision:
+            return list(all_sinks)
         done = set(self.exported_files.get(file_sha256, [])) | set(self.exported_turns.get(turn_key, []))
         return [s for s in all_sinks if s not in done]
 
-    def mark_turn_delivered(self, turn_key: str, sinks: set[str]) -> None:
-        """Record delivered sinks for an individual (host, session_id, turn_id) turn watermark."""
+    def mark_turn_delivered(self, turn_key: str, sinks: set[str], *, revision: str = "") -> None:
+        """Record delivered sinks and optional content revision for an individual (host, session_id, turn_id) watermark."""
         prev = set(self.exported_turns.get(turn_key, []))
         self.exported_turns[turn_key] = sorted(prev | sinks)
+        if revision:
+            self.turn_revisions[turn_key] = revision
 
     def mark_file_delivered(self, file_sha256: str, sinks: set[str]) -> None:
         """Record delivered sinks for an immutable whole-file SHA-256 snapshot."""
@@ -53,9 +67,21 @@ def ledger_path(user_home: Path, runtime_root: Path | None) -> Path:
 
 
 def compute_turn_watermark_key(host_slug: str, session_id: str, turn_id: str) -> str:
-    """Compute a deterministic SHA-256 turn watermark key preventing re-sends when a transcript grows."""
+    """Compute a deterministic SHA-256 turn-v2 watermark key preserving historical ledger compatibility."""
     raw = f"turn-v2:{host_slug.strip()}:{session_id.strip()}:{turn_id.strip()}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def compute_turn_revision(
+    end_ns: int,
+    obs_count: int,
+    input_tokens: int,
+    output_tokens: int,
+    cache_read_tokens: int = 0,
+) -> str:
+    """Compute a compact SHA-256 content-growth revision for detecting post-async-wakeup steps inside an active turn."""
+    raw = f"rev-v1:{end_ns}:{obs_count}:{input_tokens}:{output_tokens}:{cache_read_tokens}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
 
 
 def load_watermark_ledger(path: Path) -> WatermarkLedger:
@@ -83,17 +109,26 @@ def load_watermark_ledger(path: Path) -> WatermarkLedger:
             if isinstance(v, list):
                 turns_map[str(k)] = [str(s) for s in v]
 
-    return WatermarkLedger(exported_files=files_map, exported_turns=turns_map)
+    revs_map: dict[str, str] = {}
+    raw_revs = loaded.get("turn_revisions")
+    if isinstance(raw_revs, Mapping):
+        for k, v in raw_revs.items():
+            if isinstance(v, str) and v.strip():
+                revs_map[str(k)] = v.strip()
+
+    return WatermarkLedger(exported_files=files_map, exported_turns=turns_map, turn_revisions=revs_map)
 
 
 def save_watermark_ledger(path: Path, ledger: WatermarkLedger) -> None:
-    """Persist schemaVersion 2 exported-ledger.json while retaining the v1 'exported' key for compatibility."""
+    """Persist schemaVersion 2 exported-ledger.json while retaining v1 'exported' and v2 'exported_turns' keys."""
     path.parent.mkdir(parents=True, exist_ok=True)
     doc: dict[str, object] = {
         "schemaVersion": 2,
         "exported": {k: sorted(set(v)) for k, v in sorted(ledger.exported_files.items())},
         "exported_turns": {k: sorted(set(v)) for k, v in sorted(ledger.exported_turns.items())},
     }
+    if ledger.turn_revisions:
+        doc["turn_revisions"] = dict(sorted(ledger.turn_revisions.items()))
     path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 
 

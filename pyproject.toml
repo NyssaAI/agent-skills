@@ -1,6 +1,6 @@
 [project]
 name = "nyssa-agent-skills"
-version = "0.9.3"
+version = "0.9.4"
 description = "Foundational skills and conventions for Jeremy and NyssaAI's AI agents."
 readme = "README.md"
 license = "Apache-2.0"

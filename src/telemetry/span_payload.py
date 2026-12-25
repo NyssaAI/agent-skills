@@ -17,9 +17,13 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import hashlib
+import json
 from pathlib import Path
 import re
 import time
+
+from telemetry.model_usage import build_exclusive_usage_json, canonicalize_langfuse_model
+from telemetry.version_metadata import TELEMETRY_EMITTER_VERSION, TraceBaggageContext, build_trace_baggage, resolve_span_owner_plugin
 
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._\-+/=]{8,}"),
@@ -56,6 +60,8 @@ class SkillObservation:
     model_name: str = ""
     input_tokens: int = 0
     output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
     start_ns: int = 0
     end_ns: int = 0
     nav_category: str = ""
@@ -103,19 +109,19 @@ class SessionTurnSummary:
     capture_detail: str = "debug"
     cache_read_tokens: int = 0
     cited_rule_ids: tuple[str, ...] = ()
+    session_plugins: tuple[str, ...] = ()
+    user_home: Path | None = None
+    repo_root: Path | None = None
 
 
 def infer_observation_type(obs: SkillObservation) -> str:
     """Map an observation to its specific Langfuse v4 observation type (generation, agent, tool, span)."""
-    explicit = obs.obs_type.strip().lower()
-    if explicit in {"generation", "agent", "tool", "retriever", "evaluator", "guardrail", "event", "span"}:
+    if (explicit := obs.obs_type.strip().lower()) in {"generation", "agent", "tool", "retriever", "evaluator", "guardrail", "event", "span"}:
         return explicit
     k = obs.kind.strip().lower()
     if k in {"sub-agent", "subagent", "agent"}:
         return "agent"
-    if k in {"generation", "llm", "model"}:
-        return "generation"
-    return "tool" if k in {"validator", "tool", "command", "script", "mcp"} else "span"
+    return "generation" if k in {"generation", "llm", "model"} else ("tool" if k in {"validator", "tool", "command", "script", "mcp"} else "span")
 
 
 def infer_plugin_for_skill(skill_name: str, skill_to_plugin: Mapping[str, str] | None = None) -> str:
@@ -184,16 +190,7 @@ def analyze_transcript_lines(lines: Sequence[str], *, skill_to_plugin: Mapping[s
                 _add_plugin("product-factory")
             elif sc_name in {"waza_runner.py", "harness_sync.py", "migrate.py"}:
                 _add_plugin("plugin-builder")
-            observations.append(
-                SkillObservation(
-                    name=sc_name,
-                    kind="validator",
-                    status="error" if line_err else "invoked",
-                    detail=redact_sensitive_text(stripped[:200]),
-                    obs_type="tool",
-                    output_text=redact_sensitive_text(stripped[:320]) if line_err else "",
-                )
-            )
+            observations.append(SkillObservation(name=sc_name, kind="validator", status="error" if line_err else "invoked", detail=redact_sensitive_text(stripped[:200]), obs_type="tool", output_text=redact_sensitive_text(stripped[:320]) if line_err else ""))
     return TurnTranscriptAnalysis(tuple(plugins), tuple(skills), tuple(workflows), tuple(observations), has_error)
 
 
@@ -216,18 +213,24 @@ def parse_turn_transcript(transcript_path: Path) -> tuple[tuple[str, ...], tuple
 
 def _str_attr(key: str, val: str) -> dict[str, object]:
     return {"key": key, "value": {"stringValue": redact_sensitive_text(val)}}
-
-
 def _int_attr(key: str, val: int) -> dict[str, object]:
     return {"key": key, "value": {"intValue": str(val)}}
-
-
 def _bool_attr(key: str, val: bool) -> dict[str, object]:
     return {"key": key, "value": {"boolValue": val}}
-
-
 def _array_str_attr(key: str, values: list[str]) -> dict[str, object]:
     return {"key": key, "value": {"arrayValue": {"values": [{"stringValue": redact_sensitive_text(v)} for v in values]}}}
+
+
+def _baggage_span_attrs(baggage: TraceBaggageContext, owner_plugin: str, session_id: str, tags: list[str]) -> list[dict[str, object]]:
+    owner_ver = f"{owner_plugin}@{baggage.versions.get(owner_plugin, 'unknown')}"
+    attrs: list[dict[str, object]] = [
+        _str_attr("session.id", session_id), _str_attr("langfuse.session.id", session_id),
+        _str_attr("langfuse.trace.name", baggage.trace_name), _str_attr("langfuse.environment", "coding-harness"),
+        _str_attr("langfuse.version", owner_ver), _str_attr("langfuse.release", baggage.release),
+        _array_str_attr("langfuse.trace.tags", tags),
+    ]
+    attrs.extend(_str_attr(f"langfuse.trace.metadata.{mk}", mv) for mk, mv in baggage.metadata_entries)
+    return attrs
 
 
 def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
@@ -239,14 +242,19 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
 
     resolved_plugins = list(turn.active_plugins)
     for sk in turn.active_skills:
-        inferred = infer_plugin_for_skill(sk)
-        if inferred and inferred not in resolved_plugins:
-            resolved_plugins.append(inferred)
+        if (inf := infer_plugin_for_skill(sk)) and inf not in resolved_plugins:
+            resolved_plugins.append(inf)
     primary_plugin = resolved_plugins[0] if resolved_plugins else "agent-skills"
     lead_target = turn.active_skills[0] if turn.active_skills else (turn.repo_name or primary_plugin)
     trace_name = turn.trace_name.strip() or f"{turn.host_name}:{lead_target}:{turn.turn_id}"
     status_label = "error" if turn.has_error else "ok"
     debug_io = turn.capture_detail != "metadata-only"
+    all_active = list(dict.fromkeys([*turn.session_plugins, *resolved_plugins]))
+    baggage = build_trace_baggage(
+        trace_name=trace_name, host_name=turn.host_name, primary_plugin=primary_plugin,
+        active_plugins=all_active, foundation_loaded=turn.foundation_loaded,
+        user_home=turn.user_home, repo_root=turn.repo_root,
+    )
 
     tags = [*(f"plugin:{p}" for p in resolved_plugins), *(f"skill:{s}" for s in turn.active_skills)]
     if turn.repo_name:
@@ -254,31 +262,20 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
     tags.extend([f"host:{turn.host_name}", f"status:{status_label}"])
 
     parent_attrs: list[dict[str, object]] = [
-        _str_attr("session.id", turn.session_id),
-        _str_attr("langfuse.session.id", turn.session_id),
-        _str_attr("langfuse.trace.name", trace_name),
+        *_baggage_span_attrs(baggage, primary_plugin, turn.session_id, tags),
         _str_attr("langfuse.observation.type", "agent" if turn.observations else "span"),
-        _str_attr("langfuse.environment", "coding-harness"),
-        _array_str_attr("langfuse.trace.tags", tags),
-        _str_attr("agent_skills.turn_id", turn.turn_id),
-        _str_attr("agent_skills.host", turn.host_name),
+        _str_attr("agent_skills.turn_id", turn.turn_id), _str_attr("agent_skills.host", turn.host_name),
         _bool_attr("agent_skills.foundation_loaded", turn.foundation_loaded),
         _str_attr("agent_skills.active_plugins", ",".join(resolved_plugins)),
         _str_attr("agent_skills.active_skills", ",".join(turn.active_skills)),
         _str_attr("agent_skills.active_workflows", ",".join(turn.active_workflows)),
-        _str_attr("agent_skills.status", status_label),
-        _str_attr("agent_skills.capture_detail", turn.capture_detail),
+        _str_attr("agent_skills.status", status_label), _str_attr("agent_skills.capture_detail", turn.capture_detail),
     ]
     if turn.repo_name:
         parent_attrs.append(_str_attr("repo.name", turn.repo_name))
     if turn.model_name:
-        parent_attrs.append(_str_attr("gen_ai.request.model", turn.model_name))
-    if turn.input_tokens > 0:
-        parent_attrs.append(_int_attr("gen_ai.usage.input_tokens", turn.input_tokens))
-    if turn.output_tokens > 0:
-        parent_attrs.append(_int_attr("gen_ai.usage.output_tokens", turn.output_tokens))
-    if turn.cache_read_tokens > 0:
-        parent_attrs.append(_int_attr("gen_ai.usage.cache_read_input_tokens", turn.cache_read_tokens))
+        canon_root_model, _ = canonicalize_langfuse_model(turn.model_name)
+        parent_attrs.append(_str_attr("gen_ai.request.model", canon_root_model))
     if turn.cited_rule_ids:
         parent_attrs.append(_array_str_attr("cited_rule_ids", list(turn.cited_rule_ids)))
     if debug_io and turn.input_text:
@@ -289,23 +286,27 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
     spans: list[dict[str, object]] = [
         {"traceId": trace_id, "spanId": parent_span_id, "name": trace_name, "kind": 1, "startTimeUnixNano": str(start_ns), "endTimeUnixNano": str(end_ns), "status": {"code": 2 if turn.has_error else 1}, "attributes": parent_attrs}
     ]
-    for idx, obs in enumerate(turn.observations[:40]):
+    non_gen_seen, selected_obs = 0, []
+    for candidate in turn.observations:
+        is_gen_or_agent = infer_observation_type(candidate) in {"generation", "agent"}
+        if is_gen_or_agent or non_gen_seen < 200:
+            selected_obs.append(candidate)
+            non_gen_seen += 0 if is_gen_or_agent else 1
+    for idx, obs in enumerate(selected_obs):
         child_id = hashlib.sha256(f"obs:{turn.session_id}:{turn.turn_id}:{idx}:{obs.name}".encode("utf-8")).hexdigest()[:16]
         obs_type = infer_observation_type(obs)
         c_end = obs.end_ns if obs.end_ns > 0 else end_ns
         c_start = obs.start_ns if (0 < obs.start_ns <= c_end) else max(start_ns, c_end - 500_000)
         is_err = obs.status.lower() in {"error", "failed"}
+        owner_plugin = resolve_span_owner_plugin(obs.name, obs.input_text, obs.detail, obs.asset_path, primary_plugin, baggage.versions.keys())
         c_attrs = [
-            _str_attr("session.id", turn.session_id),
-            _str_attr("langfuse.session.id", turn.session_id),
+            *_baggage_span_attrs(baggage, owner_plugin, turn.session_id, tags),
             _str_attr("langfuse.observation.type", obs_type),
-            _str_attr("langfuse.environment", "coding-harness"),
-            _array_str_attr("langfuse.trace.tags", tags),
-            _str_attr("observation.kind", obs.kind),
-            _str_attr("observation.status", obs.status),
+            _str_attr("observation.kind", obs.kind), _str_attr("observation.status", obs.status),
         ]
-        if obs.codegraph_provider:
-            c_attrs.append(_str_attr("codegraph.provider", obs.codegraph_provider))
+        for str_k, str_v in (("codegraph.provider", obs.codegraph_provider), ("nav.category", obs.nav_category), ("factory.asset_kind", obs.asset_kind), ("factory.asset_path", obs.asset_path), ("cli.outcome", obs.cli_outcome)):
+            if str_v:
+                c_attrs.append(_str_attr(str_k, str_v))
         if obs.match_count >= 0:
             c_attrs.append(_int_attr("codegraph.match_count", obs.match_count))
         for attr_key, attr_val in obs.extra_attrs:
@@ -318,19 +319,13 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
             elif isinstance(attr_val, str) and attr_val:
                 c_attrs.append(_str_attr(attr_key, attr_val))
         if obs.model_name:
-            c_attrs.append(_str_attr("gen_ai.request.model", obs.model_name))
-        if obs.input_tokens > 0:
-            c_attrs.append(_int_attr("gen_ai.usage.input_tokens", obs.input_tokens))
-        if obs.output_tokens > 0:
-            c_attrs.append(_int_attr("gen_ai.usage.output_tokens", obs.output_tokens))
-        if obs.nav_category:
-            c_attrs.append(_str_attr("nav.category", obs.nav_category))
-        if obs.asset_kind:
-            c_attrs.append(_str_attr("factory.asset_kind", obs.asset_kind))
-        if obs.asset_path:
-            c_attrs.append(_str_attr("factory.asset_path", obs.asset_path))
-        if obs.cli_outcome:
-            c_attrs.append(_str_attr("cli.outcome", obs.cli_outcome))
+            canon_model, model_params = canonicalize_langfuse_model(obs.model_name)
+            c_attrs.append(_str_attr("gen_ai.request.model", canon_model))
+            if model_params:
+                c_attrs.append(_str_attr("langfuse.observation.model.parameters", json.dumps(model_params, separators=(",", ":"))))
+        usage_json = build_exclusive_usage_json(obs.input_tokens, obs.output_tokens, obs.cache_read_tokens, obs.cache_write_tokens)
+        if usage_json:
+            c_attrs.append(_str_attr("langfuse.observation.usage_details", usage_json))
         if debug_io:
             if obs.input_text or obs.detail:
                 c_attrs.append(_str_attr("langfuse.observation.input", obs.input_text or obs.detail))
@@ -338,13 +333,13 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
                 c_attrs.append(_str_attr("langfuse.observation.output", obs.output_text or obs.detail))
             if obs.detail:
                 c_attrs.append(_str_attr("observation.detail", obs.detail))
-        is_canonical = obs_type == "agent" or obs.name.startswith(("product-factory.", "agent-skills.", f"{primary_plugin}."))
+        is_canonical = obs_type == "agent" or obs.name.startswith(("product-factory.", "agent-skills.", f"{owner_plugin}.", f"{primary_plugin}."))
         spans.append(
-            {"traceId": trace_id, "spanId": child_id, "parentSpanId": parent_span_id, "name": obs.name if is_canonical else f"{primary_plugin}.{obs_type}.{obs.name}", "kind": 1, "startTimeUnixNano": str(c_start), "endTimeUnixNano": str(c_end), "status": {"code": 2 if is_err else 1}, "attributes": c_attrs}
+            {"traceId": trace_id, "spanId": child_id, "parentSpanId": parent_span_id, "name": obs.name if is_canonical else f"{owner_plugin}.{obs_type}.{obs.name}", "kind": 1, "startTimeUnixNano": str(c_start), "endTimeUnixNano": str(c_end), "status": {"code": 2 if is_err else 1}, "attributes": c_attrs}
         )
 
     return {
         "resourceSpans": [
-            {"resource": {"attributes": [_str_attr("service.name", f"nyssa-ai.{primary_plugin}"), _str_attr("host.type", turn.host_name)]}, "scopeSpans": [{"scope": {"name": "nyssa-ai.agent-skills.telemetry", "version": "1.1.0"}, "spans": spans}]}
+            {"resource": {"attributes": [_str_attr("service.name", f"nyssa-ai.{primary_plugin}"), _str_attr("host.type", turn.host_name)]}, "scopeSpans": [{"scope": {"name": "nyssa-ai.agent-skills.telemetry", "version": TELEMETRY_EMITTER_VERSION}, "spans": spans}]}
         ]
     }

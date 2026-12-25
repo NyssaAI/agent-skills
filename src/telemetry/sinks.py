@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import urllib.error
 import urllib.request
+import uuid
 
 from telemetry.otel_config import APPLICATION_NAME, resolve_otel_secret
 from telemetry.span_payload import (
@@ -126,6 +127,9 @@ def _record_to_turn_summary(record: Mapping[str, object]) -> SessionTurnSummary:
         capture_detail=str(record.get("capture_detail") or "debug"),
         cache_read_tokens=int(str(record.get("cache_read_tokens") or 0)),
         cited_rule_ids=_tuple_from_record(record, "cited_rule_ids", "cited_rule_id"),
+        session_plugins=_tuple_from_record(record, "session_plugins", "plugin"),
+        user_home=record["user_home"] if isinstance(record.get("user_home"), Path) else None,
+        repo_root=record["repo_root"] if isinstance(record.get("repo_root"), Path) else None,
     )
 
 
@@ -140,6 +144,7 @@ class TelemetrySinkLangfuse:
         self._headers: dict[str, str] = {
             "Content-Type": "application/json",
             "Authorization": f"Basic {token}",
+            "x-langfuse-ingestion-version": "4",
         }
 
     def export_record(self, record: Mapping[str, object], transport: HttpTransport) -> SinkDeliveryReceipt:
@@ -203,11 +208,13 @@ class TelemetrySinkPosthog:
         batch_events: list[dict[str, object]] = [
             {
                 "event": "$feature_interaction",
+                "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"nyssa:{host}:{session_id}:{turn_id}:$feature_interaction")),
                 "properties": {**common_props, "step_kind": "skill_routed"},
                 "timestamp": ts,
             },
             {
                 "event": "$ai_span",
+                "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"nyssa:{host}:{session_id}:{turn_id}:$ai_span")),
                 "properties": {
                     **common_props,
                     "$ai_trace_id": hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:32],
@@ -321,10 +328,11 @@ def fan_out_telemetry(
     """Fan out a telemetry record across all configured stores with strict per-sink error isolation."""
     active_transport = transport if transport is not None else _default_transport
     sinks = resolve_configured_sinks(user_home, repo_root=repo_root, env=env)
+    enriched: dict[str, object] = {"user_home": user_home, "repo_root": repo_root, **record}
     receipts: list[SinkDeliveryReceipt] = []
     for sink in sinks:
         try:
-            receipts.append(sink.export_record(record, active_transport))
+            receipts.append(sink.export_record(enriched, active_transport))
         except Exception as exc:  # noqa: BLE001
             receipts.append(
                 SinkDeliveryReceipt(

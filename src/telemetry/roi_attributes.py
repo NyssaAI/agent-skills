@@ -1,16 +1,18 @@
 """Responsibility: Classify navigation tools, factory assets, CLI outcomes, and cited rule IDs for cross-plugin ROI spans.
 Public interface:
 +-- classify_asset(raw_target)
-+-- classify_cli_outcome(failed)
++-- classify_cli_outcome(tool_name)
 +-- classify_navigation(tool_name)
 +-- classify_observation_type(tool_name)
 +-- extract_cited_rule_ids(text)
++-- is_tool_result_transcript_line(raw_line)
 `-- resolve_effective_tool(tool_name, args_val)
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
+import json
 import re
 
 _RAW_SCAN_TOOLS = frozenset(
@@ -48,6 +50,48 @@ _RETRIEVER_TOOLS = frozenset(
 )
 _RULE_ID_RE = re.compile(r"\b(?:R[1-9]\d*|(?:REPO|ARCH|SOLID|CS|GO|PY|TS|CI|SAFE)-[A-Z0-9-]+)\b")
 _CLI_CMD_TOOLS = frozenset({"bash", "exec_command", "run_command", "shell"})
+_KNOWN_SCRIPT_SUFFIXES: tuple[str, ...] = (
+    "_cli.py",
+    "_cli.mjs",
+    "apm.py",
+    "otel_traces.py",
+    "lint_style.py",
+    "validate_vault.py",
+    "file_ops.py",
+    "triage_files.py",
+    "validate_docs.py",
+    "validate_docs.mjs",
+    "codegraph_mcp.py",
+    "codegraph-mcp.mjs",
+    "waza_runner.py",
+    "harness_sync.py",
+    "migrate.py",
+)
+_QUOTED_SCRIPT_RE = re.compile(r"""["']([^"'\r\n;&|]+?\.(?:py|mjs))["']""")
+_TOKEN_SCRIPT_RE = re.compile(r"""((?:~/|/|[A-Za-z]:/)?[\w./~@+-]+?\.(?:py|mjs))\b""")
+
+
+def is_tool_result_transcript_line(raw_line: str) -> bool:
+    """Return True when a JSONL transcript line is a tool/retriever output record rather than a tool call or prompt."""
+    if not raw_line.startswith("{"):
+        return False
+    try:
+        doc: object = json.loads(raw_line)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(doc, Mapping):
+        return False
+    rec_type = str(doc.get("type") or "").strip().upper()
+    if rec_type in {"GENERIC", "TOOL_RESULT", "FUNCTION_CALL_OUTPUT"}:
+        return True
+    if str(doc.get("role") or "").strip().lower() == "tool":
+        return True
+    msg = doc.get("message")
+    if isinstance(msg, Mapping):
+        mc = msg.get("content")
+        if isinstance(mc, list) and mc and all(isinstance(b, Mapping) and b.get("type") == "tool_result" for b in mc):
+            return True
+    return False
 
 
 def resolve_effective_tool(tool_name: str, args_val: object) -> tuple[str, str]:
@@ -88,9 +132,27 @@ def classify_observation_type(tool_name: str) -> str:
     return "tool"
 
 
+def _is_known_plugin_script(candidate: str) -> bool:
+    low = candidate.lower()
+    return ("/skills/" in f"/{low}" and "/scripts/" in low) or low.endswith(_KNOWN_SCRIPT_SUFFIXES)
+
+
+def _extract_script_from_shell_command(norm: str) -> str:
+    if not any(ch in norm for ch in (" ", "\t", "\n", '"', "'", ";", "&", "|")):
+        return norm
+    candidates: list[str] = [str(m) for m in (*_QUOTED_SCRIPT_RE.findall(norm), *_TOKEN_SCRIPT_RE.findall(norm))]
+    for cand in candidates:
+        if _is_known_plugin_script(cand):
+            return cand
+    for cand in candidates:
+        if cand.startswith(("~/", "/")) or (len(cand) > 2 and cand[1:3] == ":/"):
+            return cand
+    return norm
+
+
 def classify_asset(raw_target: str) -> tuple[str, str]:
     """Classify an accessed path or CLI command into skill, reference, script, subagent, or workspace."""
-    norm = raw_target.strip().replace("\\", "/")
+    norm = _extract_script_from_shell_command(raw_target.strip().replace("\\", "/"))
     if not norm:
         return "", ""
     low = norm.lower()
@@ -101,9 +163,7 @@ def classify_asset(raw_target: str) -> tuple[str, str]:
         return "skill", short_path
     if "/skills/" in low and "/references/" in low:
         return "reference", short_path
-    if ("/skills/" in low and "/scripts/" in low) or any(
-        tok in low for tok in ("_cli.py", "_cli.mjs", "apm.py", "otel_traces.py", "lint_style.py", "validate_vault.py", "file_ops.py", "validate_docs.mjs")
-    ):
+    if _is_known_plugin_script(low) or any(tok in low for tok in _KNOWN_SCRIPT_SUFFIXES):
         return "script", short_path
     if "/" in norm or "." in norm:
         return "workspace", short_path

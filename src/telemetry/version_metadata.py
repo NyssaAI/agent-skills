@@ -2,7 +2,7 @@
 Public interface:
 +-- TELEMETRY_EMITTER_VERSION
 +-- TraceBaggageContext
-+-- build_trace_baggage(host_name, primary_plugin, active_plugins, user_home, repo_root)
++-- build_trace_baggage()
 +-- discover_plugin_versions_and_shas(user_home, repo_root, self_plugin_root)
 +-- normalize_host_slug(host_name)
 `-- resolve_span_owner_plugin(obs_name, obs_input, obs_detail, obs_asset_path, primary_plugin, known_plugins)
@@ -35,6 +35,7 @@ _HOST_PLUGIN_DIRS: tuple[str, ...] = (
     ".hermes/plugins",
 )
 _PF_SCRIPTS: frozenset[str] = frozenset({
+    "product-factory_codegraph",
     "codegraph_explore",
     "codegraph_mcp.py",
     "codegraph-mcp.mjs",
@@ -259,7 +260,16 @@ def resolve_span_owner_plugin(
         return "agent-skills"
     if obs_name in _PB_SCRIPTS:
         return "plugin-builder"
+    asset_leaf = Path(obs_asset_path).name if obs_asset_path else ""
+    if asset_leaf in _PF_SCRIPTS or asset_leaf.endswith(("_cli.py", "_cli.mjs")):
+        return "product-factory"
+    if asset_leaf in _AS_SCRIPTS:
+        return "agent-skills"
+    if asset_leaf in _PB_SCRIPTS:
+        return "plugin-builder"
     combined = f"{obs_asset_path} {obs_detail} {obs_input}"
+    if "product-factory_codegraph" in combined or "codegraph_explore" in combined:
+        return "product-factory"
     pm = _PLUGIN_PATH_HINT_RE.search(combined)
     if pm:
         return pm.group(1)

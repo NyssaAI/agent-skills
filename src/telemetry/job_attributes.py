@@ -2,7 +2,8 @@
 Public interface:
 +-- detect_coding_job(tool_name, command_text)
 +-- extract_coding_job_attributes(span_name, command_text, output_text)
-`-- is_coding_job_span_name(span_name)
++-- is_coding_job_span_name(span_name)
+`-- is_expected_coding_job_non_zero_exit(span_name, command_text, output_text)
 """
 
 from __future__ import annotations
@@ -33,6 +34,55 @@ _CODING_JOB_SPANS = frozenset(
 def is_coding_job_span_name(span_name: str) -> bool:
     """Return True when span_name is a canonical product-factory coding-job span."""
     return span_name in _CODING_JOB_SPANS
+
+
+def _is_violation_only_audit_report(doc: Mapping[str, object]) -> bool:
+    if doc.get("passed") is not False:
+        return False
+    langs = doc.get("languages")
+    if not isinstance(langs, Mapping) or not langs:
+        return False
+    saw_failed_lang = False
+    for lang_val in langs.values():
+        if not isinstance(lang_val, Mapping):
+            return False
+        if lang_val.get("passed") is True:
+            continue
+        if lang_val.get("passed") is not False:
+            return False
+        saw_failed_lang = True
+        violations = lang_val.get("violations")
+        if isinstance(violations, list) and len(violations) > 0:
+            continue
+        raw_out = str(lang_val.get("output") or "").strip()
+        if not raw_out or raw_out.startswith(("Missing required ", "Missing C# checker")) or "dotnet build exited" in raw_out or "error MSB" in raw_out:
+            return False
+        nested = _extract_last_json_object(raw_out)
+        if nested is None:
+            return False
+        nested_viols = nested.get("violations") if "violations" in nested else nested.get("Violations")
+        if not isinstance(nested_viols, list) or len(nested_viols) == 0:
+            return False
+    return saw_failed_lang
+
+
+def is_expected_coding_job_non_zero_exit(
+    span_name: str,
+    command_text: str,
+    output_text: str,
+) -> bool:
+    """Return True when a non-zero CLI exit is a valid standards violation catch or TDD Phase 4.1 Red test run."""
+    _ = command_text
+    if not output_text or "Traceback (most recent call last):" in output_text:
+        return False
+    doc = _extract_last_json_object(output_text)
+    if doc is None:
+        return False
+    if span_name == "product-factory.standards.audit":
+        return _is_violation_only_audit_report(doc)
+    if span_name == "product-factory.build.implement":
+        return doc.get("passed") is True and str(doc.get("phase") or "").strip() == "4.1"
+    return False
 
 
 def _match_command(command_text: str) -> tuple[str, str, str, str] | None:

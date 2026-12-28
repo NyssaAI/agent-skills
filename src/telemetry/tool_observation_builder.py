@@ -12,7 +12,12 @@ from dataclasses import replace
 import json
 import re
 
-from telemetry.job_attributes import detect_coding_job, extract_coding_job_attributes, is_coding_job_span_name
+from telemetry.job_attributes import (
+    detect_coding_job,
+    extract_coding_job_attributes,
+    is_coding_job_span_name,
+    is_expected_coding_job_non_zero_exit,
+)
 from telemetry.model_usage import extract_tool_window_ns
 from telemetry.plan_attributes import extract_plan_span_attributes, is_plan_subagent_name
 from telemetry.roi_attributes import (
@@ -119,6 +124,8 @@ def build_single_tool_obs(obj: Mapping[str, object], ts_ns: int) -> SkillObserva
         obs_type = classify_observation_type(t_name)
         a_kind, a_path = classify_asset(target_hint or args_str)
         job_span = detect_coding_job(t_name, target_hint or full_args_str)
+        if failed and job_span and is_expected_coding_job_non_zero_exit(job_span, target_hint or full_args_str, full_res_str):
+            failed = False
         t_start, t_end = extract_tool_window_ns(full_res_str, ts_ns, ts_ns)
         return SkillObservation(
             name=job_span or redact_sensitive_text(t_name),
@@ -177,6 +184,8 @@ def pair_generic_tool_result(
                 or bool(parsed.get("isError") or parsed.get("is_error"))
                 or _is_mcp_or_runtime_error(text_val)
             )
+            if failed and is_coding_job_span_name(prev.name) and is_expected_coding_job_non_zero_exit(prev.name, prev.input_text, text_val):
+                failed = False
             cg_provider, cg_matches = _extract_codegraph_metadata(prev.name, text_val)
             paired_attrs = (
                 extract_coding_job_attributes(prev.name, prev.input_text, text_val)

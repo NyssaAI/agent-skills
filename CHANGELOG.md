@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.5 - CodeGraph and script attribution, violation-only gate and Phase 4.1 Red test catches, asset link hygiene, and root turn token summary
+
+- Attribute `CodeGraph`-only turns (`mcp__product-factory_codegraph__*` and `codegraph_explore`) and direct `product-factory` Python script invocations to `product-factory` across `src/telemetry/roi_attributes.py`, `src/telemetry/span_payload.py`, and `src/telemetry/version_metadata.py` so watched-plugin capture rules and runtime version tags fire consistently.
+- Classify non-zero `standards_cli.py` violation-only audit exits and expected `factory-build` Phase 4.1 Red test failures as `useful_plus` quality catches rather than harness `ERROR` spans across `src/telemetry/job_attributes.py`, `src/telemetry/tool_observation_builder.py`, and `src/telemetry/span_payload.py`.
+- Filter passive `SKILL.md` Triage Matrix Markdown links out of `active_workflows`, normalize POSIX, Windows, and `~`-prefixed script paths cleanly in `classify_asset` (`src/telemetry/roi_attributes.py`), and emit a non-billing `agent_skills.turn_total_tokens` summary attribute on root `AGENT` spans (`src/telemetry/span_payload.py`).
+
 ## 0.9.4 - Runtime span version and release baggage, exclusive cache usage, per-call generations, tool outputs, and revisioned watermarks
 
 - Add `src/telemetry/version_metadata.py` to discover runtime plugin manifest versions and git HEAD SHAs across host installs, repo checkouts, and `apm.lock.yaml`, propagating `langfuse.version` (`<plugin>@<semver>`), sorted `langfuse.release`, `langfuse.trace.name`, and top-level `langfuse.trace.metadata.{telemetry_version,<plugin>_version,git_sha,host}` onto every exported OTLP span.

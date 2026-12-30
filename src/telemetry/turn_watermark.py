@@ -27,6 +27,7 @@ class WatermarkLedger:
     exported_files: dict[str, list[str]] = field(default_factory=dict)
     exported_turns: dict[str, list[str]] = field(default_factory=dict)
     turn_revisions: dict[str, str] = field(default_factory=dict)
+    turn_obs_counts: dict[str, int] = field(default_factory=dict)
 
     def file_done_for_sinks(self, file_sha256: str, sink_names: set[str]) -> bool:
         """Return True when the exact file SHA-256 has already been delivered to all active sinks."""
@@ -47,12 +48,25 @@ class WatermarkLedger:
         done = set(self.exported_files.get(file_sha256, [])) | set(self.exported_turns.get(turn_key, []))
         return [s for s in all_sinks if s not in done]
 
-    def mark_turn_delivered(self, turn_key: str, sinks: set[str], *, revision: str = "") -> None:
-        """Record delivered sinks and optional content revision for an individual (host, session_id, turn_id) watermark."""
+    def exported_obs_count(self, turn_key: str) -> int:
+        """Return the number of child observations already exported for a live turn watermark key."""
+        return max(0, int(self.turn_obs_counts.get(turn_key, 0)))
+
+    def mark_turn_delivered(
+        self,
+        turn_key: str,
+        sinks: set[str],
+        *,
+        revision: str = "",
+        obs_count: int | None = None,
+    ) -> None:
+        """Record delivered sinks, optional content revision, and exported child observation count for a turn."""
         prev = set(self.exported_turns.get(turn_key, []))
         self.exported_turns[turn_key] = sorted(prev | sinks)
         if revision:
             self.turn_revisions[turn_key] = revision
+        if obs_count is not None and obs_count >= 0:
+            self.turn_obs_counts[turn_key] = max(self.turn_obs_counts.get(turn_key, 0), int(obs_count))
 
     def mark_file_delivered(self, file_sha256: str, sinks: set[str]) -> None:
         """Record delivered sinks for an immutable whole-file SHA-256 snapshot."""
@@ -116,7 +130,19 @@ def load_watermark_ledger(path: Path) -> WatermarkLedger:
             if isinstance(v, str) and v.strip():
                 revs_map[str(k)] = v.strip()
 
-    return WatermarkLedger(exported_files=files_map, exported_turns=turns_map, turn_revisions=revs_map)
+    counts_map: dict[str, int] = {}
+    raw_counts = loaded.get("turn_obs_counts")
+    if isinstance(raw_counts, Mapping):
+        for k, v in raw_counts.items():
+            if isinstance(v, int) and v >= 0:
+                counts_map[str(k)] = v
+
+    return WatermarkLedger(
+        exported_files=files_map,
+        exported_turns=turns_map,
+        turn_revisions=revs_map,
+        turn_obs_counts=counts_map,
+    )
 
 
 def save_watermark_ledger(path: Path, ledger: WatermarkLedger) -> None:
@@ -129,6 +155,8 @@ def save_watermark_ledger(path: Path, ledger: WatermarkLedger) -> None:
     }
     if ledger.turn_revisions:
         doc["turn_revisions"] = dict(sorted(ledger.turn_revisions.items()))
+    if ledger.turn_obs_counts:
+        doc["turn_obs_counts"] = dict(sorted(ledger.turn_obs_counts.items()))
     path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 
 

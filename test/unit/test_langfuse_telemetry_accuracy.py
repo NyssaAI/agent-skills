@@ -518,6 +518,13 @@ class LangfuseTelemetryAccuracyTests(unittest.TestCase):
         self.assertEqual(len(ev_file.read_text(encoding="utf-8").splitlines()), 2)
         ledger = load_watermark_ledger(local_rt / "usage" / "exported-ledger.json")
         self.assertTrue(ledger.turn_revisions)
+        self.assertTrue(ledger.turn_obs_counts)
+        export_lines = [json.loads(line) for line in ev_file.read_text(encoding="utf-8").splitlines()]
+        first_children = [s["spanId"] for s in export_lines[0]["resourceSpans"][0]["scopeSpans"][0]["spans"][1:]]
+        second_children = [s["spanId"] for s in export_lines[1]["resourceSpans"][0]["scopeSpans"][0]["spans"][1:]]
+        self.assertEqual(len(first_children), 1)
+        self.assertEqual(len(second_children), 1)
+        self.assertTrue(set(first_children).isdisjoint(set(second_children)))
 
     def test_every_span_carries_runtime_manifest_version_release_trace_name_and_metadata(self) -> None:
         from telemetry.span_payload import SkillObservation
@@ -620,6 +627,78 @@ class LangfuseTelemetryAccuracyTests(unittest.TestCase):
             by_name["agent-skills.tool.otel_traces.py"]["langfuse.version"],
             {"stringValue": "agent-skills@0.9.88-test"},
         )
+
+
+    def test_events_jsonl_rotates_and_discover_skips_otlp_export_logs(self) -> None:
+        from telemetry.span_exporter import export_session_turn_spans
+        from telemetry.span_payload import SessionTurnSummary
+        from telemetry.transcript_backfill import discover_historical_transcripts
+
+        local_rt = self.sandbox / "rt-rotate"
+        turn = SessionTurnSummary(
+            session_id="sess-rot",
+            turn_id="turn-1",
+            host_name="antigravity",
+            foundation_loaded=True,
+            active_skills=("agent-telemetry",),
+            active_workflows=(),
+        )
+        export_session_turn_spans(turn, telemetry_enabled=True, runtime_root=local_rt, max_bytes=200)
+        export_session_turn_spans(turn, telemetry_enabled=True, runtime_root=local_rt, max_bytes=200)
+        ev_file = local_rt / "usage" / "events.jsonl"
+        backup_file = local_rt / "usage" / "events.jsonl.1"
+        self.assertTrue(ev_file.is_file())
+        self.assertTrue(backup_file.is_file())
+        self.assertEqual(len(ev_file.read_text(encoding="utf-8").splitlines()), 1)
+        self.assertEqual(len(backup_file.read_text(encoding="utf-8").splitlines()), 1)
+
+        discovered = discover_historical_transcripts(user_home=self.fake_home, runtime_root=local_rt, repo_root=self.fake_repo)
+        self.assertEqual(discovered["sources"]["Runtime Usage Log"]["found"], 0)  # type: ignore[index]
+
+    def test_zero_duration_clamp_lint_style_owner_and_installed_version_precedence(self) -> None:
+        from telemetry.span_payload import SessionTurnSummary, SkillObservation, build_otlp_trace_payload
+        from telemetry.version_metadata import discover_plugin_versions_and_shas
+
+        # 3: zero-duration root & child spans clamp to >= 1ms
+        same_ns = 1_798_659_177_000_000_000
+        payload = build_otlp_trace_payload(
+            SessionTurnSummary(
+                session_id="sess-fixes",
+                turn_id="turn-1",
+                host_name="antigravity",
+                foundation_loaded=True,
+                active_skills=("factory-docs",),
+                active_workflows=(),
+                active_plugins=("product-factory",),
+                start_ns=same_ns,
+                end_ns=same_ns,
+                observations=(
+                    # 5: pre-prefixed product-factory.tool.lint_style.py re-attributes to agent-skills
+                    SkillObservation(
+                        name="product-factory.tool.lint_style.py",
+                        kind="tool",
+                        status="ok",
+                        obs_type="tool",
+                        start_ns=same_ns,
+                        end_ns=same_ns,
+                    ),
+                ),
+            )
+        )
+        spans = payload["resourceSpans"][0]["scopeSpans"][0]["spans"]  # type: ignore[index]
+        for sp in spans:
+            self.assertGreater(int(sp["endTimeUnixNano"]), int(sp["startTimeUnixNano"]))
+        self.assertEqual(spans[1]["name"], "agent-skills.tool.lint_style.py")
+
+        # 4: older repo_root manifest must not override installed plugin version
+        inst_dir = self.fake_home / ".gemini" / "config" / "plugins" / "agent-skills"
+        inst_dir.mkdir(parents=True)
+        (inst_dir / "plugin.json").write_text(json.dumps({"name": "agent-skills", "version": "0.9.5"}), encoding="utf-8")
+        old_repo = self.sandbox / "old-agent-skills-checkout"
+        old_repo.mkdir()
+        (old_repo / "plugin.json").write_text(json.dumps({"name": "agent-skills", "version": "0.8.3"}), encoding="utf-8")
+        versions, _ = discover_plugin_versions_and_shas(user_home=self.fake_home, repo_root=old_repo)
+        self.assertEqual(versions.get("agent-skills"), "0.9.5")
 
 
 if __name__ == "__main__":

@@ -130,6 +130,7 @@ def _record_to_turn_summary(record: Mapping[str, object]) -> SessionTurnSummary:
         session_plugins=_tuple_from_record(record, "session_plugins", "plugin"),
         user_home=record["user_home"] if isinstance(record.get("user_home"), Path) else None,
         repo_root=record["repo_root"] if isinstance(record.get("repo_root"), Path) else None,
+        min_obs_index=max(0, int(str(record.get("min_obs_index") or 0))),
     )
 
 

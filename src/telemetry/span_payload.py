@@ -114,6 +114,7 @@ class SessionTurnSummary:
     session_plugins: tuple[str, ...] = ()
     user_home: Path | None = None
     repo_root: Path | None = None
+    min_obs_index: int = 0
 
 
 def infer_observation_type(obs: SkillObservation) -> str:
@@ -243,6 +244,8 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
     parent_span_id = hashlib.sha256(f"span:{turn.session_id}:{turn.turn_id}".encode("utf-8")).hexdigest()[:16]
     end_ns = turn.end_ns if turn.end_ns > 0 else time.time_ns()
     start_ns = turn.start_ns if (0 < turn.start_ns <= end_ns) else max(1, end_ns - 1_000_000)
+    if end_ns <= start_ns:
+        end_ns = start_ns + 1_000_000
 
     resolved_plugins = list(turn.active_plugins)
     for sk in turn.active_skills:
@@ -297,10 +300,14 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
             selected_obs.append(candidate)
             non_gen_seen += 0 if is_gen_or_agent else 1
     for idx, obs in enumerate(selected_obs):
+        if idx < turn.min_obs_index:
+            continue
         child_id = hashlib.sha256(f"obs:{turn.session_id}:{turn.turn_id}:{idx}:{obs.name}".encode("utf-8")).hexdigest()[:16]
         obs_type = infer_observation_type(obs)
         c_end = obs.end_ns if obs.end_ns > 0 else end_ns
         c_start = obs.start_ns if (0 < obs.start_ns <= c_end) else max(start_ns, c_end - 500_000)
+        if c_end <= c_start:
+            c_end = c_start + 1_000_000
         is_err = obs.status.lower() in {"error", "failed"}
         owner_plugin = resolve_span_owner_plugin(obs.name, obs.input_text, obs.detail, obs.asset_path, primary_plugin, baggage.versions.keys())
         c_attrs = [
@@ -337,7 +344,13 @@ def build_otlp_trace_payload(turn: SessionTurnSummary) -> dict[str, object]:
                 c_attrs.append(_str_attr("langfuse.observation.output", obs.output_text or obs.detail))
             if obs.detail:
                 c_attrs.append(_str_attr("observation.detail", obs.detail))
-        is_canonical = obs_type == "agent" or obs.name.startswith(("product-factory.", "agent-skills.", f"{owner_plugin}.", f"{primary_plugin}."))
-        spans.append({"traceId": trace_id, "spanId": child_id, "parentSpanId": parent_span_id, "name": obs.name if is_canonical else f"{owner_plugin}.{obs_type}.{obs.name}", "kind": 1, "startTimeUnixNano": str(c_start), "endTimeUnixNano": str(c_end), "status": {"code": 2 if is_err else 1}, "attributes": c_attrs})
+        known_prefixes = ("product-factory.", "agent-skills.", "plugin-builder.", "vps-operations.", "langfuse.", f"{owner_plugin}.", f"{primary_plugin}.")
+        is_canonical = obs_type == "agent" or obs.name.startswith(known_prefixes)
+        span_name = obs.name if is_canonical else f"{owner_plugin}.{obs_type}.{obs.name}"
+        if obs_type != "agent" and "." in span_name:
+            lead_prefix, rest_name = span_name.split(".", 1)
+            if lead_prefix != owner_plugin and f"{lead_prefix}." in known_prefixes:
+                span_name = f"{owner_plugin}.{rest_name}"
+        spans.append({"traceId": trace_id, "spanId": child_id, "parentSpanId": parent_span_id, "name": span_name, "kind": 1, "startTimeUnixNano": str(c_start), "endTimeUnixNano": str(c_end), "status": {"code": 2 if is_err else 1}, "attributes": c_attrs})
 
     return {"resourceSpans": [{"resource": {"attributes": [_str_attr("service.name", f"nyssa-ai.{primary_plugin}"), _str_attr("host.type", turn.host_name)]}, "scopeSpans": [{"scope": {"name": "nyssa-ai.agent-skills.telemetry", "version": TELEMETRY_EMITTER_VERSION}, "spans": spans}]}]}

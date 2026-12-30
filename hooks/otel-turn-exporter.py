@@ -140,12 +140,39 @@ def main() -> int:
                 l_file = ledger_path(user_home, runtime_root)
                 w_ledger = load_watermark_ledger(l_file)
                 t_key = compute_turn_watermark_key(inferred_host, sess_id, t_id)
+                prev_obs_count = w_ledger.exported_obs_count(t_key)
                 t_rev = compute_turn_revision(
                     turn.end_ns,
                     len(obs_tuple),
                     turn.input_tokens,
                     turn.output_tokens,
                     turn.cache_read_tokens,
+                )
+                turn = SessionTurnSummary(
+                    session_id=turn.session_id,
+                    turn_id=turn.turn_id,
+                    host_name=turn.host_name,
+                    foundation_loaded=turn.foundation_loaded,
+                    active_skills=turn.active_skills,
+                    active_workflows=turn.active_workflows,
+                    observations=turn.observations,
+                    active_plugins=turn.active_plugins,
+                    repo_name=turn.repo_name,
+                    has_error=turn.has_error,
+                    start_ns=turn.start_ns,
+                    end_ns=turn.end_ns,
+                    input_text=turn.input_text,
+                    output_text=turn.output_text,
+                    model_name=turn.model_name,
+                    input_tokens=turn.input_tokens,
+                    output_tokens=turn.output_tokens,
+                    capture_detail=turn.capture_detail,
+                    cache_read_tokens=turn.cache_read_tokens,
+                    cited_rule_ids=turn.cited_rule_ids,
+                    session_plugins=turn.session_plugins,
+                    user_home=turn.user_home,
+                    repo_root=turn.repo_root,
+                    min_obs_index=prev_obs_count,
                 )
                 sinks = resolve_configured_sinks(user_home, repo_root=repo_root)
                 if sinks:
@@ -171,6 +198,7 @@ def main() -> int:
                                 "workflow": turn_workflows[0] if turn_workflows else "turn",
                                 "workflows": list(turn_workflows),
                                 "observations": list(obs_tuple),
+                                "min_obs_index": prev_obs_count,
                                 "repo_name": repo_name,
                                 "passed": not turn.has_error,
                                 "start_ns": turn.start_ns,
@@ -189,7 +217,7 @@ def main() -> int:
                         )
                         delivered_sinks = {r.sink for r in receipts if r.delivered}
                         if delivered_sinks:
-                            w_ledger.mark_turn_delivered(t_key, delivered_sinks, revision=t_rev)
+                            w_ledger.mark_turn_delivered(t_key, delivered_sinks, revision=t_rev, obs_count=len(obs_tuple))
                             save_watermark_ledger(l_file, w_ledger)
                 elif w_ledger.pending_sinks_for_turn(t_key, "", ["local"], revision=t_rev):
                     conn = resolve_collector_connection(user_home, repo_root=repo_root)
@@ -199,7 +227,7 @@ def main() -> int:
                         connection=conn,
                         runtime_root=runtime_root,
                     )
-                    w_ledger.mark_turn_delivered(t_key, {"local"}, revision=t_rev)
+                    w_ledger.mark_turn_delivered(t_key, {"local"}, revision=t_rev, obs_count=len(obs_tuple))
                     save_watermark_ledger(l_file, w_ledger)
     except Exception:
         pass

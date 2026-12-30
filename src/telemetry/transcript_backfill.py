@@ -90,6 +90,16 @@ def validate_store_connectivity(
     return {"passed": all_ok, "stores": results}
 
 
+def _looks_like_otlp_export_log(path: Path) -> bool:
+    """Return True when an events.jsonl file starts with exported OTLP resourceSpans batches."""
+    try:
+        with path.open("r", encoding="utf-8", errors="ignore") as handle:
+            head = handle.read(4096).lstrip()
+    except OSError:
+        return False
+    return head.startswith('{"resourceSpans"')
+
+
 def _iter_transcript_sources(user_home: Path, runtime_root: Path | None, extra_roots: Sequence[Path]) -> list[tuple[str, str, Path]]:
     home = user_home.resolve()
     rt = runtime_root.resolve() if runtime_root is not None else (home / ".nyssa-ai" / "agent-skills" / "runtime")
@@ -101,7 +111,7 @@ def _iter_transcript_sources(user_home: Path, runtime_root: Path | None, extra_r
         if root_dir.is_dir():
             found.extend((label, slug, p) for p in sorted(root_dir.rglob("*.jsonl")) if p.is_file())
     usage_log = rt / "usage" / "events.jsonl"
-    if usage_log.is_file():
+    if usage_log.is_file() and not _looks_like_otlp_export_log(usage_log):
         found.append(("Runtime Usage Log", "agent-skills", usage_log))
     for extra in extra_roots:
         if extra.is_dir():

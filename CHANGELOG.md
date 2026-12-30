@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.6 - Delta turn-revision span exports, events.jsonl rotation, duration clamping, installed version precedence, and lint_style.py attribution
+
+- Track `turn_obs_counts` in `WatermarkLedger` (`src/telemetry/turn_watermark.py`) and forward `min_obs_index` through `hooks/otel-turn-exporter.py`, `src/telemetry/sinks.py`, and `src/telemetry/span_payload.py` so mid-turn revision re-exports emit only newly added child spans instead of re-sending every prior span from index `0`.
+- Add `MAX_EVENTS_LOG_BYTES` (20 MB) rotation to `events.jsonl.1` in `src/telemetry/span_exporter.py`, align `span_count` with actual emitted spans, and skip OTLP `resourceSpans` export logs during `discover`/`export` in `src/telemetry/transcript_backfill.py`.
+- Clamp zero/negative duration root and child spans to a minimum of `1 ms` in `src/telemetry/span_payload.py`, prefer installed plugin manifest versions over older workspace `repo_root` checkouts in `src/telemetry/version_metadata.py`, and rewrite mismatched leading plugin prefixes so `lint_style.py` is attributed to `agent-skills`.
+
 ## 0.9.5 - CodeGraph and script attribution, violation-only gate and Phase 4.1 Red test catches, asset link hygiene, and root turn token summary
 
 - Attribute `CodeGraph`-only turns (`mcp__product-factory_codegraph__*` and `codegraph_explore`) and direct `product-factory` Python script invocations to `product-factory` across `src/telemetry/roi_attributes.py`, `src/telemetry/span_payload.py`, and `src/telemetry/version_metadata.py` so watched-plugin capture rules and runtime version tags fire consistently.

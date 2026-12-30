@@ -187,15 +187,21 @@ def _scan_apm_lock_yaml(lock_path: Path) -> tuple[dict[str, str], dict[str, str]
     return versions, shas
 
 
-def _overlay_plugin_dir(pkg_dir: Path, versions: dict[str, str], shas: dict[str, str]) -> None:
+def _overlay_plugin_dir(
+    pkg_dir: Path,
+    versions: dict[str, str],
+    shas: dict[str, str],
+    *,
+    prefer_existing: bool = False,
+) -> None:
     if not pkg_dir.is_dir():
         return
     p_name, p_ver = _read_manifest_name_version(pkg_dir)
     slug = p_name or pkg_dir.name
-    if p_ver:
+    if p_ver and (not prefer_existing or slug not in versions):
         versions[slug] = p_ver
     sha = _read_git_head_sha(pkg_dir)
-    if sha:
+    if sha and (not prefer_existing or slug not in shas):
         shas[slug] = sha
 
 
@@ -231,7 +237,8 @@ def discover_plugin_versions_and_shas(
     if repo_root is not None and repo_root.resolve().is_dir():
         resolved_repo = repo_root.resolve()
         if any((resolved_repo / m).is_file() for m in _MANIFEST_REL_PATHS):
-            _overlay_plugin_dir(resolved_repo, versions, shas)
+            # Never let an older workspace checkout overwrite the installed running plugin's version.
+            _overlay_plugin_dir(resolved_repo, versions, shas, prefer_existing=True)
         else:
             repo_sha = _read_git_head_sha(resolved_repo)
             if repo_sha:
@@ -250,16 +257,23 @@ def resolve_span_owner_plugin(
 ) -> str:
     """Resolve the plugin slug that owns an individual child observation span."""
     known_set = set(known_plugins) | {"agent-skills", "product-factory", "plugin-builder", "vps-operations", "langfuse"}
+    # Check canonical script ownership first (even when obs_name is already prefixed like product-factory.tool.lint_style.py).
+    candidate_names = [obs_name]
+    if "." in obs_name:
+        parts = obs_name.split(".")
+        if len(parts) >= 3 and parts[0].strip() in known_set:
+            candidate_names.append(".".join(parts[2:]))
+    for cand in candidate_names:
+        if cand in _AS_SCRIPTS:
+            return "agent-skills"
+        if cand in _PF_SCRIPTS or cand.endswith(("_cli.py", "_cli.mjs")):
+            return "product-factory"
+        if cand in _PB_SCRIPTS:
+            return "plugin-builder"
     if "." in obs_name:
         prefix = obs_name.split(".", 1)[0].strip()
         if prefix in known_set:
             return prefix
-    if obs_name in _PF_SCRIPTS or obs_name.endswith(("_cli.py", "_cli.mjs")):
-        return "product-factory"
-    if obs_name in _AS_SCRIPTS:
-        return "agent-skills"
-    if obs_name in _PB_SCRIPTS:
-        return "plugin-builder"
     asset_leaf = Path(obs_asset_path).name if obs_asset_path else ""
     if asset_leaf in _PF_SCRIPTS or asset_leaf.endswith(("_cli.py", "_cli.mjs")):
         return "product-factory"
